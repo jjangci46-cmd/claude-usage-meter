@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>마지막 용의 총</title>
+<meta name="claude:search" content="저해상도 픽셀 그래픽의 횡스크롤 액션 스토리 게임. 용의 뼈로 만든 총을 든 기사가 되어 검과 총으로 싸우며 다섯 장의 이야기를 따라가고, 거대 보스와 겨루고, 기억을 태우는 선택으로 네 가지 결말을 본다. 중세 판타지 플린트락 세계관, 키보드와 마우스와 터치 지원. Korean pixel-art story action game, side-scrolling flintlock fantasy with boss fights and multiple endings.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="app">
+  <section id="stage">
+    <canvas id="view" width="384" height="216" aria-label="게임 화면"></canvas>
+    <div id="bars"></div>
+    <div id="boss" hidden><b></b><i><u></u></i></div>
+    <p id="toast" aria-live="polite"></p>
+    <p id="hint"></p>
+    <div id="card"><p></p><h2></h2></div>
+    <div id="narr"><p></p></div>
+    <button id="menu" class="px" aria-label="일시정지" hidden><i></i><i></i></button>
+    <button id="skip" class="px" hidden>건너뛰기</button>
+  </section>
+  <section id="lower">
+    <div id="info"></div>
+    <div id="touch">
+      <div id="dpad" aria-label="이동"><span></span><span></span></div>
+      <div id="acts"></div>
+    </div>
+    <div id="talk" hidden><canvas width="56" height="56"></canvas><div><b></b><p></p><div id="picks"></div></div></div>
+  </section>
+  <section id="sheet"></section>
+</main>
+<script src="js/core.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/scenery.js"></script>
+<script src="js/actors.js"></script>
+<script src="js/world.js"></script>
+<script src="js/story.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
