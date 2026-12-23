@@ -98,3 +98,4 @@ textarea.code { width: 100%; padding: 12px 14px; font: 14px/1.5 ui-monospace, Co
 .list button.wait { border-color: #ffb86a; background: #6e2a1cd0; }
 /* 사진 모드 */
 body.photo > *:not(#cv):not(#photo):not(#sheet), body.photo > *:not(#cv):not(#photo):not(#sheet) * { visibility: hidden !important; } #photo { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); display: flex; gap: 8px 12px; align-items: center; padding: 9px 18px; font-size: 16px; white-space: nowrap; background: #0b070c99; border-radius: 10px; transition: opacity .3s; } #photo.off { opacity: 0; } #photo span { margin-right: 8px; }
+#sheet.pause > div > .row { grid-template-columns: repeat(3, 1fr); }
