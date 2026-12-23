@@ -6,7 +6,7 @@ export const R = { run: 0, jobs: [] }; export class Stop extends Error {}
 export function tickJobs(dt) { for (const j of [...R.jobs]) { if (j.run !== R.run) { R.jobs.splice(R.jobs.indexOf(j), 1); j.no(new Stop()); continue; } j.t += dt; if (j.f ? j.f(dt, j.t) : j.t >= j.s) { R.jobs.splice(R.jobs.indexOf(j), 1); j.ok(); } } }
 export const wait = s => new Promise((ok, no) => R.jobs.push({ run: R.run, s, t: 0, ok, no })), until = f => new Promise((ok, no) => R.jobs.push({ run: R.run, f, t: 0, ok, no }));
 export const T = { skip: false }; export const skip = () => { T.skip = true; };
-export const NAME = { ren: '렌', ashka: '아슈카', captain: '단장', king: '왕', mirel: '미렐', roen: '로엔', ian: '가면 기사', ianface: '이안', valok: '발로크', serion: '세리온', soldier: '병사', nameless: '이름 없는 기사', smith: '네아' };
+export const NAME = { ren: '렌', ashka: '아슈카', captain: '단장', king: '왕', mirel: '미렐', roen: '로엔', ian: '가면 기사', ianface: '이안', lad: '이안', valok: '발로크', serion: '세리온', soldier: '병사', nameless: '이름 없는 기사', smith: '네아' };
 export class Npc extends Fighter {
   constructor(kind, p, yaw, clip, o = {}) { super(kind, p, yaw, o); this.npc = true; this.who = o.who ?? kind; this.rim = 1.3; this.rest = clip; this.play(clip); this.animate(0.01); }
   update(dt) {

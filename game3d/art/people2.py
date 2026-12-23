@@ -115,6 +115,12 @@ def young(out):
     s.hairtex = strands('#a9b2cf', '#e4e8f6', '#ffffff', light=.09); s.skin(f'{out}/young.webp', face=hairline('#a9b2cf'), iris=['#0a1634', '#1c4fa8', '#39a5f0', '#c8f4ff'], brow=['#6d7390', '#a7adc4'], lash=['#1a1722', '#3a3a50', '#5a5d78'], angry=.12); rag = M('#8d8371', .95, 0, 'cloth', tile=2.4); bracer(s, rag, rag); greaves(s, LEA, LEB, .42); s.belt(BELT, LEB, .040, .010, LEA); s.pouch(.165, .92, .055, LEA, yaw=75); s.strap((.10, 1.36, .03), (-.15, .99, .03), LEA, .024, .012); s.strap((-.15, .99, -.03), (.10, 1.36, -.05), LEA, .024, .012, back=True); cast.hold(s, cast.sword(), 'wpnR'); s.save(f'{out}/young.json')
 
 
+def lad(out):
+    """십 년 전의 이안. 렌과 같은 얼굴에 검은 머리. 아직 눈은 푸르고, 물려 입은 갈색 외투가 크다"""
+    s = Person('c', 1.56); c = coat(s, '#6b4a36', '#472f24', None, '#33251e', hem=.42, gap=(.004, .10), tails=False, piping=False, chest='#5a3d2d', collar='#7d6a52', cuff='#7d6a52'); s.skirt_weights(BELT - .01, .55); b = s.paint('bottoms', 768, 768); b.fill('#3b342c'); b.fill('#2c2620', b.y < .50); b.f = np.clip(b.f, .5, 1.7); h = s.paint('shoes', 256, 256); h.fill('#33271f'); h.f = np.clip(h.f, .45, 1.8)
+    s.hairtex = strands('#15131a', '#2a2632', '#5a5060'); s.skin(f'{out}/lad.webp', face=hairline('#15131a'), iris=['#0a1634', '#1c4fa8', '#39a5f0', '#c8f4ff'], brow=['#15131a', '#2c2630'], angry=.0); rag = M('#8d8371', .95, 0, 'cloth', tile=2.4); bracer(s, rag, rag); greaves(s, rag, LEB, .40); s.belt(BELT, LEB, .036, .010, LEA); scarf(s, M('#6f7f8c', .92, 0, 'cloth', tile=2)); cast.hold(s, cast.sword(.80, .044, .16, .18, M('#8f949e', .5, 1, 'metal'), M('#5a5e68', .5, 1, 'metal'), LEA), 'wpnR'); s.save(f'{out}/lad.json')
+
+
 # ── 얼굴에 나이와 상처를 그린다 ──
 def lines(col, L, w=2.2, k=.75):
     """UV(0~1) 위의 선 [(x,y),...] 들을 얼굴 그림에 얹는다. 좌우 대칭은 부르는 쪽에서"""
@@ -256,5 +262,5 @@ def nea(out):
     m = cast.Mesh(); v, f, uv = tube([(0, -.10, 0), (0, .24, 0)], .012, 8); m.add(v, f, M('#6a4630', .7, 0, 'planks', tile=2), uv); v, f = box((.05, .055, .13), (0, .26, 0), .006); m.add(v, f, M('#6a6e7a', .35, 1, 'metal', tile=3), None, crease=30); cast.hold(s, m, 'wpnR', 1.0, frame(V(1, 0, 0), V(0, 1, 0))); s.meta = dict(lining=[.3, .16, .1]); s.save(f'{out}/nea.json')
 
 
-CAST = dict(hero=hero, young=young, captain=captain, king=king, roen=roen, ian=ian, ianface=lambda o: ian(o, True), valok=valok, mirel=mirel, nea=nea)
+CAST = dict(hero=hero, young=young, lad=lad, captain=captain, king=king, roen=roen, ian=ian, ianface=lambda o: ian(o, True), valok=valok, mirel=mirel, nea=nea)
 if __name__ == '__main__': [CAST[n](sys.argv[1]) for n in sys.argv[2:] or CAST]

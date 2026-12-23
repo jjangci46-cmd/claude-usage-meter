@@ -28,7 +28,7 @@ export class UI {
   get typing() { return !!this.tw; } typeAll() { const w = this.tw; if (w) { w.a.textContent = w.t; w.b.textContent = ''; this.tw = null; } }
   bars_(on) { document.body.classList.toggle('cine', on); }
   card(a, b) { const e = $('#card'); e.querySelector('p').textContent = a; e.querySelector('h2').textContent = b; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); clearTimeout(this.ct); this.ct = setTimeout(() => e.classList.remove('on'), 4200); }
-  narr(t) { $('#narr').classList.toggle('ink', G.fade > 0.5 && G.fadeC[0] > 0.6); const e = $('#narr'); if (!t) { e.classList.remove('on'); return; } e.textContent = t; e.classList.add('on'); }
+  narr(t) { $('#narr').classList.toggle('ink', G.fade > 0.5 && G.fadeC[0] > 0.6); if (t) $('#narr').classList.toggle('over', G.fade < 0.5); const e = $('#narr'); if (!t) { e.classList.remove('on'); return; } e.textContent = t; e.classList.add('on'); }
   boss(f) { this.bf = f; this.bh = 1; $('#boss').classList.toggle('on', !!f); if (f) $('#boss b').textContent = f.title; }
   at(e, p) { if (!G.R.vp) return null; const c = apply(G.R.vp, p); if (c[3] < 0.3) return null; const x = ((c[0] / c[3]) * 0.5 + 0.5) * innerWidth, y = (0.5 - (c[1] / c[3]) * 0.5) * innerHeight; if (e) e.style.transform = `translate(${x}px,${y}px)`; return [x, y, c[3]]; }
   update(dt) {
