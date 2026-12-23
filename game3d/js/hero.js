@@ -1,6 +1,6 @@
 // 렌: 약공격·강공격 연계, 띄우기와 공중 연속기, 쳐 내기, 회피, 총, 스킬, 용의 발톱, 기억 태우기
 import { sin, cos, clamp, lerp, damp, turn, wrap, hypot, d2, yawTo, fwd, add, sub, scl, norm, len, dot, max, min, abs, rnd, pick, PI, TAU, qrot, qyaw, qaxis, qmul, atan2, smooth, cross } from './math.js';
-import { Fighter } from './fighter.js'; import { MASK, Skel } from './anim.js'; import { G, hitstop, slowmo, DMG_IN, DMG_OUT } from './game.js'; import { In } from './input.js'; import { Snd } from './sound.js'; import { stats, SKILLS } from './items.js'; import { Wings } from './wings.js'; import { ARTS, NAME as ART } from './arts.js'; import * as Kegs from './kegs.js';
+import { Fighter } from './fighter.js'; import { MASK, Skel } from './anim.js'; import { G, hitstop, slowmo, DMG_IN, DMG_OUT } from './game.js'; import { In } from './input.js'; import { Snd } from './sound.js'; import { stats, SKILLS } from './items.js'; import { Wings } from './wings.js'; import { ARTS, NAME as ART } from './arts.js'; import * as Kegs from './kegs.js'; import * as Quip from './quip.js';
 // d 피해, po 자세 피해, r 닿는 거리, a 각도, k 밀치기, s 멈칫, re 맞은 쪽 반응
 const ATK = {
   atk1: { d: 15, po: 8, r: 2.7, a: 1.3, k: 2.0, s: 0.05, re: 'L', dir: [1, -0.7] }, atk2: { d: 15, po: 8, r: 2.7, a: 1.35, k: 2.2, s: 0.05, re: 'R', dir: [-1, 0.7] }, atk3: { d: 20, po: 12, r: 2.9, a: 2.4, k: 2.8, s: 0.06, re: 'L', dir: [1, 0] }, atk4: { d: 38, po: 26, r: 3.0, a: 1.2, k: 7, s: 0.12, re: 'down', big: 1, brk: 1, dir: [0, -1] },
@@ -19,7 +19,7 @@ export class Hero extends Fighter {
   look() { if (G.cut || this.st === 'cut') return this.md; const s = this.st; return s === 'hurt' || s === 'down' ? PAIN : this.dead ? SAD : ['atk', 'air', 'skill', 'exec', 'aim', 'parry', 'burn', 'claw', 'fly'].includes(s) || this.rage > 0 ? FIERCE : this.combat > 0 ? HARD : this.md; }
   gain(n) { this.mp = min(this.mpMax, this.mp + n * this.S.mpk); }
   // ── 기세 ── 여러 기술을 섞을수록 오르고, 같은 것만 되풀이하면 거의 오르지 않는다. 오른 만큼 영혼과 분노가 더 들어온다
-  flair(n, id = this.an) { G.onMove?.(id); const L = (this.seen ??= []), c = L.filter(q => q === id).length; L.push(id); if (L.length > 8) L.shift(); const a = this.rank; this.sty = min(699, (this.sty ?? 0) + n * [1, 0.72, 0.46, 0.26, 0.12, 0.05][min(5, c)]); this.styT = 2.4; if (this.rank > a && this.rank >= 3) Snd.sfx('glint', 1, 0.5 + this.rank * 0.12); }
+  flair(n, id = this.an) { G.onMove?.(id); Quip.moved(id); const L = (this.seen ??= []), c = L.filter(q => q === id).length; L.push(id); if (L.length > 8) L.shift(); const a = this.rank; this.sty = min(699, (this.sty ?? 0) + n * [1, 0.72, 0.46, 0.26, 0.12, 0.05][min(5, c)]); this.styT = 2.4; if (this.rank > a && this.rank >= 3) Snd.sfx('glint', 1, 0.5 + this.rank * 0.12); }
   get rank() { return Math.floor((this.sty ?? 0) / 100); }
   // ── 용의 분노 ── 게이지가 차면 V. 열 초 동안 날개가 돋고, 휘두를 때마다 불의 검기가 나간다
   get canRage() { const r = G.run; return !!r && !this.ride && (!r.side || r.side === 'dojo') && (r.arena || G.ch > 1 || G.cp >= 2 || G.rageOn); }

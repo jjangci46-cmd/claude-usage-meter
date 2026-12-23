@@ -16,7 +16,7 @@ export const KIND = {
 };
 export const lvHp = () => 1 + 0.30 * ((G.lv ?? G.ch ?? 1) - 1), lvDmg = () => 1.32 + 0.16 * ((G.lv ?? G.ch ?? 1) - 1);
 export class Foe extends Fighter {
-  constructor(kind, p, yaw, o = {}) { const K = o.K ?? KIND[kind]; super(K.mesh ?? kind, p, yaw, { k: K.k ?? 1, r: K.r ?? 0.42 }); this.type = kind; this.K = K; this.max = this.hp = K.hp * (o.boss ? 1 : lvHp()); this.poMax = K.po * (1 + 0.08 * ((G.ch ?? 1) - 1)); this.po = 0; this.st = 'idle'; this.sT = 0; this.cd = rnd(0.3, 1.3); this.chain = 0; this.slot = rnd(TAU); this.side = pick([-1, 1]); this.awake = o.awake ?? true; this.execs = kind === 'knight' ? 2 : 1; this.rim = 1.25; this.vy = 0; if (this.has(K.idle)) this.play(K.idle, { at: rnd(1) }); this.animate(0.01); Object.assign(this, o); }
+  constructor(kind, p, yaw, o = {}) { const K = o.K ?? KIND[kind]; super(K.mesh ?? kind, p, yaw, { k: K.k ?? 1, r: K.r ?? 0.42 }); this.edge = kind === 'elite' || o.cls ? null : [0.11, 0.038, 0.024]; this.type = kind; this.K = K; this.max = this.hp = K.hp * (o.boss ? 1 : lvHp()); this.poMax = K.po * (1 + 0.08 * ((G.ch ?? 1) - 1)); this.po = 0; this.st = 'idle'; this.sT = 0; this.cd = rnd(0.3, 1.3); this.chain = 0; this.slot = rnd(TAU); this.side = pick([-1, 1]); this.awake = o.awake ?? true; this.execs = kind === 'knight' ? 2 : 1; this.rim = 1.25; this.vy = 0; if (this.has(K.idle)) this.play(K.idle, { at: rnd(1) }); this.animate(0.01); Object.assign(this, o); }
   go(st) { this.st = st; this.sT = 0; }
   get armor() { return this.K.heavy && !this.broken; }
   free() { return this.st === 'idle' || this.st === 'guard'; }
