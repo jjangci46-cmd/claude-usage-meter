@@ -7,6 +7,8 @@ uniform vec4 uLP[6]; uniform vec4 uLC[6]; uniform vec3 uFog; uniform vec2 uShPx;
 vec2 dir2uv(vec3 d){return vec2(atan(d.x,d.z)/(2.*PI)+.5, acos(clamp(d.y,-1.,1.))/PI);}
 vec3 sky(vec3 d,float lod){vec3 c=textureLod(uSky,dir2uv(d),lod).rgb;return c*c*4.;}
 float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+// 카메라와 주인공 사이를 가리는 것은 성기게 비워 언제나 주인공이 보이게 한다
+uniform vec4 uSee; bool veil(vec3 p,vec3 n,float m){ if(uSee.w<=0.||n.y>.72)return false; vec3 a=uSee.xyz-uCam,v=p-uCam; float L=length(a); vec3 d=a/L; float t=dot(v,d); if(t<.05||t>L-m)return false; float R=uSee.w*(.42+.58*t/L),r=length(v-d*t); return r<R&&hash(floor(gl_FragCoord.xy)*.71)>smoothstep(.62,1.,r/R)*.95+.05; }
 float shadow(vec3 P,vec3 N){
   vec3 q=P+N*.035; vec3 a=(uM0*vec4(q,1.)).xyz*.5+.5,b=(uM1*vec4(q,1.)).xyz*.5+.5; float s=1.;
   if(all(greaterThan(a,vec3(0.)))&&all(lessThan(a,vec3(1.)))){ s=0.; for(int i=0;i<4;i++){vec2 o=vec2(i&1,i>>1)-.5; s+=texture(uSh0,vec3(a.xy+o*uShPx.x*1.6,a.z-.0009));} s*=.25; }
@@ -90,6 +92,11 @@ void main(){
   if(vX.w<0.){ float q=hash(gl_FragCoord.xy*.37); float rm=1.-abs(dot(normalize(vN),normalize(uCam-vP))); if(q>-vX.w*(.18+rm*1.1))discard; o=vec4(vX.rgb*(1.2+rm*5.),1.); return; }
   if(vX.w>0.){ float n=texture(uTex,vec3(vP.xz*.9+vP.y*.7,4.)).r+hash(floor(vP.xy*90.))*.15; if(n<vX.w*1.25)discard; if(n<vX.w*1.25+.07){o=vec4(vec3(5.,1.4,.25),1.);return;} }
 #endif
+#ifdef SKIN
+  if(veil(vP,vN,.9))discard;
+#else
+  if(veil(vP,vN,.35))discard;
+#endif
   // 카메라 바로 앞을 가리는 물건은 성기게 비운다
 #ifndef SKIN
   { float q=distance(uCam,vP); if(q<1.7&&vN.y<.75&&hash(floor(gl_FragCoord.xy)*.71)>smoothstep(.35,1.7,q))discard; }
@@ -115,7 +122,7 @@ void main(){
   o=vec4(fog(c,vP),1.);
 }`;
 // 외곽선: 살짝 부풀린 뒷면을 어둡게
-export const LINE_F = COMMON + `in vec3 vP,vC; flat in vec4 vX; out vec4 o; void main(){ if(vX.w>.02||vX.w<0.)discard; o=vec4(fog(vC*vC*.05+vX.rgb*.15,vP),1.); }`;
+export const LINE_F = COMMON + `in vec3 vP,vC; flat in vec4 vX; out vec4 o; void main(){ if(vX.w>.02||vX.w<0.||veil(vP,vec3(0.),.9))discard; o=vec4(fog(vC*vC*.05+vX.rgb*.15,vP),1.); }`;
 // 얼굴·머리·옷: 그림 한 장을 입힌 몸. aCol=눈 감기 변형+흔들림, aMat=입 벌리기 변형+살갗 구분
 export const TOON_V = `
 in vec4 aPos,aNrm; in vec2 aUV; in vec4 aCol,aMat,aLit,iA,iB; in uvec4 aJnt; in vec4 aWgt; uniform sampler2D uBones; uniform int uRow; uniform mat4 uVP; uniform vec4 uBox; uniform vec2 uLine; flat out vec4 vX,vA0,vA1,vF; out vec3 vP,vN,vL; out vec2 vUV; out float vK;
@@ -128,7 +135,7 @@ void main(){ int r=uRow+gl_InstanceID; vec4 h=texelFetch(uBones,ivec2(93,r),0); 
   gl_Position=uVP*vec4(P,1.); vP=P; vUV=aUV/32767.; }`;
 export const TOON_F = COMMON + `
 in vec3 vP,vN,vL; in vec2 vUV; in float vK; flat in vec4 vX,vA0,vA1,vF; out vec4 o; uniform sampler2D uAtlas; uniform vec3 uLining;
-void main(){ vec4 t=texture(uAtlas,vUV); if(t.a<.35)discard; if(uNear>0.){ float q=distance(uCam,vP); if(q<uNear&&hash(floor(gl_FragCoord.xy)*.71)>smoothstep(.3,1.,q/uNear))discard; } vec3 alb=t.rgb*t.rgb; vec3 N=normalize(vN),V=normalize(uCam-vP);
+void main(){ vec4 t=texture(uAtlas,vUV); if(t.a<.35)discard; if(veil(vP,vN,1.))discard; if(uNear>0.){ float q=distance(uCam,vP); if(q<uNear&&hash(floor(gl_FragCoord.xy)*.71)>smoothstep(.3,1.,q/uNear))discard; } vec3 alb=t.rgb*t.rgb; vec3 N=normalize(vN),V=normalize(uCam-vP);
 #ifndef LINE
   if(vX.w<0.){ float q=hash(gl_FragCoord.xy*.37); float rm=1.-abs(dot(normalize(vN),normalize(uCam-vP))); if(q>-vX.w*(.18+rm*1.1))discard; o=vec4(vX.rgb*(1.2+rm*5.),1.); return; }
 #endif
