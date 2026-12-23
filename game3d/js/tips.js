@@ -21,3 +21,15 @@ const TIPS = [
 ];
 let t0 = -1e9, i = Math.floor(Math.random() * TIPS.length);
 export const tip = () => { const n = performance.now(); if (n - t0 < 5200) return; t0 = n; const e = document.querySelector('#load small'); if (e) e.textContent = TIPS[i++ % TIPS.length]; };
+// 지난 이야기: 첫 화면에서 이어 하거나 장을 골라 시작할 때, 검은 화면에 잠깐 들려준다. 아무 키나 누르면 넘어간다
+const PAST = {
+  2: ['왕도의 문은 안에서 열렸다. 연 사람은 대원수 발로크.', '렌은 죽어 가는 왕에게서 마지막 용의 총, 아슈카를 받았다.', '단장은 홀로 안에 남아 문을 닫았다. 문은 안에서만 닫히니까.'],
+  3: ['종이 멈춘 숲에서 종지기의 손녀 미렐을 만났다.', '함께 종을 울리자 잿빛 저주가 물러나고 마을이 깨어났다.', '미렐은 종이 천 개나 있다는 왕도까지 따라오기로 했다.'],
+  4: ['변경백 로엔의 기병들과 다리를 달려 하늘 전함을 떨어뜨렸다.', '그 앞을 가면 쓴 기사가 막아섰다. 렌과 같은 검을 쓰는 사람이었다.', '해가 식는 까닭을 알려면 북쪽, 용의 무덤으로 가야 한다.'],
+  5: ['해는 첫 번째 용의 심장이었다. 용이 죽을 때마다 그 불로 데워지던.', '사람은 그 불을 총에 넣어 땅에다 쏘았다. 남은 용은 이제 하나뿐이다.', '그 하나를 손에 들고, 렌은 발로크가 기다리는 왕성으로 돌아왔다.'],
+};
+export async function past(ch) {
+  const T = PAST[ch], L = document.querySelector('#load'); if (!T || !L) return; const b = document.createElement('div'); b.id = 'past'; b.append(Object.assign(document.createElement('b'), { textContent: '지난 이야기' }), ...T.map(t => Object.assign(document.createElement('p'), { textContent: t })), Object.assign(document.createElement('small'), { textContent: '아무 키나 누르면 시작한다' })); L.classList.add('told'); L.classList.remove('off'); L.append(b);
+  await new Promise(r => { const end = e => { if (e) { if (performance.now() - t < 350) return; e.preventDefault(); e.stopImmediatePropagation(); } clearTimeout(q); removeEventListener('keydown', end, true); removeEventListener('mousedown', end, true); r(); }, t = performance.now(), q = setTimeout(() => end(), 14000); addEventListener('keydown', end, true); addEventListener('mousedown', end, true); });
+  L.classList.add('off'); setTimeout(() => { b.remove(); L.classList.remove('told'); }, 900);
+}
