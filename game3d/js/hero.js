@@ -177,7 +177,7 @@ export class Hero extends Fighter {
     this.heat(dmg * 0.3); this.sty = max(0, (this.sty ?? 0) * 0.6 - 25); this.seen = []; this.pstreak = 0; this.lose(dmg * DMG_IN[G.diff] * this.S.armor); this.tint = null; this.canHold = this.slamming = this.autoSlam = false; this.leapV = 0; this.drinkT = 0; hitstop(0.07); fx.shake(o.big ? 0.6 : 0.34); G.ui.hurt(); Snd.sfx('hurt'); fx.spark(this.chest(), 10, fwd(yawTo(from, this.p)), { c: [5, 0.8, 0.4], v: 5 }); this.yaw = yawTo(this.p, from); this.comboT = 0; this.chain = ''; this.step = 0; this.hits = 0; this.v = scl(fwd(yawTo(from, this.p)), o.big ? 9 : 4.5); this.lay = []; this.combat = 5; this.air = false; if (this.hp <= 0) { this.die(); return 'hit'; }
     if (o.big) { this.go('down'); this.play('down', { force: true, fade: 0.05 }); this.inv = 1.35; } else { this.go('hurt'); this.play('hurt', { force: true, fade: 0.04 }); this.inv = 0.5; } return 'hit';
   }
-  lose(d) { this.hp -= d; if (this.hp > 0 && this.hp < this.max * 0.28) Snd.sfx('heart'); }
+  lose(d) { d *= G.mercy ?? 1; this.hp -= d; if (this.hp > 0 && this.hp < this.max * 0.28) Snd.sfx('heart'); }
   die() { this.hp = 0; this.dead = true; this.go('dead'); this.play('die', { force: true, fade: 0.08 }); slowmo(0.3, 1.4); Snd.sfx('boom', 1, 0.6); Snd.play(null); G.onDeath(); }
   execStep(dt) {
     const f = this.tg, fx = G.fx; this.yaw = this.face; if (!this.ex2) for (let i = 0; i < 3; i++) this.p[i] = damp(this.p[i], this.pull[i], 22, dt);
