@@ -400,7 +400,7 @@ const ENDINGS = [
     for (let i = 0; i < 6; i++) { Snd.sfx('bell', 1 + (i % 3) * 0.25); shake(2); await wait(26); }
     for (let i = 0; i < 90; i++) { for (let k = 0; k < 3; k++) part({ x: S.cam.x + rnd(VW), y: 190, vy: -rnd(1.5, 3.4), life: 110, size: 3, col: pick(['#ffe2a0', '#ffcf5a', '#fff']) }); if (i % 24 === 0) Snd.sfx('bell', 1.2 + rnd(0.6)); await wait(2); }
     await fade(1, 60, '#fff2c8'); endScene('dawn', 'dawn'); npc('ianFace', 262, { f: 1 }); npc('mirel', 338, { s: 0.82, f: -1 });
-    await UI.narr(['빵 굽는 이는 첫 빵 냄새를, 늙은 병사는 전우의 농담을,\n아이는 어제 만든 눈사람을 내놓았다.', '작은 불빛 백만 개가 하늘로 올라갔다.', '천 년 만에, 해가 노랗게 떴다.']);
+    showPic('end0', 1); await UI.narr(['빵 굽는 이는 첫 빵 냄새를, 늙은 병사는 전우의 농담을,\n아이는 어제 만든 눈사람을 내놓았다.', '작은 불빛 백만 개가 하늘로 올라갔다.', '천 년 만에, 해가 노랗게 떴다.']); S.pic = null;
     const sp = Array.from({ length: 19 }, (_, i) => ({ x: 640 + i * 12, y: 40 })), d = { sp, f: -1, jaw: 0, ha: 0.1, calm: true, flap: 1 };
     S.npcs.push({ x: 0, y: 0, draw: (g, n, t) => { const h = sp[0]; h.x = lerp(h.x, 380 + Math.sin(t / 70) * 60, 0.012); h.y = lerp(h.y, 60 + Math.sin(t / 33) * 16, 0.02); for (let i = 1; i < sp.length; i++) { const p = sp[i], q = sp[i - 1]; p.x += 0.8; p.y += Math.sin(t / 16 - i * 0.6) * 0.7 - (i < 5 ? 0.8 : 0); const a = p.x - q.x, b = p.y - q.y, l = Math.hypot(a, b) || 1; p.x = q.x + (a / l) * 12; p.y = q.y + (b / l) * 12; } drawDragon(g, d, t); } });
     Snd.sfx('roar', 1.3); await fade(0, 90, '#fff2c8');
@@ -410,19 +410,19 @@ const ENDINGS = [
   { name: '용이 태양이 된 날', sub: '총성은 하나였다.', async play() {
     await say('ashka', '떨지 마. 처음 만났을 때도 떨더니.'); await say('ren', '다른 방법을 찾을 수 있어.'); await say('ashka', '천 년 동안 찾았다. …렌. 사람 손치고는, 따뜻했어.');
     S.beam = { t: 0, f: 1 }; Snd.sfx('memory'); await wait(60); await fade(1, 40, '#ffe2a0'); S.beam = null; endScene('dawn', 'dawn');
-    if (flag('ian')) npc('ianFace', 268, { f: 1 }); await UI.narr(['하늘이 갈라지고, 금빛 날개가 해를 감쌌다.', '겨울이 끝났다.\n사람들은 그 봄을 ‘용의 봄’이라 불렀다.']);
+    if (flag('ian')) npc('ianFace', 268, { f: 1 }); showPic('end1', 1); await UI.narr(['하늘이 갈라지고, 금빛 날개가 해를 감쌌다.', '겨울이 끝났다.\n사람들은 그 봄을 ‘용의 봄’이라 불렀다.']); S.pic = null;
     S.pose = { cr: 1.5, wep: 'none', arm: 0.6 }; await fade(0, 90, '#ffe2a0'); await UI.narr(['렌은 그 뒤로 총을 들지 않았다.', '해가 좋은 날이면 언덕에 앉아,\n그날 있었던 일을 하늘에 대고 이야기했다.', '가끔, 해가 대답하듯 따뜻해졌다.']); } },
   { name: '이름 없는 기사', sub: '긴 이야기가 있어. 들을래?', async play() {
     await say('ashka', '그만둬. 전부 태우면 넌 아무것도 안 남아.'); await say('ren', '네가 남잖아. 네가 기억해 줘.');
     for (const m of MEMORIES) if (mem(m.id)) { run().mem[m.id] = false; UI.panel(); Snd.sfx('ember'); burst(P.x, P.y - 20, 24, EMBERS, { v: 2.5, vy: -2, g: -0.04, l: 60 }); await UI.narr([`${m.name}.\n${m.text}`]); }
     S.beam = { t: 0, f: 1 }; Snd.sfx('memory'); await wait(60); await fade(1, 40, '#ffffff'); S.beam = null; endScene('dawn', 'dawn'); S.pose = { cr: 1.6, arm: 0.7, wep: 'gun', wa: -0.3 };
-    await UI.narr(['해가 떴다.', '기사는 눈을 떴다. 따뜻했다.\n왜 따뜻한지는 알 수 없었다.']); await fade(0, 90, '#ffffff');
+    showPic('end2', 1); await UI.narr(['해가 떴다.', '기사는 눈을 떴다. 따뜻했다.\n왜 따뜻한지는 알 수 없었다.']); S.pic = null; await fade(0, 90, '#ffffff');
     await say('ashka', '…일어났나.'); await say('nameless', '총이… 말을 했다?'); await say('ashka', '총이 아니라 아슈카다. …긴 이야기가 있어. 들을래?'); await say('nameless', '응. 시간은 많은 것 같으니까.'); await say('ashka', '옛날에, 손을 떨던 기사가 하나 있었다.'); } },
   { name: '재의 왕관', sub: '밤에게는 이제 주인이 있었다.', async play() {
     await say('ashka', '렌. 그거 내려놔.'); await say('ren', '누군가는 다스려야 해. 이 밤을.'); await say('ashka', '……');
     Snd.sfx('card'); flash(1, '#ff3a24'); shake(12); await fade(1, 60); await UI.narr(['왕관은 차가웠다. 그리고 꼭 맞았다.', '아슈카는 다시는 말하지 않았다.']);
     endScene('sun', 'sun', 420); L.props.push(['throne', 420, 180]); S.noHero = true; npc('valok', 420, { k: 'ashen', f: -1, s: 1.2, pose: { arm: 0.8, wa: 1.3 } }); const y = npc('rifle', 180, { k: 'hero', to: 330, f: 1 });
-    await fade(0, 80); await UI.narr(['백 년 뒤, 어느 젊은 기사가 성문을 지나 왕좌 앞에 섰다.', '손을 떨고 있었다.']); } },
+    await fade(0, 80); showPic('end3'); await UI.narr(['백 년 뒤, 어느 젊은 기사가 성문을 지나 왕좌 앞에 섰다.', '손을 떨고 있었다.']); } },
 ];
 FOE_LOOK.ashen = { ...FOE_LOOK.valok, hair: '#ece6da', skin: '#cbb7a8' };
 

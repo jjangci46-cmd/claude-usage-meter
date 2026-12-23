@@ -79,10 +79,10 @@ def sky(stops, sun=None, glow='#ff9a4a', glow_k=1.0, disc=None, disc_col='#05030
     o = n.new('ShaderNodeOutputWorld'); w.node_tree.links.new(bg.outputs[0], o.inputs[0])
 
 
-def fog(col, near, far, glow=None, low=None, most=0.97, curve=1.0):
+def fog(col, near, far, glow=None, low=None, most=0.97, curve=1.0, flat=False):
     """거리 안개. glow는 해 쪽 안개색, low=(높이, 세기)는 바닥에 깔리는 안개."""
     global _fog
-    _fog = dict(col=rgb(col), near=near, far=far, glow=rgb(glow or col, 1.25), low=low, most=most, curve=curve)
+    _fog = dict(col=rgb(col), near=near, far=far, glow=rgb(glow or col, 1.25), low=low, most=most, curve=curve, flat=flat)
 
 
 def mat(name, col, rough=0.8, metal=0.0, emit=0.0, var=0.0, scale=1.0, snow=None, use_fog=True, bump=0.0, two=None):
@@ -105,7 +105,7 @@ def mat(name, col, rough=0.8, metal=0.0, emit=0.0, var=0.0, scale=1.0, snow=None
         n.put(sh.inputs['Base Color'], c)
     sh = sh.outputs[0]
     if _fog and use_fog:
-        F = _fog; cam = n.new('ShaderNodeCameraData'); d = cam.outputs['View Distance']
+        F = _fog; cam = n.new('ShaderNodeCameraData'); d = cam.outputs['View Z Depth' if F['flat'] else 'View Distance']
         f = n.math('POWER', n.math('DIVIDE', n.math('SUBTRACT', d, F['near']), F['far'] - F['near'], clamp=True), F['curve'])
         if F['low']:
             z = n.new('ShaderNodeSeparateXYZ'); n.put(z.inputs[0], geo.outputs['Position'])
@@ -160,7 +160,7 @@ def ball(name, r, loc, m, seg=24):
 
 def blob(name, caps, voxel, m, smooth=3):
     """양 끝 굵기가 다른 캡슐들을 하나의 매끈한 몸으로 합친다. caps: (a, b, ra, rb)"""
-    V, F = [], []; S = 14
+    V, F = [], []; S = 22
     for a, b, ra, rb in caps:
         a, b = Vector(a), Vector(b); ax = b - a; L = ax.length or 1e-4; ax = ax / L if L > 1e-3 else Vector((0, 0, 1)); q = ax.to_track_quat('Z', 'Y'); base = len(V); rings = []
         for i in range(1, 6): t = -pi / 2 + i * pi / 12; rings.append((ra * cos(t), ra * sin(t)))
@@ -292,7 +292,7 @@ def camera(loc, to, lens=35, roll=0.0):
 
 
 def shoot(path, samples=48, w=1000, h=640, exposure=0.0, look='AgX - Medium High Contrast'):
-    s = bpy.context.scene; s.render.engine = 'CYCLES'; s.cycles.device = 'CPU'; s.cycles.samples = samples; s.cycles.use_denoising = True; s.cycles.max_bounces = 4; s.cycles.diffuse_bounces = 2; s.cycles.sample_clamp_indirect = 4
+    s = bpy.context.scene; s.render.engine = 'CYCLES'; s.cycles.device = 'CPU'; s.cycles.samples = samples; s.cycles.use_adaptive_sampling = True; s.cycles.adaptive_threshold = 0.03; s.cycles.use_denoising = True; s.cycles.max_bounces = 4; s.cycles.diffuse_bounces = 2; s.cycles.sample_clamp_indirect = 4
     s.render.resolution_x = w; s.render.resolution_y = h; s.render.resolution_percentage = 100; s.render.filepath = path; s.render.image_settings.file_format = 'PNG'
     s.view_settings.view_transform = 'AgX'; s.view_settings.look = look; s.view_settings.exposure = exposure
     bpy.ops.render.render(write_still=True)

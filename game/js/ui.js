@@ -31,8 +31,8 @@ const UI = {
     if (who === 'ren' && !run().mem.name) who = 'nameless';
     const t = $('#talk'), p = t.querySelector('p'), cv = t.querySelector('canvas'), g = cv.getContext('2d');
     this.talking = true; t.hidden = false; $('#picks').replaceChildren(); t.querySelector('b').textContent = this.names[who]; this.modal();
-    const art = PORTRAIT[who === 'nameless' ? 'ren' : who], theme = L ? THEMES[L.theme].sky : ['#2a1830'];
-    this.face = () => { g.setTransform(1, 0, 0, 1, 0, 0); box(g, 0, 0, 56, 56, theme[2] || theme[0]); art(g, performance.now() / 16); };
+    const face = who === 'nameless' ? 'ren' : who, theme = L ? THEMES[L.theme].sky : ['#2a1830'];
+    this.face = () => { g.setTransform(1, 0, 0, 1, 0, 0); portrait(g, face, cv.width, performance.now() / 16, theme); };
     this.face(); p.classList.remove('done'); p.textContent = '';
     let i = 0;
     const full = () => { clearInterval(this.typing); this.typing = null; p.textContent = text; p.classList.add('done'); };
@@ -45,7 +45,7 @@ const UI = {
     this.skip = false; this.talking = true;
     const t = $('#talk'), p = t.querySelector('p'), cv = t.querySelector('canvas'), g = cv.getContext('2d');
     t.hidden = false; t.querySelector('b').textContent = run().mem.name ? '렌' : this.names.nameless; p.textContent = '어떻게 할까?'; p.classList.remove('done');
-    box(g, 0, 0, 56, 56, THEMES[L.theme].sky[2]); PORTRAIT.ren(g, 0); this.modal(); $('#skip').hidden = true;
+    portrait(g, 'ren', cv.width, 0, THEMES[L.theme].sky); this.modal(); $('#skip').hidden = true;
     const at = performance.now();
     return new Promise(ok => {
       const bs = list.map((o, i) => {
@@ -58,13 +58,13 @@ const UI = {
     });
   },
   async narr(lines) {
-    const n = $('#narr'), p = n.querySelector('p');
+    const n = $('#narr'); n.classList.toggle('pic', !!S.pic); const p = n.querySelector('p');
     for (const s of lines) { if (this.skip) break; p.textContent = s; n.classList.add('on'); this.modal(); await new Promise(r => setTimeout(r, 320)); if (this.skip) break; await this.waitNext(); }
     n.classList.remove('on');
   },
   async card(a, b) {
-    const c = $('#card'); c.querySelector('p').textContent = a; c.querySelector('h2').textContent = b; c.classList.add('on'); Snd.sfx('card');
-    await Promise.race([wait(170), this.waitNext()]); this.onNext = null; c.classList.remove('on'); await wait(20);
+    const c = $('#card'); c.querySelector('p').textContent = a; c.querySelector('h2').textContent = b; const id = `ch${parseInt(a.slice(1), 10)}`; showPic(id); c.classList.add('on'); Snd.sfx('card');
+    await Promise.race([wait(ART[id] ? 300 : 170), this.waitNext()]); this.onNext = null; c.classList.remove('on'); hidePic(); await wait(34);
   },
   async item(a, b) {
     if (this.skip) return; Snd.sfx('ok');
@@ -80,6 +80,7 @@ const UI = {
   btn(text, sub, fn, cls = '') { const b = el('button', text, 'px ' + cls); if (sub) b.append(el('small', sub)); b.onclick = () => { if (performance.now() - this.openedAt < 220) return; Snd.init(); Snd.sfx('ui'); fn(); }; return b; },
   row(...k) { const r = el('div', '', 'row'); r.append(...k); return r; },
 
+  loading() { const i = el('i'), b = el('div', '', 'load'); b.append(i); this.sheet('title', el('h1', '마지막 용의 총'), el('p', '그림을 불러오는 중', 'note'), b); return p => { i.style.width = `${p * 100}%`; }; },
   title() {
     startTitle();
     const r = META.run, kids = [el('h1', '마지막\n용의 총'), el('p', '용의 뼈로 만든 총, 식어 가는 해, 그리고 태울 수 있는 기억 다섯 개.', 'note')];
@@ -136,9 +137,9 @@ const UI = {
   },
   ending(i) {
     const r = run(), m = Math.floor(r.time / 3600), left = memLeft(), first = !META.ends[i];
-    META.ends[i] = true; META.run = null; saveMeta();
+    META.ends[i] = true; META.run = null; saveMeta(); showPic(`end${i}`);
     const st = el('p', '', 'stat'); for (const [a, b] of [['걸린 시간', `${m}분`], ['쓰러진 횟수', `${r.deaths}번`], ['남은 기억', `${left}개`], ['본 결말', `${Object.keys(META.ends).length} / 4`]]) { const s = el('span', a + ' '); s.append(el('b', b)); st.append(s); }
-    this.sheet('dark', el('p', first ? '새로운 결말' : '결말', 'note'), el('h2', ENDINGS[i].name), el('p', ENDINGS[i].sub), st, this.btn('첫 화면으로', '“지난 장으로”에서 다른 선택을 해 볼 수 있다', () => this.title(), 'main'));
+    this.sheet('dark end', el('p', first ? '새로운 결말' : '결말', 'note'), el('h2', ENDINGS[i].name), el('p', ENDINGS[i].sub), st, this.btn('첫 화면으로', '“지난 장으로”에서 다른 선택을 해 볼 수 있다', () => this.title(), 'main'));
   },
 };
 const CH_NAME = ['1장 불타는 성문', '2장 종이 울리지 않는 숲', '3장 천 기의 돌격', '3장 전함의 잔해', '4장 용의 무덤', '5장 검은 태양'];

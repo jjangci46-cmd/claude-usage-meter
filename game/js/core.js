@@ -1,5 +1,5 @@
 'use strict';
-/* 공용 도구: 수학, 저해상도 그리기, 입력, 저장 */
+/* 공용 도구: 수학, 그리기, 입력, 저장 */
 
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -22,61 +22,35 @@ function seeded(seed) {
 
 /* 화면 크기. 세계 높이는 216으로 고정하고, 세로 화면에서는 하늘만 더 보여 준다. */
 const GH = 216;
-let VW = 384, VH = 216;
+let VW = 384, VH = 216, RES = 3; // RES: 게임 단위 하나를 몇 화소로 그리는지
 const CALM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/* ── 픽셀 그리기 ─────────────────────────────── */
+/* ── 그리기 ─────────────────────────────────── */
 let FLASH = null; // 값이 있으면 모든 도형을 이 색으로 (피격, 실루엣)
 
-function mkCanvas(w, h) {
+function mkCanvas(w, h, k = 1) {
   const c = document.createElement('canvas');
-  c.width = w; c.height = h;
+  c.width = Math.round(w * k); c.height = Math.round(h * k);
   const g = c.getContext('2d');
-  g.imageSmoothingEnabled = false;
+  g.imageSmoothingQuality = 'high'; g.scale(k, k);
   return g;
 }
-function box(g, x, y, w, h, col) {
-  g.fillStyle = FLASH || col;
-  g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
-}
+function box(g, x, y, w, h, col) { g.fillStyle = FLASH || col; g.fillRect(x, y, w, h); }
+function pill(g, x, y, w, h, col, r = h / 2) { g.fillStyle = FLASH || col; g.beginPath(); g.roundRect(x, y, Math.max(0.01, w), h, Math.min(r, Math.abs(w) / 2, h / 2)); g.fill(); }
 function limb(g, x0, y0, x1, y1, w, col, w2 = w) {
-  g.fillStyle = FLASH || col;
-  const n = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0))));
-  if (!(n < 3000)) return;
-  for (let i = 0; i <= n; i++) {
-    const t = i / n, ww = Math.max(1, Math.round(lerp(w, w2, t)));
-    g.fillRect(Math.round(lerp(x0, x1, t) - ww / 2), Math.round(lerp(y0, y1, t) - ww / 2), ww, ww);
-  }
+  const d = Math.hypot(x1 - x0, y1 - y0); if (!(d < 3000)) return;
+  const a = Math.atan2(y1 - y0, x1 - x0), r = w / 2, q = w2 / 2;
+  g.fillStyle = FLASH || col; g.beginPath(); g.arc(x0, y0, r, a + Math.PI / 2, a - Math.PI / 2); g.arc(x1, y1, q, a - Math.PI / 2, a + Math.PI / 2); g.closePath(); g.fill();
 }
-function poly(g, p, col) {
-  g.fillStyle = FLASH || col;
-  let lo = 1e9, hi = -1e9;
-  for (let i = 1; i < p.length; i += 2) { lo = Math.min(lo, p[i]); hi = Math.max(hi, p[i]); }
-  lo = Math.round(lo); hi = Math.round(hi);
-  const n = p.length;
-  for (let y = lo; y < hi; y++) {
-    const yy = y + 0.5, xs = [];
-    for (let i = 0; i < n; i += 2) {
-      const x0 = p[i], y0 = p[i + 1], x1 = p[(i + 2) % n], y1 = p[(i + 3) % n];
-      if ((y0 <= yy) !== (y1 <= yy)) xs.push(x0 + ((yy - y0) / (y1 - y0)) * (x1 - x0));
-    }
-    xs.sort((a, b) => a - b);
-    for (let i = 0; i + 1 < xs.length; i += 2) {
-      const a = Math.round(xs[i]), b = Math.round(xs[i + 1]);
-      if (b > a) g.fillRect(a, y, b - a, 1);
-    }
-  }
+function poly(g, p, col) { g.fillStyle = FLASH || col; g.beginPath(); g.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.closePath(); g.fill(); }
+/* 꼭짓점을 둥글게 이은 면. 천이나 불꽃에 쓴다 */
+function soft(g, p, col) {
+  const n = p.length, m = i => [(p[i % n] + p[(i + 2) % n]) / 2, (p[(i + 1) % n] + p[(i + 3) % n]) / 2];
+  g.fillStyle = FLASH || col; g.beginPath(); g.moveTo(...m(0)); for (let i = 2; i <= n; i += 2) g.quadraticCurveTo(p[i % n], p[(i + 1) % n], ...m(i)); g.closePath(); g.fill();
 }
-function ell(g, cx, cy, rx, ry, col) {
-  g.fillStyle = FLASH || col;
-  cx = Math.round(cx); cy = Math.round(cy);
-  for (let y = -Math.round(ry); y < ry; y++) {
-    const w = Math.round(rx * Math.sqrt(Math.max(0, 1 - ((y + 0.5) / ry) ** 2)));
-    if (w > 0) g.fillRect(cx - w, cy + y, w * 2, 1);
-  }
-}
+function ell(g, cx, cy, rx, ry, col) { g.fillStyle = FLASH || col; g.beginPath(); g.ellipse(cx, cy, Math.max(0, rx), Math.max(0, ry), 0, 0, TAU); g.fill(); }
 function crescent(g, x, y, r, a0, a1, th, col) {
-  const p = [], n = 14;
+  const p = [], n = 30;
   for (let i = 0; i <= n; i++) { const a = lerp(a0, a1, i / n); p.push(x + Math.cos(a) * r, y + Math.sin(a) * r); }
   for (let i = n; i >= 0; i--) {
     const a = lerp(a0, a1, i / n), rr = r - th * Math.sin((i / n) * Math.PI) ** 0.8;
@@ -99,23 +73,16 @@ function mix(a, b, t) {
   return v;
 }
 
-/* 계단식 빛 번짐 */
+/* 빛 번짐 */
 const glowCache = new Map();
 function glow(g, x, y, r, col, a = 1) {
-  r = Math.max(4, Math.round(r / 4) * 4);
-  const key = col + r;
-  let s = glowCache.get(key);
+  let s = glowCache.get(col);
   if (!s) {
-    const q = mkCanvas(r * 2, r * 2), c = rgb(col);
-    for (let i = 0; i < 6; i++) ell(q, r, r, r * (1 - i / 6.4), r * (1 - i / 6.4), `rgba(${c},.07)`);
-    s = q.canvas;
-    glowCache.set(key, s);
+    const q = mkCanvas(128, 128), c = rgb(col), G = q.createRadialGradient(64, 64, 0, 64, 64, 64);
+    for (const [p, v] of [[0, 0.62], [0.18, 0.4], [0.42, 0.16], [0.7, 0.045], [1, 0]]) G.addColorStop(p, `rgba(${c},${v})`);
+    q.fillStyle = G; q.fillRect(0, 0, 128, 128); s = q.canvas; glowCache.set(col, s);
   }
-  g.save();
-  g.globalCompositeOperation = 'lighter';
-  g.globalAlpha = clamp(a, 0, 1);
-  g.drawImage(s, Math.round(x - r), Math.round(y - r));
-  g.restore();
+  g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = clamp(a, 0, 1); g.drawImage(s, x - r, y - r, r * 2, r * 2); g.restore();
 }
 
 /* ── 입력 ─────────────────────────────────────── */
