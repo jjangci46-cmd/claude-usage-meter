@@ -68,3 +68,5 @@ button { font: inherit; color: var(--ink); cursor: pointer; border: 0; backgroun
 .list.two > .dim { grid-column: 1 / -1; }
 
 #dojo { position: absolute; left: 34px; top: 34px; width: 400px; box-sizing: border-box; padding: 14px 18px; background: linear-gradient(90deg, #0b070ccc, #0b070c66); border-radius: 8px; zoom: var(--z, 1); } #dojo b { display: block; margin-bottom: 8px; color: var(--gold); font-size: 20px; } #dojo p { display: flex; justify-content: space-between; gap: 10px; font-size: 15px; line-height: 1.75; color: #cdbfae; } #dojo small { color: #94867a; font-size: 13px; } #dojo p.on { color: #ffd98a; } #dojo p.on span::before { content: '✓ '; } #dojo p.on small { opacity: .5; }
+
+.warn { position: absolute; left: -13px; top: -18px; width: 0; height: 0; opacity: 0; border-left: 13px solid transparent; border-right: 13px solid transparent; border-bottom: 36px solid #ffd257; filter: drop-shadow(0 0 10px #ff9a2a); transition: opacity .1s; } .warn.on { opacity: .92; } .warn.red { border-bottom-color: #ff4a34; filter: drop-shadow(0 0 12px #ff2a1a); }
