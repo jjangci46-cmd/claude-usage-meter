@@ -127,4 +127,6 @@ async function main() {
   G.ui = new UI(); In.init(cv, { bag: bagKey, esc: l => { if (G.pick) return; if (G.ui.open) { if (!l && G.paused) { G.paused = false; G.bagOpen = false; Snd.pause(false); G.ui.close(); } return; } pause(); } }); $('#skip').onclick = () => Story.skip(); addEventListener('keydown', e => { if (e.code === 'KeyX' && G.cut) Story.skip(); if (G.ui.open && ['ArrowDown', 'ArrowUp'].includes(e.code)) { const b = [...$('#sheet').querySelectorAll('button:not(:disabled)')], i = b.indexOf(document.activeElement); b[(i + (e.code === 'ArrowDown' ? 1 : b.length - 1)) % b.length]?.focus(); e.preventDefault(); } }); cv.addEventListener('webglcontextlost', e => { e.preventDefault(); G.lost = true; }); cv.addEventListener('webglcontextrestored', () => location.reload());
   Feats.init(store); G.quality(); await title(); $('#load').classList.add('off'); window.GAME = { title, Smash, Tally, cast: L => cast(L, () => {}), G, In, tick, draw, start, reset, chapter, fresh, Q, Story, Foe, Hero, Snd, Arena, store, SIDES }; requestAnimationFrame(t => { last = t; frame(t); });
 }
-main();
+// 자료를 끝내 받지 못하면 멈춘 채로 두지 않고 알린다
+const sorry = e => { console.error(e); const l = $('#load'); if (l.classList.contains('off') || e instanceof Story.Stop) return; $('#load p').textContent = '길이 끊겼다. 인터넷 연결을 살피고 새로 고침(F5)해 주세요'; };
+addEventListener('unhandledrejection', e => sorry(e.reason)); main().catch(sorry);

@@ -2,7 +2,9 @@
 const T = { u1: Uint8Array, i1: Int8Array, u2: Uint16Array, i2: Int16Array, u4: Uint32Array };
 // 다음 장을 미리 받아 둔다. 한 번에 하나씩, 노는 사이에
 const early = new Map(), asked = new Set(); export async function ahead(L) { for (const u of L) { if (early.has(u) || asked.has(u)) continue; const p = fetch(u, { priority: 'low' }).then(r => (r.ok ? r.arrayBuffer() : null)).then(b => b && new Uint8Array(b)).catch(() => null); early.set(u, p); await p; } }
-export async function bytes(url, onByte) {
+// 길이 끊기면 조금 쉬었다가 세 번까지 다시 받는다
+export async function bytes(url, onByte) { for (let i = 0; ; i++) try { return await once(url, onByte); } catch (e) { if (i > 2) throw e; await new Promise(r => setTimeout(r, 500 * 2 ** i)); } }
+async function once(url, onByte) {
   asked.add(url); if (early.has(url)) { const b = await early.get(url); early.delete(url); if (b) { onByte?.(b.length); return b; } }
   const r = await fetch(url); if (!r.ok) throw new Error(`${url} ${r.status}`); if (!r.body || !onByte) return new Uint8Array(await r.arrayBuffer());
   const parts = [], rd = r.body.getReader(); let n = 0; for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); n += value.length; onByte(value.length); } const o = new Uint8Array(n); let k = 0; for (const p of parts) { o.set(p, k); k += p.length; } return o;

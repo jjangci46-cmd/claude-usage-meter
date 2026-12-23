@@ -86,7 +86,7 @@ button { font: inherit; color: var(--ink); cursor: pointer; border: 0; backgroun
 /* 외전 「천 개의 종」 */
 #bells { position: fixed; inset: 0; pointer-events: none; opacity: 0; transition: opacity .6s; } #bells.on { opacity: 1; }
 #bells i { position: absolute; left: -19px; top: -19px; width: 38px; height: 38px; display: grid; place-items: center; font-style: normal; font-size: 19px; color: #ffe9c8; background: #0b0710cc; border: 1px solid #ffcf8a66; border-radius: 9px; transition: background .12s, color .12s; } #bells i.hot { background: #ffcf8a; color: #20100a; }
-#bells b { position: absolute; left: 0; right: 0; top: 4vh; text-align: center; font-size: 24px; color: #ffdf9e; text-shadow: 0 1px 10px #000; white-space: pre; } #bells em { position: absolute; left: -70px; width: 140px; top: -18px; text-align: center; font-style: normal; font-size: 27px; text-shadow: 0 0 16px #000; } #bells em.q { color: #ffe08a; } #bells em.g { color: #cfe0ff; } #bells em.m { color: #ff7a6a; }
-body.bells #me, body.bells #arms, body.bells #soul, body.bells #sw { display: none; } body.bells #hint { bottom: 3vh; }
+#bells b { position: absolute; left: 34px; top: 26px; font-size: 24px; color: #ffdf9e; text-shadow: 0 1px 10px #000; white-space: pre; } #bells em { position: absolute; left: -70px; width: 140px; top: -18px; text-align: center; font-style: normal; font-size: 27px; text-shadow: 0 0 16px #000; } #bells em.q { color: #ffe08a; } #bells em.g { color: #cfe0ff; } #bells em.m { color: #ff7a6a; }
+body.bells #me, body.bells #arms, body.bells #soul, body.bells #sw { display: none; } body.bells #hint { bottom: 3vh; } body.bells:not(.cine) #sub { bottom: 9vh !important; }
 /* 장 고르기는 넓게 석 줄로 */
 .list.three { grid-template-columns: repeat(3, 1fr); } #sheet.dark:has(.three) > div { width: min(1080px, 100%); } @media (max-width: 900px) { .list.three { grid-template-columns: 1fr 1fr; } }
