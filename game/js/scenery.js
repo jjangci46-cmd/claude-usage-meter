@@ -62,6 +62,11 @@ function march(g, kind, cx, t, dir, T) {
 function drawGround(g, id, segs, plats, cam) {
   const T = THEMES[id], [body, dark, top, top2] = T.ground, im = ART[id + '_ground'];
   const strip = (x0, x1, y, h) => { for (let x = x0; x < x1;) { const o = mod(x, 192), w = Math.min(192 - o, x1 - x), k = im.width / 192; g.drawImage(im, o * k, 0, w * k, h * k, x, y - 6, w + 0.15, h); x += w; } };
+  /* 구덩이는 아래로 갈수록 어두워진다 */
+  for (let i = 1; i < segs.length; i++) {
+    const a = segs[i - 1][1], b = segs[i][0]; if (b <= a || b < cam.x - 20 || a > cam.x + VW + 20) continue;
+    const y = Math.max(segs[i - 1][2], segs[i][2]), G = g.createLinearGradient(0, y - 6, 0, y + 34); G.addColorStop(0, mix(dark, '#000000', 0.35) + '00'); G.addColorStop(1, mix(dark, '#000000', 0.35)); g.fillStyle = G; g.fillRect(a - 1, y - 6, b - a + 2, 260);
+  }
   for (const [x0, x1, y] of segs) {
     if (x1 < cam.x || x0 > cam.x + VW) continue;
     const a = Math.max(x0, cam.x - 10), b = Math.min(x1, cam.x + VW + 10); box(g, a, y + 1, b - a, 140, dark);

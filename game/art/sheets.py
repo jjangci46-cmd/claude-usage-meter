@@ -14,5 +14,5 @@ if __name__ == '__main__':
         else: puppets.human(puppets.LOOKS[n]); w, h = 96 * px, 48 * px
         kit.bpy.context.scene.render.image_settings.color_mode = 'RGBA'; kit.shoot(raw, spp, w, h)
         im = Image.open(raw)
-        if n == 'faces': c = w // 4; q = Image.new('RGBA', (w, c * 3)); [q.paste(im.crop((0, r * 2 * c, w, (r * 2 + 1) * c)), (0, r * c)) for r in range(3)]; im = q
+        if n == 'faces': c = w // 4; q = Image.new('RGBA', (w, c * 3)); [q.paste(im.crop((0, r * 2 * c, w, (r * 2 + 1) * c)), (0, r * c)) for r in range(3)]; im = q; im.paste((0, 0, 0, 0), (round(c * 0.7), 2 * c, c, round(c * 2.44)))  # 옆 칸 용의 뿔이 총 칸에 걸치는 부분
         im.save(f'{out}/{n}.webp', quality=88, method=6); print(n, f'{time.time() - t:.0f}초', flush=True)
