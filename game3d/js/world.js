@@ -12,7 +12,7 @@ export class World {
   free(x, z, r = 0.5) { return this.wallAt(x, z) > r; }
   clear(a, b) { const n = Math.ceil(hypot(b[0] - a[0], b[2] - a[2]) / 0.6); for (let i = 1; i < n; i++) { const t = i / n; if (World.at(this.cam, lerp(a[0], b[0], t), lerp(a[2], b[2], t)) < 0) return false; } return true; }
   // 카메라가 벽에 부딪히는 거리
-  cast(a, d, L) { let t = 0.4; while (t < L) { const x = a[0] + d[0] * t, z = a[2] + d[2] * t, y = a[1] + d[1] * t, w = World.at(this.cam, x, z); if (w < 0.28 && y < 9) return max(0.5, t - 0.15); if (y < this.y(x, z) + 0.25) return max(0.5, t - 0.1); t += max(0.12, min(w * 0.7, 0.5)); } return L; }
+  cast(a, d, L) { let t = 0.4; while (t < L) { const x = a[0] + d[0] * t, z = a[2] + d[2] * t, y = a[1] + d[1] * t, w = World.at(this.cam, x, z); if (w < 0.28 && y < this.y(x, z) + 9) return max(0.5, t - 0.15); if (y < this.y(x, z) + 0.25) return max(0.5, t - 0.1); t += max(0.12, min(w * 0.7, 0.5)); } return L; }
   // 그 자리의 빛: 위에서 오는 빛, 아래에서 튀는 빛
   light(x, z, out, o) { const g = this.m.probe, u = clamp((x - g.x) / g.c, 0, g.w - 1.001), v = clamp((z - g.z) / g.c, 0, g.h - 1.001), i = floor(u), j = floor(v), a = u - i, b = v - j, P = this.pr; for (let s = 0; s < 2; s++) for (let c = 0; c < 3; c++) { const q = (J, I) => P[((J * g.w + I) * 2 + s) * 3 + c]; out[o + s * 4 + c] = lerp(lerp(q(j, i), q(j, i + 1), a), lerp(q(j + 1, i), q(j + 1, i + 1), a), b); } }
 }

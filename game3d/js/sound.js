@@ -98,7 +98,7 @@ export const Snd = {
     this.songName = name;
     this.song = null;
     if (!name) return;
-    const s = SONGS[name];
+    const s = SONGS[name]; if (!s) return;
     this.song = { ...s, ch: s.chords.split(' ').map(chord), notes: s.mel ? s.mel.split(' ') : null };
     this.step = 0;
     if (this.ctx) this.next = this.ctx.currentTime + 0.35;

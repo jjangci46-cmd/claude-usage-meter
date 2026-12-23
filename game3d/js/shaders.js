@@ -51,7 +51,7 @@ in uvec4 aJnt; in vec4 aWgt; uniform sampler2D uBones; uniform int uRow; flat ou
 in vec4 iA,iB,iC; flat out vec4 vX,vA0,vA1;
 #endif
 #ifdef STATIC
-in vec4 aLit; out vec3 vLit;
+in vec4 aLit; out vec3 vLit; uniform float uTime;
 #endif
 out vec3 vP,vN,vC; out vec4 vM; out vec2 vUV; out float vAO;
 #ifdef SKIN
@@ -67,7 +67,7 @@ void main(){
 #elif defined(INST)
   P=rot(iB,p*iA.w)+iA.xyz; N=rot(iB,n); vX=vec4(0,0,0,iC.w); vA0=vec4(iC.rgb,0.); vA1=vec4(iC.rgb*.5,0.);
 #else
-  P=p;N=n; vLit=aLit.rgb*aLit.rgb*(aLit.a*8.);
+  P=p;N=n; vLit=aLit.rgb*aLit.rgb*(aLit.a*8.); if(aPos.w>0.){ float w=uTime*1.35+p.x*.35+p.z*.27,g=.6+.4*sin(uTime*.37+p.x*.05); P+=vec3(sin(w)+.4*sin(w*2.7+p.y),.25*sin(w*1.9+p.y*2.),.7*cos(w*.83+p.y*.6))*aPos.w*.17*g; }
 #endif
 #ifdef LINE
   vec4 cp=uVP*vec4(P,1.); P+=normalize(N)*min(uLine.x*cp.w,uLine.y);
@@ -139,7 +139,7 @@ void main(){ vec4 t=texture(uAtlas,vUV); if(t.a<.35)discard; vec3 alb=t.rgb*t.rg
   float rim=pow(1.-max(dot(N,V),0.),2.5); c+=vX.rgb*(.22+rim*1.5); o=vec4(fog(c,vP),1.); }`;
 export const DEPTH_F = `out vec4 o; in vec3 vP; void main(){ }`;
 export const SKY_V = `uniform mat4 uIVP; out vec3 vD; void main(){vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.); vec4 a=uIVP*vec4(p,1.,1.); vec4 b=uIVP*vec4(p,-1.,1.); vD=a.xyz/a.w-b.xyz/b.w; gl_Position=vec4(p,1.,1.);}`;
-export const SKY_F = COMMON + `in vec3 vD; out vec4 o; void main(){vec3 d=normalize(vD); vec3 c=sky(vec3(d.x,max(d.y,-.12),d.z),0.); float s=dot(d,uSun); float a=acos(clamp(s,-1.,1.)); c+=uSunCol*(.16*exp(-a*7.)+1.1*exp(-abs(a-.115)*46.)*smoothstep(.105,.118,a)); o=vec4(c,1.);}`;
+export const SKY_F = COMMON + `uniform float uDisc; in vec3 vD; out vec4 o; void main(){vec3 d=normalize(vD); vec3 c=sky(vec3(d.x,max(d.y,-.12),d.z),0.); float a=acos(clamp(dot(d,uSun),-1.,1.)); if(uDisc>0.){ float k=uDisc/.115,q=smoothstep(uDisc*.90,uDisc*1.02,a); c=mix(c*vec3(.35,.3,.35),c+uSunCol*.16*exp(-a*7./k),q); c+=uSunCol*1.1*exp(-abs(a-uDisc)*46./k)*smoothstep(uDisc*.91,uDisc*1.025,a); } else c+=uSunCol*.30*exp(-a*9.); o=vec4(c,1.);}`;
 
 // 입자: 네모 한 장을 여러 번. iA 위치+크기, iB 색(이미 곱한 투명도), iC 늘림 방향+회전, iD 그림 번호·바닥 붙임
 export const PART_V = `in vec4 iA,iB,iC,iD; uniform mat4 uVP; uniform vec3 uCam,uR,uU; out vec2 q; out vec4 vC; flat out float vK; out vec3 vP; out float vS;
@@ -154,7 +154,7 @@ void main(){ float r=length(q),a; vec4 c=vC; int k=int(vK+.5);
   if(k==0)a=exp(-r*r*4.)*smoothstep(1.,.7,r);                                   // 부드러운 빛
   else if(k==1)a=smoothstep(1.,0.,abs(q.x))*smoothstep(-1.,.9,q.y)*smoothstep(1.,.92,q.y); // 불똥 꼬리
   else if(k==2){a=smoothstep(1.,.15,r)*smoothstep(.12,.62,n(q*.21+vS)*1.25-r*.28); }        // 연기
-  else if(k==3){ float y=q.y*.5+.5,tm=uTime*(1.15+fract(vS*7.)*.4)+vS*9.; float sw=(n(vec2(vS*3.,y*.35-tm*.55))-.36)*1.5*y; float x=q.x+sw; float w=mix(.62,.10,pow(y,.85))*smoothstep(0.,.10,y+.02); float e=n(vec2(x*.20+vS*2.,y*.26-tm*.62))*.62+n(vec2(x*.42-vS,y*.52-tm*1.05))*.38; float f=1.-abs(x)/max(w*1.5,.01); f=f*.9+(e-.36)*1.9-y*.42; f*=smoothstep(1.,.86,abs(q.x)); float a1=smoothstep(.0,.07,f),a2=smoothstep(.26,.36,f),a3=smoothstep(.58,.70,f+(1.-y)*.10); vec3 h=mix(vec3(.62,.045,.006),vec3(1.05,.24,.025),a2); h=mix(h,vec3(1.25,.62,.13),a3); a=a1*smoothstep(0.,.05,y); o=vec4(h*c.rgb*a,a*max(c.a,.30)); return; } // 불꽃
+  else if(k==3){ float y=q.y*.5+.5,tm=uTime*(1.15+fract(vS*7.)*.4)+vS*9.; float sw=(n(vec2(vS*3.,y*.35-tm*.55))-.36)*1.5*y; float x=q.x+sw; float w=mix(.62,.10,pow(y,.85))*smoothstep(0.,.10,y+.02); float e=n(vec2(x*.20+vS*2.,y*.26-tm*.62))*.62+n(vec2(x*.42-vS,y*.52-tm*1.05))*.38; float f=1.-abs(x)/max(w*1.5,.01); f=f*.9+(e-.36)*1.9-y*.42; f*=smoothstep(1.,.86,abs(q.x)); float a1=smoothstep(.0,.07,f),a2=smoothstep(.26,.36,f),a3=smoothstep(.58,.70,f+(1.-y)*.10); vec3 h=mix(vec3(.62,.045,.006),vec3(1.05,.24,.025),a2); h=mix(h,vec3(1.25,.62,.13),a3); if(c.b>c.r*1.6)h=h.bgr; else if(c.g>c.r*1.4)h=h.grb; else if(c.b>c.g*1.9)h=vec3(h.r*.72,h.g*.5+h.b*.4,h.r*.95); else if(c.r>c.g*2.2)h=vec3(h.r,h.g*.28,h.g*.34); a=a1*smoothstep(0.,.05,y); o=vec4(h*c.rgb*a,a*max(c.a,.30)); return; } // 불꽃
   else if(k==4){a=smoothstep(.08,0.,abs(r-.88))+.05*smoothstep(1.,.2,r)*step(r,.9);}         // 충격 고리
   else if(k==5){ float g=n(q*.16+vS); a=smoothstep(.06,0.,abs(g-.33))*smoothstep(1.,.5,r)*1.3; }  // 땅 갈라짐
   else if(k==6){a=smoothstep(1.,.1,r)*.75;}

@@ -29,6 +29,10 @@ export const face = async (yaw, t = 0.5) => { G.hero.faceTo = yaw; await wait(t)
 export const pose = (n, o) => { G.hero.cutPose = n; G.hero.play(n, o ?? { fade: 0.25 }); };
 export const save = (n, heal = 0.4) => { G.cp = n; G.saveGame(); if (n) G.ui.toast('저장했다'); const h = G.hero; h.flask = max(h.flask, h.S.flask); h.hp = min(h.max, h.hp + h.max * heal); };
 export const wall = (f, a, b, c) => { const w = { on: true, f, a, b, c }; G.W.walls.push(w); return w; };
+// 발톱으로 건너는 자리. 못 건넜으면 언제든 다시 켜진다
+export const hop = (z, zl, o = {}) => { const y = G.W.y(0, zl), k = { on: true, p: [0, y + 2.8, z], r: 30, pri: 6, arc: 3.3, land: [0, y, zl], go: q => { q.p[1] = G.W.y(q.p[0], q.p[2]); q.slamming = true; q.landed(); o.done?.(); } }; G.hooks.push(k); G.things.push({ update() { const h = G.hero; k.on = !G.cut && (h.st === 'claw' || h.st === 'fly' || h.p[2] < z - 1); } }); return k; };
+// 이야기 중에 새로 켜지는 등불 (다시 시작하면 사라진다)
+export const lamps = (x, y, z, k = 1) => { const L = { p: [x, y, z], c: [1, 0.62, 0.3], r: 7, k: 0, pri: 0, lv: 1, b: 9 * k }; G.fx.fire.push({ x, y, z, k: 0.16 * k, sd: rnd(1), C: [null, [0.34, 0.18, 0.06], null], lamp: true, tmp: true, L }); G.R.lights.push(L); };
 // 원 모양 전투 구역
 export const ring = (x, z, r, c) => { const L = []; const n = 14; L.push({ on: true, f: (a, b) => r - hypot(a - x, b - z), a: [x, z], b: [x, z], ring: 1 }); G.W.walls.push(L[0]); const o = { dead: false, off: false, update() {}, draw() { if (this.off) return; const N = Math.ceil(r * 5); for (let i = 0; i < N; i++) { const a = (i / N) * TAU + 0.02 * sin(G.time + i), px = x + sin(a) * (r + 0.4), pz = z + cos(a) * (r + 0.4); if (!G.W.free(px, pz, -0.6)) continue; const y = G.W.y(px, pz), q = c ?? [2.6, 2.3, 2.0]; G.R.put(3, px, y + 0.75, pz, 0.6, ...q, 0.3, 0, 1.5, 0, 0, 0, (i * 0.37) % 1); } } }; G.things.push(o); return { end() { L[0].on = false; o.dead = true; } }; };
 export const until2 = (s, k = 0) => until((d, t) => t > s || (T.skip && t > k)); // 연출 중 기다림 (건너뛰기 가능)

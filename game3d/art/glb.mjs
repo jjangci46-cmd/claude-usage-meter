@@ -1,0 +1,9 @@
+// node glb.mjs 입력.glb 출력.json : 뼈대, 동작, 모형을 읽기 쉬운 JSON으로 푼다 (npm: @gltf-transform/core, extensions, meshoptimizer)
+import { NodeIO } from '@gltf-transform/core'; import { ALL_EXTENSIONS } from '@gltf-transform/extensions'; import { MeshoptDecoder } from 'meshoptimizer'; import fs from 'fs';
+await MeshoptDecoder.ready; const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
+const [,, src, out] = process.argv, d = await io.read(src), r = d.getRoot(), nodes = r.listNodes(), id = new Map(nodes.map((n, i) => [n, i])); const all = a => { if (!a) return []; const v = []; for (let i = 0; i < a.getCount(); i++) v.push(...a.getElement(i, [])); return v; };
+const J = { nodes: nodes.map(n => ({ name: n.getName(), t: n.getTranslation(), r: n.getRotation(), s: n.getScale(), p: n.getParentNode() ? id.get(n.getParentNode()) : -1 })), clips: {}, prims: [] };
+const sk = r.listSkins()[0]; J.joints = sk.listJoints().map(n => id.get(n)); J.ibm = all(sk.getInverseBindMatrices());
+for (const n of nodes) { const m = n.getMesh(); if (m) for (const p of m.listPrimitives()) J.prims.push({ node: id.get(n), mat: p.getMaterial()?.getName(), col: p.getMaterial()?.getBaseColorFactor(), v: all(p.getAttribute('POSITION')), j: all(p.getAttribute('JOINTS_0')), w: all(p.getAttribute('WEIGHTS_0')), f: [...p.getIndices().getArray()] }); }
+for (const a of r.listAnimations()) { const c = []; for (const ch of a.listChannels()) { const s = ch.getSampler(), I = s.getInput(), O = s.getOutput(); c.push({ node: id.get(ch.getTargetNode()), path: ch.getTargetPath(), n: O.getElementSize(), t: all(I), v: all(O), m: s.getInterpolation() }); } J.clips[a.getName().split('|').pop()] = c; }
+fs.writeFileSync(out, JSON.stringify(J)); console.log(src.split('/').pop(), Object.entries(J.clips).map(([k, c]) => k + ' ' + Math.max(...c.map(q => q.t[q.t.length - 1])).toFixed(2)).join(', '));

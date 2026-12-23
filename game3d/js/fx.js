@@ -1,11 +1,13 @@
 // 불꽃, 불똥, 연기, 검 궤적. 입자는 배열 몇 개로 굴리고 한 번에 그린다
 import { sin, cos, TAU, rnd, clamp, lerp, max, min, floor, len, sub, add, norm, cross, hypot, scl } from './math.js';
 const N = 900;
+// 불빛 색: 주황, 푸른 용불, 붉은불, 보랏불, 초록불, 등불. [불꽃 색, 둘레 빛, 불똥, 비추는 빛]
+const FC = [[[1.05, 0.92, 0.80], [0.20, 0.075, 0.018], [4, 1.5, 0.35], [1, 0.5, 0.17]], [[0.55, 0.85, 1.15], [0.03, 0.09, 0.22], [0.8, 2.2, 4.5], [0.30, 0.62, 1]], [[1.1, 0.42, 0.5], [0.24, 0.02, 0.03], [4.4, 0.5, 0.6], [1, 0.16, 0.16]], [[0.95, 0.40, 1.05], [0.13, 0.04, 0.22], [2.6, 1.0, 4.5], [0.62, 0.30, 1]], [[0.5, 1.0, 0.7], [0.03, 0.15, 0.08], [0.8, 3.4, 1.8], [0.25, 1, 0.62]], [[1.05, 0.92, 0.80], [0.16, 0.085, 0.03], null, [1, 0.62, 0.30]]];
 export class Fx {
   constructor(R, W) {
     this.R = R; this.W = W; this.ambient = 'ash'; this.n = 0; const f = () => new Float32Array(N); this.p = { x: f(), y: f(), z: f(), vx: f(), vy: f(), vz: f(), t: f(), l: f(), s: f(), s1: f(), r: f(), g: f(), b: f(), a: f(), gr: f(), dr: f(), k: f(), st: f(), ro: f(), rv: f(), fl: f(), sd: f() };
     this.trails = []; this.marks = []; this.bolts = []; this.lights = [0, 1, 2, 3].map(() => ({ p: [0, 0, 0], c: [1, 0.6, 0.3], r: 7, k: 0, d: 6, pri: -5, lv: 1 })); R.lights.push(...this.lights); this.li = 0; this.sh = 0; this.kick = [0, 0]; this.fov = 0;
-    this.fire = W.fires.map(([x, y, z, k, l, big], i) => { const o = { x, y, z, k, big, sd: i * 0.37 % 1, L: { p: [x, y + 0.4 + k * 0.4, z], c: [1, 0.5, 0.17], r: 6 + 7 * k, k: 0, b: 7 * l * (0.7 + k), pri: 0, lv: 1 } }; R.lights.push(o.L); return o; });
+    this.fire = W.fires.map(([x, y, z, k, l, big, ci], i) => { const o = { x, y, z, k, big, C: FC[ci ?? 0], lamp: ci >= 4, sd: i * 0.37 % 1, L: { p: [x, y + 0.4 + k * 0.4, z], c: FC[ci ?? 0][3], r: 6 + 7 * k + (ci >= 4 ? 2.5 : 0), k: 0, b: 7 * l * (0.7 + k), pri: 0, lv: 1 } }; R.lights.push(o.L); return o; });
     this.amb = Array.from({ length: 110 }, () => [rnd(-14, 14), rnd(0, 9), rnd(-14, 14), rnd(1), rnd(0.5, 1.4)]);
   }
   add(o) { // k 그림, s 크기→s1, 색 rgb, a 가림(0이면 빛), gr 중력, dr 저항, st 늘림
@@ -32,10 +34,10 @@ export class Fx {
     const R = this.R, q = R.q.part;
     // 배경 불: 가까운 것부터, 멀면 가볍게
     for (const f of this.fire) {
-      const dx = f.x - eye[0], dz = f.z - eye[2], d = hypot(dx, dz), front = dx * R.fwd[0] + dz * R.fwd[2]; f.L.k = d < 46 ? f.L.b * (0.82 + 0.18 * sin(time * 11 + f.sd * 40) * sin(time * 7.3 + f.sd * 9)) : 0; if (d > 95 || (front < -2 && d > 8)) continue; const k = f.k, n = f.big ? 4 : d > 40 ? 1 : 3;
+      const dx = f.x - eye[0], dz = f.z - eye[2], d = hypot(dx, dz), front = dx * R.fwd[0] + dz * R.fwd[2]; f.L.k = d < 46 ? f.L.b * (0.82 + 0.18 * sin(time * 11 + f.sd * 40) * sin(time * 7.3 + f.sd * 9)) : 0; if (d > 95 || (front < -2 && d > 8)) continue; const k = f.k, C = f.C; if (f.lamp) { R.put(0, f.x, f.y + 0.15, f.z, 0.55 + k * 2, C[1][0] * 1.3, C[1][1] * 1.3, C[1][2] * 1.3, 0); continue; } const n = f.big ? 4 : d > 40 ? 1 : 3;
       if (f.big) for (let i = 0; i < (d > 60 ? 2 : 4); i++) { const u = (time * 0.10 + f.sd + i / 4) % 1; R.put(2, f.x + sin(f.sd * 9 + u * 3) * k * 0.6 + u * 3.5, f.y + k * 1.2 + u * k * 5.5, f.z + u * 1.5, k * (0.6 + u * 1.7), 0.05 + 0.09 * (1 - u), 0.03 + 0.03 * (1 - u), 0.03, 0.62 * sin(u * Math.PI), 0, 0, 0, u * 2 + f.sd * 6, 0, f.sd + i * 0.21); }
-      for (let i = 0; i < n; i++) { const a = f.sd * 20 + i * 2.4, w = k * (0.62 + 0.25 * sin(a * 3)), h = k * (1.15 + 0.4 * sin(a * 1.7)) * 1.12; R.put(3, f.x + sin(a) * k * 0.34, f.y - k * 0.10 + h * 0.80, f.z + cos(a) * k * 0.34, w * 0.80, 1.05, 0.92, 0.80, 0.42, 0, h * 1.7, 0, 0, 0, (f.sd * 7 + i * 0.317) % 1); }
-      R.put(0, f.x, f.y + k * 0.9, f.z, k * 2.8, 0.20, 0.075, 0.018, 0); if (d < 40 && Math.random() < 0.10 * q) this.ember([f.x, f.y + k, f.z], 1, { s: 0.022, l: 1.6, up: 2.4 });
+      for (let i = 0; i < n; i++) { const a = f.sd * 20 + i * 2.4, w = k * (0.62 + 0.25 * sin(a * 3)), h = k * (1.15 + 0.4 * sin(a * 1.7)) * 1.12; R.put(3, f.x + sin(a) * k * 0.34, f.y - k * 0.10 + h * 0.80, f.z + cos(a) * k * 0.34, w * 0.80, ...C[0], 0.42, 0, h * 1.7, 0, 0, 0, (f.sd * 7 + i * 0.317) % 1); }
+      R.put(0, f.x, f.y + k * 0.9, f.z, k * 2.8, ...C[1], 0); if (d < 40 && Math.random() < 0.10 * q) this.ember([f.x, f.y + k, f.z], 1, { s: 0.022, l: 1.6, up: 2.4, c: C[2] });
     }
     // 장마다 다른 떠다니는 것: 재, 나뭇잎과 반딧불, 눈, 불씨, 꽃잎
     const A = { ash: [28, 0.7, -0.35, -0.4], leaf: [28, 0.5, 0.2, -0.5], snow: [28, -0.9, 0.5, -1.5], dust: [28, 2.6, 0.2, 0.1], sun: [28, 0.3, 0.2, 0.7], petal: [28, 0.8, 0.3, -0.6], none: null }[this.ambient]; if (A) for (let i = 0; i < this.amb.length * q; i++) { const m = this.amb[i], w = (v, c) => c + ((((v - c + 14) % 28) + 28) % 28) - 14, f = 0.55 + 0.45 * sin(time * 5 + i * 2.1), s = 0.011 + 0.012 * m[3], gl = this.ambient === 'ash' ? i % 3 : this.ambient === 'sun' ? 1 : this.ambient === 'leaf' ? i % 2 : 0, x = w(m[0] + time * A[1] * m[4] + sin(time * 0.6 + i) * 0.8, eye[0]), z = w(m[2] + time * A[2] + cos(time * 0.5 + i) * 0.5, eye[2]), y = eye[1] - 3.5 + ((m[1] + (gl ? time * 0.55 * m[4] : time * A[3])) % 9 + 9) % 9;

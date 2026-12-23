@@ -1,5 +1,5 @@
 // 1장 불타는 성문
-import { G, slowmo } from './game.js'; import { In } from './input.js'; import { Snd } from './sound.js'; import { Giant } from './giant.js'; import { wait, until, say, bark, cut, npc, foe, pack, clear, cleared, alive, face, walk, save, wall, until2, narr, T, gift, back, pose, shot, hold, talkCam, setFlag } from './tools.js'; import { add, scl, fwd, rnd, PI, yawTo, sin, cos, clamp, min, max, hypot } from './math.js';
+import { G, slowmo } from './game.js'; import { In } from './input.js'; import { Snd } from './sound.js'; import { Giant } from './giant.js'; import { hop, wait, until, say, bark, cut, npc, foe, pack, clear, cleared, alive, face, walk, save, wall, until2, narr, T, gift, back, pose, shot, hold, talkCam, setFlag } from './tools.js'; import { add, scl, fwd, rnd, PI, yawTo, sin, cos, clamp, min, max, hypot } from './math.js';
 export const ch = {
   name: '불타는 성문', dir: 'ch1', wait: '성문에 불이 붙는 중', cast: ['soldier', 'rifle', 'shield', 'elite', 'knight', 'captain', 'king', 'giant'],
   look: { sun: [-0.36, 0.5, 0.86], sunCol: [9.0, 5.9, 3.9], ambient: [0.040, 0.062, 0.135], fog: [0.0095, 0.16, 0.62], wet: 0.5, grade: [1.36, 1.17, 0.15, 0.76], tint: [0.84, 0.93, 1.22], tone: [0.50, 0.082, 1, 0.42], amb: 'ash' },
@@ -41,8 +41,8 @@ async function waves() {
 }
 async function ch2() { const h = G.hero; h.gun = true; kingLies(); G.cam.snap(0); G.fadeTo = 0; G.walls = fires(); await wait(0.4); await knight(true); }
 async function knight(again) {
-  const h = G.hero, ui = G.ui; save(2); Snd.play(null); cut(true); const f = foe('knight', 0, 95.5, { x0: 0, z0: 103.4, boss: true }); f.title = '흑철 기사 카르둔'; f.go('act2'); f.awake = true; f.update = () => {}; const w = until(d => { f.p[2] = max(95.6, f.p[2] - 1.4 * d); f.play(f.p[2] > 95.7 ? 'walk' : 'k_idle', { fade: 0.25 }); f.sp = f.clip.v ? 1.4 / (f.clip.v * f.k) : 1; f.animate(d); return f.p[2] <= 95.65 || T.skip; }); w.catch(() => {});
-  h.p = [min(4, max(-4, h.p[0] * 0.3)) || 1.5, 0.03, 89.2]; if (hypot(h.p[0], h.p[2] - 86) < 4.6) h.p[0] = 3.6; h.faceTo = 0; shot([{ eye: [1.6, 0.5, 92.6], at: [0, 1.7, 101], to: { eye: [-1.0, 0.75, 92.2], at: [0, 1.75, 97] }, t: 4.4, fov: 0.7 }]); Snd.sfx('stomp', 1, 0.6); await until2(1.2); Snd.sfx('stomp', 1, 0.8); if (!again) await say('ashka', '저건 좀 크군. 갑옷째 부술 생각은 마라. 자세를 무너뜨려.'); else await until2(1.2); await until2(0.8); delete f.update; f.p[2] = min(f.p[2], 96.5); f.go('idle'); f.lay = []; f.play('k_idle'); back(0, 0.6); h.lock = f; cut(false); ui.boss(f); ui.card('', f.title); Snd.play('boss'); Snd.sfx('roar', 0.7, 0.5); let add2 = false;
+  const h = G.hero, ui = G.ui; save(2); Snd.play(null); cut(true); const f = foe('knight', 0, 95.5, { x0: 0, z0: 103.4, boss: true }); f.title = '흑철 기사 카르둔'; f.go('act2'); f.awake = true; f.update = () => {}; let still = true; const w = until(d => { if (!still) return true; f.p[2] = max(95.6, f.p[2] - 1.4 * d); f.play(f.p[2] > 95.7 ? 'walk' : 'k_idle', { fade: 0.25 }); f.sp = f.clip.v ? 1.4 / (f.clip.v * f.k) : 1; f.animate(d); return f.p[2] <= 95.65 || T.skip; }); w.catch(() => {});
+  h.p = [min(4, max(-4, h.p[0] * 0.3)) || 1.5, 0.03, 89.2]; if (hypot(h.p[0], h.p[2] - 86) < 4.6) h.p[0] = 3.6; h.faceTo = 0; shot([{ eye: [1.6, 0.5, 92.6], at: [0, 1.7, 101], to: { eye: [-1.0, 0.75, 92.2], at: [0, 1.75, 97] }, t: 4.4, fov: 0.7 }]); Snd.sfx('stomp', 1, 0.6); await until2(1.2); Snd.sfx('stomp', 1, 0.8); if (!again) await say('ashka', '저건 좀 크군. 갑옷째 부술 생각은 마라. 자세를 무너뜨려.'); else await until2(1.2); await until2(0.8); still = false; delete f.update; f.p[2] = min(f.p[2], 96.5); f.go('idle'); f.lay = []; f.play('k_idle'); back(0, 0.6); h.lock = f; cut(false); ui.boss(f); ui.card('', f.title); Snd.play('boss'); Snd.sfx('roar', 0.7, 0.5); let add2 = false;
   await until(() => { if (!add2 && f.phase2) { add2 = true; foe('soldier', -4, 74, { x0: -2.4, z0: 68.6 }); foe('soldier', 4, 74, { x0: 2.4, z0: 68.6 }); bark('ashka', '한 번 더. 일어난다!'); } return f.dead; }); ui.boss(null); slowmo(0.2, 1.2); Snd.play(null); await clear(); await wait(1.2); gift('sword', 'black'); ui.hint('I  가방. 새 검으로 바꿔 쥘 수 있다', 7); await wait(1.6); G.walls.forEach(w => (w.on = false)); await spirit();
 }
 async function spirit() {
@@ -50,8 +50,8 @@ async function spirit() {
 }
 async function ch3() { const h = G.hero; h.gun = h.hasClaw = true; G.cam.snap(0); G.fadeTo = 0; Snd.play('siege'); await bridge(); }
 async function bridge() {
-  const h = G.hero, ui = G.ui; Snd.play('siege'); ui.hint('E  용의 발톱. 적에게 날아가 덮치거나, 빛나는 곳으로 건너간다', 9); const y = G.W.y(0, 132.6); const hk = { on: true, p: [0, y + 2.6, 131.4], r: 30, pri: 6, arc: 3.2, land: [0, y, 133.2], go: q => { q.p[1] = G.W.y(q.p[0], q.p[2]); q.slamming = true; q.landed(); } }; G.hooks.push(hk);
-  pack('d', [['soldier', -1.6, 135, { see: 8 }], ['soldier', 1.8, 135.6, { see: 8 }], ['rifle', 0, 140.5, { see: 24 }]]); await until(() => h.p[2] > 130); hk.on = false; await cleared('d'); bark('ashka', '날개가 있던 시절 같군.'); await until(() => h.p[2] > 145); save(4); await gate(false);
+  const h = G.hero, ui = G.ui; Snd.play('siege'); ui.hint('E  용의 발톱. 적에게 날아가 덮치거나, 빛나는 곳으로 건너간다', 9); hop(131.4, 133.2);
+  pack('d', [['soldier', -1.6, 135, { see: 8 }], ['soldier', 1.8, 135.6, { see: 8 }], ['rifle', 0, 140.5, { see: 24 }]]); await until(() => h.p[2] > 132); await cleared('d'); bark('ashka', '날개가 있던 시절 같군.'); await until(() => h.p[2] > 145); save(4); await gate(false);
 }
 async function ch4() { const h = G.hero; h.gun = h.hasClaw = true; G.cam.snap(0); G.fadeTo = 0; await gate(true); }
 async function gate(again) {

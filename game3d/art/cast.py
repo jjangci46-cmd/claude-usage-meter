@@ -371,7 +371,17 @@ def props():
     for a in (-1, 1):
         for b in (-1, 1): [m.add(*box(sz, at, .008), D, crease=30) for sz, at in (((.80, .10, .10), (0, .38 + a * .35, b * .35)), ((.10, .80, .10), (a * .35, .40, b * .35)), ((.10, .10, .80), (a * .35, .38 + b * .35, 0)))]
     out['crate'] = m; r = np.random.RandomState(3); m = Mesh(); v, f, u = ball(.5, seg=10); v = v * (1 + r.normal(size=len(v)) * 0)[:, None]; k = np.round(v * 40).astype(int); h = np.array([np.sin(a * 1.7 + b * 2.9 + c * .7) for a, b, c in k / 7.0]); v = v * (1 + .22 * h)[:, None] * V(1, .8, 1.1); m.add(v, f, M('#6a5f66', .86, 0, 'rock', tile=1.2), crease=25); out['rock'] = m
-    m = Mesh(); v, f = box((.07, .05, .62), (0, 0, 0), .008); m.add(v, f, W, crease=30); out['plank'] = m; out['gun'] = ashka(); return out
+    m = Mesh(); v, f = box((.07, .05, .62), (0, 0, 0), .008); m.add(v, f, W, crease=30); out['plank'] = m; out['gun'] = ashka()
+    # 보물 상자와 뚜껑, 솟는 가시, 쇠공, 노
+    g = M('#d9a441', .32, 1, 'metal', tile=3); w2 = M('#6a3a22', .6, 0, 'planks', tile=1.8); m = Mesh(); v, f = box((.92, .44, .56), (0, .22, 0), .02); m.add(v, f, w2, crease=30)
+    for x in (-.36, 0, .36): v, f = box((.07, .46, .60), (x, .22, 0), .012); m.add(v, f, g, crease=30)
+    v, f = box((.96, .05, .60), (0, .43, 0), .012); m.add(v, f, g, crease=30); v, f = box((.96, .05, .60), (0, .03, 0), .012); m.add(v, f, g, crease=30); v, f = box((.82, .02, .46), (0, .45, 0), 0); m.add(v, f, M('#ffd86a', .4, 0, glow=.7)); out['chest'] = m
+    m = Mesh(); n = 9; R_ = [[(x, .02 + sin(pi * j / (n - 1)) * .22, .28 - cos(pi * j / (n - 1)) * .28) for j in range(n)] for x in (-.46, .46)]; v, f = loft(R_, True); m.add(v, f, w2, crease=40)
+    for x in (-.36, 0, .36): R_ = [[(x + e, .02 + sin(pi * j / (n - 1)) * .238, .28 - cos(pi * j / (n - 1)) * .298) for j in range(n)] for e in (-.04, .04)]; v, f = loft(R_, True); m.add(v, f, g, crease=40)
+    v, f = box((.14, .16, .05), (0, .01, .58), .012); m.add(v, f, g, crease=30); out['lid'] = m
+    m = Mesh(); r = np.random.RandomState(5); bk = M('#ffffff', .8, 0, 'rock', tile=1.2)
+    for i in range(6): a = 2 * pi * i / 6 + r.uniform(-.3, .3); L = 1.0 if i == 0 else r.uniform(.45, .8); d = V(sin(a), 0, cos(a)) * (.0 if i == 0 else .22); q = [d * .4 + V(0, -.3, 0), d + V(sin(a) * .05, L * .45, cos(a) * .05), d * 1.7 + V(sin(a) * .1, L, cos(a) * .1)]; v, f, u = tube(q, [.13, .085, .002], 7); m.add(v, f, bk, u, crease=60)
+    out['spike'] = m; m = Mesh(); v, f, u = ball(.5, seg=14); m.add(v, f, M('#4a4650', .4, .9, 'metal', tile=1.5), u); out['ball'] = m; return out
 
 
 CAST = dict(hero=(hero, 15000), soldier=(lambda: soldier('sword'), 5200), rifle=(lambda: soldier('rifle'), 5200), shield=(lambda: soldier('shield'), 5600), knight=(knight, 6500), captain=(captain, None), king=(king, None))
