@@ -65,3 +65,4 @@ button { font: inherit; color: var(--ink); cursor: pointer; border: 0; backgroun
 #sty[data-r="2"] { color: #9fd8ff; } #sty[data-r="3"] { color: #7ff0c0; } #sty[data-r="4"] { color: #ffd257; } #sty[data-r="5"] { color: #ff8a3a; } #sty[data-r="6"] { color: #ff5a4a; } #sty:not([data-r="1"]) b { color: inherit; } #sty[data-r="5"] b, #sty[data-r="6"] b { font-size: 48px; text-shadow: 0 0 26px currentColor, 0 2px 8px #000; }
 #sub .later { opacity: 0; }
 .credit { color: var(--dim); font-size: 14px; line-height: 1.6; opacity: .8; }
+.list.two > .dim { grid-column: 1 / -1; }

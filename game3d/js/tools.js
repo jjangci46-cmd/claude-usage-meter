@@ -15,7 +15,7 @@ export class Npc extends Fighter {
   }
   step(s, dt) { const f = fwd(this.yaw); this.play(s > 3 ? 'run' : 'walk', { fade: 0.25 }); this.sp = s / (this.clip.v * this.k); this.p = add(this.p, f, s * dt); this.feet(dt, s, 0.6); }
 }
-const speaker = who => who === 'ren' || who === 'nameless' ? G.hero : G.npcs.find(n => n.who === who && !n.hide) ?? G.foes.find(n => n.who === who);
+const speaker = who => who === 'ren' || who === 'nameless' || (who === G.hero.kind && G.run?.side) ? G.hero : G.npcs.find(n => n.who === who && !n.hide) ?? G.foes.find(n => n.who === who);
 export async function say(who, t) { if (T.skip) return; G.ui.say(NAME[who], t, false, who); if (who === 'ashka') Snd.sfx('ember', 1, 0.7); In.buf.atk = In.buf.dodge = In.buf.ok = 0; const L = 1.1 + t.length * 0.085, s = speaker(who), md = moodOf(t); if (s) s.md = FACE[md?.[1]] ?? FACE.calm; if (md?.[2] && s !== G.hero) G.hero.md = FACE[md[2]]; await until((dt, q) => { if (s) s.talk = q < L * 0.8 ? abs(sin(q * 11)) * 0.55 * (0.6 + 0.4 * sin(q * 5)) : 0; return q > L || T.skip || (q > 0.2 && (In.take('atk') || In.take('dodge') || In.take('ok')) && !(G.ui.typing && (G.ui.typeAll(), true))); }); if (s) s.talk = 0; G.ui.unsay(); await wait(0.1); }
 // 싸우는 중에 지나가는 한마디
 export const bark = (who, t) => { (async () => { G.ui.say(NAME[who], t, true, who); await wait(1.4 + t.length * 0.085); G.ui.unsay(); })().catch(() => {}); };

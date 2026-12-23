@@ -79,6 +79,21 @@ const L = `
 총이… 말을|calm
 응. 시간은|smile
 누군가는 다스|hard
+…갔군. 뒤도|smile
+눈 오는 날 혼자|soft
+자, 문은|hard
+사람을 먼저 봤|soft
+이제 마지막이|hard
+금방이라고|smile
+발자국이 눈|sad
+손이 시|sad
+……렌|cry
+혹시, 길|fear
+꼬마. 누|hard
+…렌.|cry
+온다고 했|cry
+세상은 온|hard
+그 얼굴은|hard
 불 좀 빌릴|smile|calm
 너한테서 빛|smile|calm
 …방금 총이|fear|smile

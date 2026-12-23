@@ -22,7 +22,7 @@ export class Hero extends Fighter {
   flair(n, id = this.an) { const L = (this.seen ??= []), c = L.filter(q => q === id).length; L.push(id); if (L.length > 8) L.shift(); const a = this.rank; this.sty = min(699, (this.sty ?? 0) + n * [1, 0.72, 0.46, 0.26, 0.12, 0.05][min(5, c)]); this.styT = 2.4; if (this.rank > a && this.rank >= 3) Snd.sfx('glint', 1, 0.5 + this.rank * 0.12); }
   get rank() { return Math.floor((this.sty ?? 0) / 100); }
   // ── 용의 분노 ── 게이지가 차면 V. 열 초 동안 날개가 돋고, 휘두를 때마다 불의 검기가 나간다
-  get canRage() { const r = G.run; return !!r && !this.ride && (r.arena || G.ch > 1 || G.cp >= 2 || G.rageOn); }
+  get canRage() { const r = G.run; return !!r && !this.ride && !r.side && (r.arena || G.ch > 1 || G.cp >= 2 || G.rageOn); }
   heat(n) { if (this.canRage && this.rage <= 0 && !this.dead) { const a = this.rg; this.rg = min(100, this.rg + n * this.S.rageK * (1 + this.rank * 0.08)); if (a < 100 && this.rg >= 100) { Snd.sfx('glint', 1, 0.7); G.fx.ember(this.chest(), 24, { v: 1.8 }); G.rageCb?.(); } } }
   awaken() {
     this.rage = this.rageM = this.S.rage; this.rg = 100; this.go('skill'); this.sk = 'rage'; this.lay = []; this.tint = null; this.charge = 0; this.crit = 0; this.canHold = false; this.play('roar', { fade: 0.06, force: true, sp: 1.15 }); this.inv = 1.3; this.combat = 6; slowmo(0.35, 0.45); G.ui.skillName('용의 분노'); Snd.sfx('claw'); G.fx.ember(this.chest(), 26, { v: 2.4 }); G.cam.rage(this);
