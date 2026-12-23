@@ -1,0 +1,45 @@
+// 도감: 만난 적의 모형을 돌려 보고, 이야기와 상대하는 법을 읽는다. 만나기 전에는 이름도 가려 둔다
+import { G } from './game.js'; import { Fighter } from './fighter.js'; import { Wolf, Stag, BK } from './beasts.js'; import { Crow } from './crow.js'; import { Giant } from './giant.js'; import { God } from './god.js'; import { Dragon } from './dragon.js'; import { Mount, Airship } from './ride.js'; import { sin, cos, PI, min, clamp, damp } from './math.js';
+const Z = 160, man = (mesh, k = 1, edge = [0.11, 0.038, 0.024]) => y => { const m = new Fighter(mesh, [0, y, Z], PI, { k }); m.edge = edge; m.rim = 1.35; return m; }, beast = (C, kind, o = {}) => y => { const m = new C(kind, [0, y, Z], PI, o); m.awake = false; return m; };
+const F1 = ['f_idle', 'f_chop', 'f_idle', 'f_combo', 'f_guard'], KN = ['k_idle', 'k_sweep', 'k_idle', 'k_slam', 'k_idle', 'k_combo'], DU = ['idle', 'atk1', 'atk2', 'atk3', 'atk4'];
+// [이름, 이야기, 상대하는 법, 모형 파일, 만드는 법, 동작 차례, 카메라 {거리, 눈높이, 보는 높이, 화각}]
+export const LIST = {
+  soldier: ['흑철 보병', '발로크가 빵과 장화를 약속하고 모은 병사들. 절반은 글을 읽지 못하고, 모두 배가 고프다.', '한 놈만 몰아붙이면 옆에서 파고든다. 붉게 빛나는 찌르기는 비켜선다.', ['soldier'], man('soldier'), F1],
+  spear: ['창병', '다리가 무너진 뒤로 창은 더 길어졌다. 가까이 오는 것이 무서워서.', '떨어져 있으면 계속 찔린다. 창끝을 쳐 내거나 안으로 파고든다.', ['spear'], man('spear'), ['s_idle', 's_thrust', 's_idle', 'f_slash']],
+  shield: ['방패병', '방패 안쪽마다 고향 마을의 이름이 적혀 있다.', '오른쪽 클릭으로 방패부터 깨뜨리거나, 뒤로 돌아간다.', ['shield'], man('shield'), ['s_idle', 's_thrust', 's_idle', 's_bash']],
+  rifle: ['소총병', '왕도 공방이 하루에 열네 자루씩 찍어 낸 총. 쏘는 법은 반나절 동안 배웠다.', '붉은 선이 굵어지는 순간 베면 탄이 되돌아간다.', ['rifle'], man('rifle'), ['r_idle', 'r_aim', 'r_shoot', 'r_idle', 'r_butt']],
+  bomber: ['폭탄병', '심지를 짧게 자르는 버릇이 있다. 오래 살 생각이 없는 것이다.', '날아오는 폭탄을 칼로 치면 주인에게 돌아간다.', ['bomber'], man('bomber'), ['f_idle', 'b_throw', 'f_idle', 'f_slash']],
+  elite: ['정예병', '검은 해 아래에서 사흘을 버틴 자만 이 갑옷을 받는다.', '막고, 물러나고, 되받는다. 쳐 내기로 자세를 무너뜨린다.', ['elite'], man('elite', 1.06, null), ['f_idle', 'f_combo', 'f_guard', 'f_leap']],
+  mage: ['밤의 술사', '별을 읽던 사람들이다. 해가 식자, 읽을 것이 밤밖에 남지 않았다.', '보랏빛 구슬은 따라온다. 베어 내거나, 먼저 다가가 끊는다.', ['mage'], man('mage'), ['m_idle', 'm_cast']],
+  brute: ['흑철 거한', '성문 부수는 망치를 사람에게 쥐여 주었다. 본인도 처음에는 싫다고 했다.', '맞아도 휘청이지 않는다. 내려찍은 바로 뒤가 틈이다.', ['brute'], man('brute', 1.22), KN, { d: 4.6, h: 1.6, y: 1.25 }],
+  rider: ['흑철 기병', '말은 전쟁이 무엇인지 모른다. 그래도 달린다.', '옆에 붙어 번쩍이면 Q. 돌진으로 들이받아도 된다.', ['dhorse', 'soldier'], y => { const m = new Mount('dhorse', [0, y, Z], PI, 'soldier'); m.update = dt => { m.vz = 7.8; m.yaw = m.turn ?? PI; m.gallop(dt); }; return m; }, null, { d: 8.0, h: 2.0, y: 1.3 }],
+  wolf: ['재늑대', '재를 먹고 자랐다. 울음소리가 바람과 구별되지 않는다.', '몸을 웅크리면 곧 덮친다. 그때 쳐 내거나 비켜선다.', ['wolf'], beast(Wolf, 'wolf'), ['idle', 'walk', 'run', 'bite'], { d: 4.8, h: 1.1, y: 0.55 }],
+  alpha: ['늑대왕', '숲이 조용해지던 날부터 한 번도 잠들지 않았다.', '무리를 먼저 줄인다. 물러서는 순간이 틈이다.', ['wolf'], beast(Wolf, 'alpha', { K: BK.alpha }), ['idle', 'walk', 'run', 'bite'], { d: 6.8, h: 1.5, y: 0.85 }],
+  crow: ['재까마귀', '떠나지 못한 새. 검은 해가 눈에 박혀 있다.', '높이 떠 있을 때는 R. 내려꽂히면 쳐 낸다.', ['crow'], y => { const m = new Crow('crow', [0, y - 3.1, Z], PI); m.update = dt => { m.f += dt * 9; m.yaw = m.turn ?? PI; }; return m; }, null, { d: 4.4, h: 1.5, y: 1.45 }],
+  shade: ['그림자 칼잡이', '얼어붙은 사람이 두고 간 그림자. 주인보다 오래 산다.', '사라지면 등 뒤에서 나타난다. 발소리 말고 연기를 본다.', ['soldier'], y => { const m = man('soldier', 1, [0.02, 0.03, 0.10])(y); m.gone = 0.16; m.tint = [-0.2, -0.14, 0.05]; return m; }, F1],
+  knight: ['흑철 기사 카르둔', '왕국 첫째 검이었던 사람. 갑옷 안에 아직 사람이 있는지는 아무도 확인하지 못했다.', '큰 검은 느리지만 이어진다. 세 번째까지 보고 들어간다.', ['knight'], man('knight', 1.2), KN, { d: 4.6, h: 1.6, y: 1.3 }],
+  giant: ['공성 거인', '성을 부수라고 만든 것이, 성보다 커졌다.', '박힌 주먹을 베고, 가슴의 화로를 쏘고, 무릎 꿇으면 E로 오른다.', ['giant'], y => { const g = new Giant([0, y, 176]); g.want.L = [7, 9, 3]; g.want.R = [-7, 9, 3]; g.crouch = 0.15; return g; }, null, { d: 27, h: 1.8, y: 9.5, f: 1.0, z: 176 }],
+  stag: ['뿔 달린 밤', '아이들이 뿔에 꽃을 걸어 주던 사슴이었다.', '뿔에 달린 등불을 쏜다. 돌진은 벽에 부딪히게 이끈다.', ['stag'], beast(Stag, 'stag', { K: BK.stag }), ['idle', 'walk', 'eat', 'idle2'], { d: 13, h: 2.2, y: 2.2 }],
+  airship: ['하늘 전함 흑일호', '해가 식은 뒤, 사람은 하늘에 제 그림자를 띄웠다.', '떨어지는 포탄을 베면 되돌아간다. 아랫배의 화로가 약하다.', ['airship'], y => { const a = new Airship({ hush: true }); a.base = [0, y, 168]; a.off = [0, 15, 24]; a.want = [0, 15, 24]; return a; }, null, { d: 40, h: 2, y: 13, f: 1.0, z: 184 }],
+  ian: ['가면 기사', '눈 속에서 사흘을 기다린 아이.', '자세를 잡고 빛날 때 때리면 되받아친다. 기다렸다가 벤다.', ['ian'], man('ian', 1, null), DU],
+  halvar: ['용 사냥꾼 할바르', '천 년 전 마지막 용을 쏘았다는 사냥꾼. 사냥만 남고, 사람은 사라졌다.', '크게 휘두른 자리에서 얼음이 솟는다. 옆으로 빠지며 벤다.', ['knight'], man('knight', 1.22, [0.05, 0.26, 0.5]), KN, { d: 4.8, h: 1.6, y: 1.3 }],
+  serion: ['어머니 용, 세리온', '천 년 동안 알 하나를 찾고 있다.', '내려꽂는 머리를 쳐 낸다. 숨결은 붉은 선을 넘어 스페이스로 지나간다.', ['serion'], y => { const D = new Dragon('serion', [16, y + 12, 186], [-1, 0, 0]); let t = 0; D.lift = 11; D.update = dt => { t += dt; const a = t * 0.36 + 1; D.lift = 11 + 2 * sin(t * 0.6); D.steer([sin(a) * 11 - 3, y + 11 + 2.4 * sin(t * 0.7), 184 + cos(a) * 11], 9, 2.4, dt); D.pose(dt); }; return D; }, null, { d: 30, h: 1.8, y: 10, f: 1.0, z: 186 }],
+  valok: ['대원수 발로크', '그의 계산은 틀린 적이 없다. 그래서 더 무서웠다.', '땅이 갈라지면 물러난다. 이어 베기의 마지막을 쳐 낸다.', ['valok'], man('valok', 1.08, null), DU, { d: 4.2, h: 1.55, y: 1.15 }],
+  god: ['검은 해, 발로크', '밤을 심장에 넣은 사람. 이제 무엇을 지키려 했는지 기억하지 못한다.', '처음 만난 거인과 같다. 다만 하늘도 함께 싸운다.', ['god'], y => { const g = new God([0, y, 178]); g.want.L = [8, 11, 3]; g.want.R = [-8, 11, 3]; g.crouch = 0.1; return g; }, null, { d: 31, h: 1.8, y: 11, f: 1.02, z: 178 }],
+};
+let store, C = {}, t = 0, dirty = false; export const init = s => { store = s; C = s.get('codex') ?? {}; }, met = () => Object.keys(C).filter(k => LIST[k]).length;
+const idOf = f => (f.title?.includes('할바르') ? 'halvar' : ['god', 'giant', 'serion', 'airship'].includes(f.kind) ? f.kind : f.type === 'rider' ? 'rider' : f.kind === 'ian' || f.kind === 'valok' ? f.kind : f.K?.shade ? 'shade' : f.type);
+// 반 초마다 살펴서, 깨어 있는 적은 만난 것으로, 쓰러진 적은 셈에 넣는다
+export function tick(dt) { if ((t -= dt) > 0 || !store) return; t = 0.5; for (const f of G.foes) { if (f.hide || !(f.awake || f.dead)) continue; const k = idOf(f); if (!LIST[k]) continue; if (!f.cx) { f.cx = 1; if (C[k] === undefined) { C[k] = 0; dirty = true; } } if (f.dead && f.cx < 2) { f.cx = 2; C[k]++; dirty = true; } } if (dirty && Math.random() < 0.3) { dirty = false; store.set('codex', C); } }
+// ── 화면 ──
+let cur = null, rot = 0, hand = 0;
+export async function open({ chapter, cast, reset, title, all }) {
+  const u = G.ui; store.set('codex', C); await chapter(1); G.ch = 1; const k = G.run; G.run = null; reset(0); G.run = k; G.mode = 'title'; G.cut = true; G.things = []; G.break_ = []; const h = G.hero, y = G.W.y(0, Z); h.hide = h.noBlob = true; h.p = [0, y, Z - 1]; h.act = true; h.go('cut'); const lamp = { p: [-1.6, y + 2.4, Z - 2.4], c: [1, 0.86, 0.7], r: 9, k: 26, pri: 9, lv: 1, b: 26 }; G.R.lights.push(lamp); const tone = G.R.tone; G.R.tone = [1.05, 0.12, 1.35, 0.62];
+  const info = u.el('div', 'lore'), list = u.el('div', 'list cx'), ids = Object.keys(LIST), known = id => all || C[id] !== undefined; let busy = 0;
+  const show = async id => { const L = LIST[id], me = ++busy; info.replaceChildren(u.el('h3', '', L[0]), u.el('p', '', L[1]), u.el('p', 'tip', L[2]), u.el('p', 'dim', C[id] ? `쓰러뜨린 수 ${C[id]}` : '아직 쓰러뜨리지 못했다')); list.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.id === id)); await cast(L[3], () => {}); if (me !== busy) return; const m = (cur = L[4](y)), clips = L[5], cam = { d: 3.7, h: 1.4, y: 1.02, f: 0.62, z: Z, ...(L[6] ?? {}) }; let i = 0, hold = 1.6; rot = 0.45; hand = 0;
+    if (clips) { m.play(clips[0], { force: true, fade: 0 }); m.update = dt => { hold -= dt; if (m.clip.loop ? hold <= 0 : m.done) { i = (i + 1) % clips.length; hold = 1.8; m.play(clips[i], { fade: 0.2, force: true }); } m.noRoot = true; m.yaw = m.turn ?? PI; m.animate(dt); m.p = [0, y, Z]; }; }
+    G.npcs = [m]; const c = [0, y + cam.y, cam.z], sh = cam.d * 0.36 * Math.tan(cam.f / 2) * min(2.2, innerWidth / innerHeight), e = [0, y + cam.h, cam.z - cam.d]; lamp.p = [-cam.d * 0.45, y + cam.h + cam.d * 0.25, cam.z - cam.d * 0.7]; lamp.r = 9 + cam.d; lamp.b = lamp.k = 26 * (1 + cam.d * 0.12); G.cam.shot([{ eye: e, at: [sh, c[1], cam.z], t: 1e9, fov: cam.f, drift: 0.02 }]); };
+  for (const id of ids) { const b = u.btn(known(id) ? LIST[id][0] : '???', '', () => show(id)); b.dataset.id = id; b.setAttribute('aria-pressed', false); b.disabled = !known(id); list.append(b); }
+  G.fade = 1; G.fadeTo = 0; const d = u.sheet('title codex', u.row(u.el('h2', '', `도감  ${all ? ids.length : met()} / ${ids.length}`), u.btn('돌아간다', '', () => { cur = null; G.R.tone = tone; G.R.lights.splice(G.R.lights.indexOf(lamp), 1); title(); })), list, info), s = document.querySelector('#sheet'); s.onpointermove = q => { if (q.buttons & 1 && !q.target.closest('button')) { rot += q.movementX * 0.011; hand = 3; } }; void d; void clamp; void damp;
+  G.things = [{ update(dt) { hand = Math.max(0, hand - dt); if (!hand) rot += dt * 0.28; if (cur) { cur.turn = PI + rot; if (cur.giant && cur.skel) cur.yaw = PI + sin(rot) * 0.5; } } }]; await show(ids.find(known) ?? 'soldier');
+}

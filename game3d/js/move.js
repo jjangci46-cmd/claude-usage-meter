@@ -1,5 +1,5 @@
 // 기록 옮기기: 저장한 것을 모두 짧은 글(코드)로 바꾸고, 붙여 넣으면 되살린다. 앱과 브라우저, 다른 PC 사이를 오갈 때 쓴다
-const KEYS = ['run', 'snaps', 'set', 'ends', 'feats', 'arena', 'rush', 'rushT', 'open', 'best', 'sbest'], HEAD = 'LDG3:';
+const KEYS = ['run', 'snaps', 'set', 'ends', 'feats', 'arena', 'rush', 'rushT', 'open', 'best', 'sbest', 'codex'], HEAD = 'LDG3:';
 const pipe = async (b, S) => new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(S)).arrayBuffer());
 export async function pack(store) { const o = {}; for (const k of KEYS) { const v = store.get(k); if (v !== null && v !== undefined) o[k] = v; } const b = await pipe(new TextEncoder().encode(JSON.stringify(o)), new CompressionStream('deflate-raw')); let s = ''; for (const c of b) s += String.fromCharCode(c); return HEAD + btoa(s); }
 export async function unpack(t) {
