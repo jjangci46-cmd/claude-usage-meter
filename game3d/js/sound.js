@@ -1,11 +1,11 @@
 // 소리: 구워 둔 음악(data/music)과 효과음 묶음(data/sfx.mp3)을 튼다. 싸움이 시작되면 북과 금관 층이 겹쳐진다
 import { rnd, clamp, hypot, min, max } from './math.js'; import { bytes } from './assets.js';
 let LEN = {}; // 곡마다 정확한 되풀이 길이(초)
-const LAYER = new Set(['siege', 'forest', 'snow', 'sun']), PAD = 0.12, GAIN = { camp: 0.85, sad: 0.9, lullaby: 0.9, title: 1, boss: 1, god: 1, duel: 0.95 };
+const LAYER = new Set(['siege', 'forest', 'snow', 'sun', 'boss', 'duel', 'god']), FURY = new Set(['boss', 'duel', 'god']), PAD = 0.12, GAIN = { camp: 0.85, sad: 0.9, lullaby: 0.9, title: 1, boss: 1, god: 1, duel: 0.95 };
 // 자주 겹치는 소리는 이만큼(초) 띄운다
 const GAP = { foot: 0.05, soul: 0.05, hoof: 0.05, cut: 0.03, guard: 0.05, stone: 0.12, hit: 0.03, swing: 0.03, orb: 0.06, stomp: 0.08, boom: 0.08, die: 0.05, ember: 0.08, heart: 0.9, vl: 0.055, vm: 0.05, vh: 0.05 };
 export const Snd = {
-  vol: 0.8, mus: 0.8, ctx: null, name: null, cur: null, combat: false, ear: null, last: {}, live: 0, amb: null,
+  vol: 0.8, mus: 0.8, ctx: null, name: null, cur: null, combat: false, fury: false, ear: null, last: {}, live: 0, amb: null,
   init() {
     if (this.ctx) { if (this.ctx.state === 'suspended' && !this.held) this.ctx.resume(); return; } const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     try {
@@ -23,7 +23,7 @@ export const Snd = {
   },
   fade(q, s) { if (!q) return; const t = this.ctx.currentTime; q.g.gain.cancelScheduledValues(t); q.g.gain.setTargetAtTime(0.0001, t, s / 3); for (const { s: n } of q.S) n.stop(t + s + 0.3); },
   // 매 순간: 싸움이면 전투 층을 올린다
-  tick() { const q = this.cur; if (!q || !this.ctx) return; const hot = this.combat ? 1 : 0; if (q.S[1] && hot !== q.hot) { q.hot = hot; const t = this.ctx.currentTime; q.S[1].e.gain.setTargetAtTime(hot ? 0.95 : 0.0001, t + (hot ? 0 : 1.4), hot ? 0.35 : 1.1); q.S[0].e.gain.setTargetAtTime(hot ? 0.8 : 1, t, 0.6); } },
+  tick() { const q = this.cur; if (!q || !this.ctx) return; const hot = (FURY.has(this.name) ? this.fury : this.combat) ? 1 : 0; if (q.S[1] && hot !== q.hot) { q.hot = hot; const t = this.ctx.currentTime; q.S[1].e.gain.setTargetAtTime(hot ? 0.95 : 0.0001, t + (hot ? 0 : 1.4), hot ? 0.35 : 1.1); q.S[0].e.gain.setTargetAtTime(hot ? (FURY.has(this.name) ? 0.72 : 0.8) : 1, t, 0.6); } },
   // 바람 같은 바탕 소리
   air(k) { this.air0 = k; const c = this.ctx; if (!c) return; if (this.amb) { this.amb.g.gain.setTargetAtTime(0, c.currentTime, 0.4); this.amb.n.forEach(n => n.stop(c.currentTime + 2)); this.amb = null; } const A = { snow: [520, 0.9, 0.30], dust: [380, 0.6, 0.20], leaf: [260, 0.7, 0.13], ash: [180, 0.6, 0.14], sun: [130, 0.5, 0.17], petal: [420, 0.5, 0.10] }[k]; if (!A) return; const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), o = c.createOscillator(), m = c.createGain(), o2 = c.createOscillator(), m2 = c.createGain(); s.buffer = this.nbuf; s.loop = true; f.type = 'bandpass'; f.frequency.value = A[0]; f.Q.value = A[1]; g.gain.value = 0; g.gain.setTargetAtTime(A[2], c.currentTime, 1.2); o.frequency.value = 0.11; m.gain.value = A[0] * 0.45; o.connect(m).connect(f.frequency); o2.frequency.value = 0.07; m2.gain.value = A[2] * 0.45; o2.connect(m2).connect(g.gain); s.connect(f).connect(g).connect(this.fx); s.start(0, rnd(1)); o.start(); o2.start(); this.amb = { g, n: [s, o, o2] }; },
   // ── 효과음 ── k: 높낮이 (휘두르기는 몇 번째 소리인지, 발소리는 세기), g: 크기

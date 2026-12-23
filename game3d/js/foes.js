@@ -1,9 +1,10 @@
 // 적. 맞으면 반드시 움찔하고, 맞는 동안에는 공격하지 못한다. 약공격만 되풀이하면 막거나 물러나 반격한다
 import { sin, cos, clamp, lerp, damp, turn, wrap, hypot, d2, yawTo, fwd, add, sub, scl, norm, len, dot, cross, max, min, abs, rnd, pick, PI, TAU, atan2, mix3, qaxis } from './math.js';
-import { Fighter } from './fighter.js'; import { MASK } from './anim.js'; import { G, hitstop, slowmo } from './game.js'; import { Snd } from './sound.js'; import { near as kegNear } from './kegs.js';
+import { Fighter } from './fighter.js'; import { MASK } from './anim.js'; import { G, hitstop, slowmo } from './game.js'; import { Snd } from './sound.js'; import { near as kegNear } from './kegs.js'; import { SHADE, step as shadeStep, slip } from './shade.js';
 const GOLD = [7, 5.2, 2.2], RED = [9, 0.9, 0.35];
 // atk: [동작, 피해, 자주 쓰는 정도, 붉은 공격인지]. wise: 막기·물러나기 재주
 export const KIND = {
+  shade: SHADE,
   soldier: { hp: 118, po: 66, idle: 'f_idle', run: 4.6, near: 2.5, ring: 3.4, wise: 0.26, soul: 6, atk: [['f_chop', 13, 3], ['f_slash', 10, 3], ['f_combo', 11, 2], ['f_lunge', 19, 1.4, 'red']], blade: [0.2, 0.92] },
   elite: { mesh: 'elite', hp: 270, po: 110, idle: 'f_idle', run: 5.0, near: 2.6, ring: 3.2, wise: 0.5, soul: 18, k: 1.06, atk: [['f_combo', 14, 4], ['f_slash', 12, 2], ['f_leap', 26, 2, 'red'], ['f_lunge', 22, 2, 'red']], blade: [0.2, 1.05] },
   rifle: { hp: 74, po: 42, idle: 'r_idle', run: 4.0, near: 2.1, ring: 10.5, wise: 0, soul: 8, atk: [['r_butt', 10, 1]], blade: [0.1, 0.4], far: 'aim' },
@@ -24,7 +25,7 @@ export class Foe extends Fighter {
     const W = G.W, H = G.hero, fx = G.fx; if (this.frozen > 0) { this.frozen -= dt; this.tint = [0.10, 0.45, 0.8]; if (Math.random() < 0.2) fx.ember(this.chest(rnd(0.3, 1.6)), 1, { c: [1, 2.6, 4], v: 0.3, up: 0.3 }); if (this.frozen > 0) dt *= 0.06; } const slow = this.cold > 0 ? 0.78 : 1; if (this.cold > 0) this.cold -= dt * 0.5; dt *= slow;
     this.sT += dt; this.cd -= dt; if (this.st !== 'atk' && this.st !== 'broken') this.po = max(0, this.po - dt * (this.K.heavy ? 6 : 5)); if (!(this.frozen > 0)) this.tint = null;
     if (this.bleed > 0) { this.bleed -= dt; this.bt = (this.bt ?? 0) - dt; if (this.bt <= 0 && !this.dead) { this.bt = 0.5; this.hurt(5 * lvHp(), { from: this.p, k: 0, fire: true, dot: true }); G.ui.num(this.chest(1.4), 5 * lvHp(), 'arm'); } }
-    if (this.air) { this.airStep(dt); return; }
+    if (this.K.shade && shadeStep(this, dt)) return; if (this.air) { this.airStep(dt); return; }
     if (this.dead) { this.goneT += dt; if (this.goneT > 2.2) { this.gone = min(1, this.gone + dt * 0.7); if (Math.random() < dt * 24 && this.gone < 0.8) fx.ember(this.point('chest', [rnd(-0.4, 0.4), rnd(-0.6, 0.3), rnd(-0.2, 0.2)]), 1, { s: 0.028 }); } if (this.gone >= 1) this.out_ = true; this.animate(dt); this.physics(dt, W); return; }
     if (this.held) { if (H.st !== 'exec' && this.sT > 0.1) this.held = false; this.animate(dt); return; }
     const d = d2(this.p, H.p), to = yawTo(this.p, H.p); let sp = 0, dir = this.yaw, face = to; if (this.busy > 0) this.busy -= dt;
@@ -83,7 +84,7 @@ export class Foe extends Fighter {
   freeze(t) { if (this.K.boss || this.dead) return; this.token = false; this.frozen = t; G.fx.spark(this.chest(), 24, [0, 1, 0], { c: [1.4, 3.4, 5], v: 5 }); Snd.at('freeze', this.p); G.ui.num(this.chest(1.7), 0, 'ice'); }
   bounce() { if (this.st !== 'guard' || ++this.gn < 2 || this.counter) return false; this.counter = true; let n = 0; for (const f of G.foes) if (f !== this && !f.dead && f.st === 'idle' && f.awake && !f.K?.far && d2(f.p, this.p) < 7 && n++ < G.diff) { f.cd = 0; f.busy = 0; } return true; }
   hurt(dmg, o = {}) {
-    if (this.dead || this.held || this.hide || (this.st === 'hop' && this.sT < this.hopI)) return 'miss'; const front = abs(wrap(yawTo(this.p, o.from) - this.yaw)) < 1.25; if (!this.awake) this.wake(); if (o.light) G.spam = (G.spam ?? 0) + 1; else if (!o.dot && !o.fire) G.spam = max(0, (G.spam ?? 0) - 6);
+    if (this.dead || this.held || this.hide || (this.st === 'hop' && this.sT < this.hopI) || (this.K.shade && slip(this, o))) return 'miss'; const front = abs(wrap(yawTo(this.p, o.from) - this.yaw)) < 1.25; if (!this.awake) this.wake(); if (o.light) G.spam = (G.spam ?? 0) + 1; else if (!o.dot && !o.fire) G.spam = max(0, (G.spam ?? 0) - 6);
     if (o.dot) { this.hp -= dmg; if (this.hp <= 0) { if (this.K.boss && this.execs > 0) this.hp = 1; else this.kill(o); } return 'hit'; }
     const wall = this.type === 'shield' || (this.elite && this.shieldUp), up = this.st === 'guard' || (wall && !this.broken && !['hit', 'down'].includes(this.st) && !(this.st === 'atk' && this.t > (this.clip.hit?.[0] ?? 9) - 0.05));
     if (up && front && !o.fire && !this.air && !this.broken) {
