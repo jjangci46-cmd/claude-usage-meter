@@ -32,12 +32,12 @@ def crack(v, k, seed=0):
     n = np.abs(noise(v + seed, 0.62, 1)) + 0.35 * np.abs(noise(v + seed, 1.9, 2)); return np.clip(1 - n / k, 0, 1) if k else np.zeros(len(v))
 
 
-def build():
-    m = Mesh(); base = forge.rgb('#5e5560'); dark = forge.rgb('#3a343f'); iron = M('#3b3438', 0.45, 1.0, 'metal', tile=0.35); rust = M('#6a3a26', 0.6, 0.8, 'metal', tile=0.35); hot = M('#ff6a1c', 0.6, 0, glow=1.0); rk = M('#ffffff', 0.86, 0, 'rock', tile=0.24)
+def build(god=False):
+    m = Mesh(); base = forge.rgb('#2c2436' if god else '#5e5560'); dark = forge.rgb('#1a1424' if god else '#3a343f'); iron = M('#c89a4a' if god else '#3b3438', 0.34 if god else 0.45, 1.0, 'metal', tile=0.35); rust = M('#6a3a26', 0.6, 0.8, 'metal', tile=0.35); hot = M('#ff2a3a' if god else '#ff6a1c', 0.6, 0, glow=1.0); rk = M('#ffffff', 0.86, 0, 'rock', tile=0.24)
     def add(bone, parts, tris, glow=0.0, amp=0.35, res=0.30, seed=0, blend=0.35):
         v, f = stone(parts, res, amp, tris, seed, blend); n = noise(v, 0.5)[:, None]; hgt = np.clip((v[:, 1:2] - v[:, 1].min()) / max(1e-6, np.ptp(v[:, 1])), 0, 1); c = base * (0.80 + 0.22 * n) * (0.75 + 0.35 * hgt) + dark * 0.1; k0 = m.N; m.add(v, f, rk, col=np.clip(c, 0.05, 1), skin=one(len(v), B[bone]), crease=42)
         if glow:                                                                                  # 금 간 곳은 용암빛
-            vv = m.v[-1]; g = crack(vv, glow, seed) ** 1.5; m.m[-1][:, 3] = g * 0.75; hc = forge.rgb('#ff5a14'); m.c[-1] = m.c[-1] * (1 - g[:, None]) + hc * g[:, None]
+            vv = m.v[-1]; g = crack(vv, glow, seed) ** 1.5; m.m[-1][:, 3] = g * 0.75; hc = forge.rgb('#ff1f3a' if god else '#ff5a14'); m.c[-1] = m.c[-1] * (1 - g[:, None]) + hc * g[:, None]
     bx = lambda x, y, z, a, b, c, ro=None: ('b', H(x, y, z), V(a, b, c) * K, ro); p = lambda n: J[n]
     add('chest', [bx(0, 1.24, .02, .30, .22, .21), bx(0, 1.40, -.04, .36, .13, .19), bx(.27, 1.40, .02, .13, .15, .17, rz(18)), bx(-.27, 1.40, .02, .13, .15, .17, rz(-18)), bx(.16, 1.13, .13, .12, .10, .12), bx(-.16, 1.13, .13, .12, .10, .12), bx(0, 1.46, .10, .20, .07, .10)], 5200, 0.42, 0.42, 0.33, 1, 0.5)
     add('spine', [bx(0, .97, .01, .20, .12, .155), bx(.10, .93, .06, .10, .08, .10), bx(-.10, .93, .06, .10, .08, .10)], 1500, 0.40, 0.35, 0.32, 2); add('hips', [bx(0, .80, 0, .23, .10, .16), bx(0, .72, .08, .10, .10, .09)], 1400, 0, 0.35, 0.32, 3)
@@ -73,6 +73,17 @@ def build():
     for i in range(9): x, y, z = r.uniform(-.34, .34), r.uniform(1.35, 1.52), r.uniform(-.16, .02); d = nz(V(x * 1.5, .9, z - .3 + r.normal() * .2)); a = H(x, y, z); v, f, u = tube([a, a + d * r.uniform(1.6, 2.6)], .05, 6); on(v, f, M('#4a3020', 0.7, 0, 'planks', tile=1), uv=u); on(v * 0 + v, f[:0], iron) if False else None
     for x, s in ((.36, 1), (-.36, -1)):
         for i in range(5): v, f = box((.045 * K, .07 * K, .045 * K), (0, 0, 0), 0.06); on(move(v, ry(i * 31) @ rz(s * -10), H(x + .055 * cos(i * 1.3) * 1.0, 1.565, -.03 + .075 * sin(i * 1.3))), f, M('#6a606a', 0.85, 0, 'ashlar', tile=.3), 'arm' + ('L' if s > 0 else 'R'), crease=30)
+    if god:                                                                                       # 검은 해의 후광, 왕관, 금빛 견갑, 찢어진 망토
+        gd = M('#e0b050', 0.28, 1.0, 'metal', tile=.4); bk = M('#050308', .35); C_ = H(0, 1.72, -.16); v, f, u = lathe([(.30 * K, -.12), (.30 * K, .12), (.001, .16)], 48); on(move(v, rx(90), C_), f, bk, 'head', uv=u); v, f, u = tube([C_ + V(sin(a) * .315 * K, cos(a) * .315 * K, 0) for a in np.linspace(0, 2 * pi, 49)], .020 * K, 8, False); on(v, f, hot, 'head', uv=u); v, f, u = tube([C_ + V(sin(a) * .345 * K, cos(a) * .345 * K, 0) for a in np.linspace(0, 2 * pi, 49)], .011 * K, 8, False); on(v, f, gd, 'head', uv=u)
+        for i in range(24): a = 2 * pi * i / 24; L = (.20 if i % 2 else .34) * K; d = V(sin(a), cos(a), 0); t = V(cos(a), -sin(a), 0); q = C_ + d * .355 * K; v = np.array([q - t * .022 * K, q + t * .022 * K, q + d * L, q + V(0, 0, .02 * K), q - V(0, 0, .02 * K)]); on(v, [(0, 2, 3), (3, 2, 1), (1, 2, 4), (4, 2, 0)], gd, 'head', crease=20)
+        for i in range(9): a = np.radians(-80 + 20 * i); q = H(sin(a) * .115, 1.785, .13 + cos(a) * .115); L = (.13 if i % 2 else .20) * K * (1.3 if i == 4 else 1); v, f, u = tube([q, q + V(sin(a) * .25 * L, L * .6, cos(a) * .1 * L), q + V(sin(a) * .35 * L, L, 0)], [.022 * K, .016 * K, .001], 6); on(v, f, gd, 'head', uv=u, crease=50)
+        for s in (-1, 1):
+            for k in range(4): v, f = forge.loft([[H(s * (.33 + .05 * k + .10 * sin(a)), 1.62 - .055 * k + .07 * cos(a * .9), .015 + .18 * a) for a in np.linspace(-.9, .9, 9)], [H(s * (.40 + .055 * k + .12 * sin(a * .2)), 1.53 - .06 * k + .05 * cos(a * .9), .015 + .21 * a) for a in np.linspace(-.9, .9, 9)]], False, (False, False)); on(v, np.vstack([f, f[:, ::-1]]), gd, 'arm' + ('L' if s > 0 else 'R'), crease=60)
+            v, f, u = tube([H(s * .42, 1.62, .0), H(s * .52, 1.80, -.03), H(s * .55, 2.02, .02)], [.05 * K, .03 * K, .002], 8); on(v, f, gd, 'arm' + ('L' if s > 0 else 'R'), uv=u)
+        nu, nv = 15, 13; W_ = np.zeros((nu * nv, 4)); J_ = np.zeros((nu * nv, 4), int); v = []; bn = ['chest', 'cape1', 'cape2', 'cape3']
+        for i in range(nu):
+            for j in range(nv): x = -1 + 2 * i / (nu - 1); t = j / (nv - 1); v.append(H(x * (.30 + .26 * t), 1.50 - 1.42 * t - (.10 * (i % 2) if j == nv - 1 else 0), -.17 - .16 * sin(t * 1.6) - .02 * cos(x * 9))); k = j * nu
+        v = np.array(v); f = forge.grid(nu, nv); on(v, np.vstack([f, f[:, ::-1]]), M('#4a0a16', .9, 0, 'cloth', tile=.2), 'chest', crease=70)
     return m
 
 
@@ -91,4 +102,4 @@ def spots(d):
 
 
 if __name__ == '__main__':
-    d = cast.clean(build().join()); d['ao'] = cast.shade(d, 32, 5.0, 0.30); q, a = forge.encode(d); n = forge.save(sys.argv[1], dict(mesh=q, rest=[[round(float(x), 4) for x in J[b]] for b in rig.BONES], spots=spots(d)), a); print('거인', q['verts'], q['tris'], n // 1024, 'KB', d['v'].min(0).round(1), d['v'].max(0).round(1))
+    d = cast.clean(build(len(sys.argv) > 2).join()); d['ao'] = cast.shade(d, 32, 5.0, 0.30); q, a = forge.encode(d); n = forge.save(sys.argv[1], dict(mesh=q, rest=[[round(float(x), 4) for x in J[b]] for b in rig.BONES], spots=spots(d)), a); print('거인', q['verts'], q['tris'], n // 1024, 'KB', d['v'].min(0).round(1), d['v'].max(0).round(1))

@@ -5,7 +5,7 @@ R = stage.R; L0 = 120.0; DX, FX = 200.0, -200.0
 SAND = M('#b09a86', .8, 0, 'ashlar', tile=.38); SAND2 = M('#8d7a70', .85, 0, 'ashlar', tile=.38); HULL = M('#4a3630', .7, 0, 'planks', tile=.7); BRASS = M('#c08a3a', .34, 1, 'metal', tile=1)
 
 
-def walk(X, Z): return ((np.abs(X) < 5.6) & (Z > -4) & (Z < 244)) | deck(X, Z) | (np.hypot(X - FX, Z - 30) < 27)
+def walk(X, Z): return ((np.abs(X) < 5.6) & (Z > -4) & (Z < 364)) | deck(X, Z) | (np.hypot(X - FX, Z - 30) < 27)
 def deck(X, Z): z = np.clip(Z / 62, 0, 1); w = 7.6 * (1 - np.clip((z - .72) / .28, 0, 1) ** 2.2 * .86) * (1 - np.clip((.08 - z) / .08, 0, 1) * .15); return (np.abs(X - DX) < w - .5) & (Z > 1.2) & (Z < 60)
 def hf(X, Z):
     X = np.asarray(X, float); r = np.hypot(X - FX, Z - 30); f = np.where(X < -120, .35 * fbm2(X, Z, .045, 3, 8) + np.clip(r - 26, 0, 40) ** 1.35 * .10 * (1 + .4 * fbm2(X, Z, .06, 2, 3)), 0); return f
@@ -69,9 +69,9 @@ def field_(s):
 
 
 def build():
-    s = Level(); bridge(s, 0); bridge(s, L0); [s.fires.pop() for _ in range(0)]; ship(s); field_(s); return s
+    s = Level(); [bridge(s, L0 * i) for i in range(3)]; [s.fires.pop() for _ in range(0)]; ship(s); field_(s); return s
 
 
 if __name__ == '__main__':
-    s = build(); eyes = [(x, y, z) for x in (-4, 0, 4) for y in (1, 2.4, 5) for z in range(-20, 270, 6)] + [(x * 1.0, y, z) for x in (-22, 22) for y in (3, 12) for z in range(0, 244, 20)] + [(DX + x, y, z) for x in (-5, 0, 5) for y in (1, 2.5, 6) for z in range(3, 60, 5)]
-    bake(s, sys.argv[1], (-232, 214, -10, 250), walk, (0, .235, .955), (9.5, 5.6, 3.6), hf, eyes_y=(.6, 1.8, 3.4), extra_eyes=eyes, sky=os.environ['SKYD'] + '/ch3.npy', skyk=1.15, chunk=24, rays=150, cut=2.8, xs=(-120, 100, 1e6), meta=dict(loop=L0, deck=DX, field=FX))
+    s = build(); eyes = [(x, y, z) for x in (-4, 0, 4) for y in (1, 2.4, 5) for z in range(-20, 390, 6)] + [(x * 1.0, y, z) for x in (-22, 22) for y in (3, 12) for z in range(0, 364, 20)] + [(DX + x, y, z) for x in (-5, 0, 5) for y in (1, 2.5, 6) for z in range(3, 60, 5)]
+    bake(s, sys.argv[1], (-232, 214, -10, 370), walk, (0, .235, .955), (9.5, 5.6, 3.6), hf, eyes_y=(.6, 1.8, 3.4), extra_eyes=eyes, sky=os.environ['SKYD'] + '/ch3.npy', skyk=1.15, chunk=24, rays=150, cut=2.8, xs=(-120, 100, 1e6), meta=dict(loop=L0, deck=DX, field=FX))

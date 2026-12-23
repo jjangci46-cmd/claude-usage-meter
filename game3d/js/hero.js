@@ -52,7 +52,7 @@ export class Hero extends Fighter {
     if (this.lock && (this.lock.dead || this.lock.hide || d2(this.p, this.lock.p) > 30)) this.lock = this.lock.dead ? this.pickFoe(12, 3.2) : null; if (!cut && In.take('lock')) { this.lock = this.lock ? null : this.pickFoe(24, 0.9, cam.yaw) ?? this.pickFoe(16, 3.2); Snd.sfx('ui', 1, 0.5); } if (!cut && In.take('swap') && this.lock) { const L = G.foes.filter(f => !f.dead && !f.hide && d2(this.p, f.p) < 22); if (L.length > 1) this.lock = L[(L.indexOf(this.lock) + 1) % L.length]; }
     if (this.dead) { this.v = [0, 0, 0]; if (this.air) { this.air = false; } this.animate(dt); this.physics(dt, W); return; }
     if (this.ride) { this.rideStep(dt, m, cut); return; }
-    if (cut && !this.act) this.cutStep(dt); else if (this.st === 'cut') { this.go('free'); this.walk = null; this.faceTo = undefined; this.cutPose = null; }
+    if (cut && !this.act) this.cutStep(dt); else if (cut && this.act) { if (['free', 'aim', 'guard', 'land', 'atk'].includes(this.st)) { this.go('cut'); this.lay.forEach(l => (l.on = false)); this.hipYaw = 0; } } else if (this.st === 'cut') { this.go('free'); this.walk = null; this.faceTo = undefined; this.cutPose = null; }
     const was = this.st;
     if (!cut) this.input(mv, my, aim);
     if (this.st !== was) this.was = was;

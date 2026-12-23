@@ -232,5 +232,23 @@ def mirel(out):
     v, f, uv = ball(.020, (0, n[1] - .035, n[2] + .080), 12); s.put(v, f, g, uv, 'chest'); m = cast.Mesh(); v, f, uv = lathe([(.052, 0), (.050, .006), (.040, .028), (.032, .060), (.020, .078), (.001, .082)], 20); m.add(v, f, g, uv, crease=50); v, f, uv = tube([(0, .078, 0), (0, .150, 0)], .009, 8); m.add(v, f, LEA, uv); cast.hold(s, m, 'wpnR', 1.0, frame(V(0, 0, 1), V(0, 1, 0))); s.meta = dict(lining=[.45, .2, .14]); s.save(f'{out}/mirel.json')
 
 
-CAST = dict(hero=hero, captain=captain, king=king, roen=roen, ian=ian, ianface=lambda o: ian(o, True), valok=valok, mirel=mirel)
+def nea(out):
+    """떠돌이 대장장이 네아: 걷어 올린 셔츠, 가죽 앞치마, 이마의 보안경, 손망치"""
+    s = Person('a', 1.66, hair='b'); s.hairtex = strands('#3a2a5a', '#7a62b0', '#c8b4f0'); im = np.asarray(s.P_['tops'][0]['im'], float) / 255; l = im[..., :3] @ [.3, .59, .11]; blue = (im[..., 2] > im[..., 0] + .05); dk = l < .30; o = im.copy(); o[..., :3] = rgb('#a89878') * (l / .93)[..., None] ** 1.2; o[dk, :3] = rgb('#2a2024') * (l[dk] / .12)[:, None].clip(.5, 2); o[blue, :3] = rgb('#3a6a7a') * (l[blue] / .33)[:, None].clip(.6, 1.7); s.edit['tops'] = Image.fromarray((o.clip(0, 1) * 255).astype(np.uint8), 'RGBA'); im = np.asarray(s.P_['bottoms'][0]['im'], float) / 255; l = im[..., :3] @ [.3, .59, .11]; o = im.copy(); o[..., :3] = rgb('#3a3440') * (l / .20)[..., None].clip(.5, 1.9); s.edit['bottoms'] = Image.fromarray((o.clip(0, 1) * 255).astype(np.uint8), 'RGBA')
+    s.neckkeep = True; s.skin(f'{out}/nea.webp', iris=['#2a1a08', '#a06a14', '#f0c04a', '#fff6c8'], brow=['#3a2a5a', '#6a529a'], face=hairline('#3a2a5a'), size=1536, whole=True); bv = np.concatenate([q['v'] for q in s.P_['tops'] + s.P_['bottoms']]); H_, C_, Sp = s.J('hips'), s.J('chest'), s.J('spine'); ap = M('#6a3c22', .7, 0, 'leather', tile=2.2); ed = M('#3a2014', .7, 0, 'leather', tile=2.2)
+    ys = np.linspace(C_[1] + .13, H_[1] - .36, 15); nx = 15; v, uv, W = [], [], []
+    for y in ys:
+        t = (ys[0] - y) / (ys[0] - ys[-1]); hw = np.interp(t, [0, .28, .42, 1], [.085, .125, .175, .20]); sl = bv[np.abs(bv[:, 1] - y) < .03]
+        for j in range(nx): x = hw * (-1 + 2 * j / (nx - 1)); near = sl[np.abs(sl[:, 0] - x) < .035] if len(sl) else sl; z = (near[:, 2].max() if len(near) else H_[2] + .10) + .012 + .02 * t; v.append((x, y, z)); uv.append((x * 2, y * 2)); w = np.zeros(NB); a = np.clip((y - H_[1]) / (C_[1] - H_[1] + .05), 0, 1); w[B['chest']] = a * a; w[B['spine']] = 2 * a * (1 - a); w[B['hips']] = (1 - a) ** 2 if y > H_[1] - .05 else 0; k = 0 if y > H_[1] - .05 else 1; w[B['skF']] = k; W.append(w / w.sum())
+    v, W = np.array(v), np.array(W)
+    for i in range(1, 14): q = v.reshape(15, nx, 3); q[i, :, 2] = q[i, :, 2] * .5 + (q[i - 1, :, 2] + q[i + 1, :, 2]) * .25
+    q = v.reshape(15, nx, 3); q[:, 1:-1, 2] = q[:, 1:-1, 2] * .4 + (q[:, :-2, 2] + q[:, 2:, 2]) * .3; F = grid(15, nx); F = F if np.cross(v[F[50][1]] - v[F[50][0]], v[F[50][2]] - v[F[50][0]])[2] > 0 else F[:, ::-1]; s.put(np.vstack([v, v - V(0, 0, .006)]), np.vstack([F, F[:, ::-1] + len(v)]), ap, np.vstack([uv, uv]), w=np.vstack([W, W]))
+    for e in (0, nx - 1): p_ = v[e::nx]; tv, f, u = tube(p_, .006, 6, False); s.put(tv, f, ed, u, w=np.repeat(W[e::nx], 7, 0))
+    for e in (-1, 1): tv, f, u = tube([v[0 if e < 0 else nx - 1], s.J('neck') + V(e * .075, -.02, .035), s.J('neck') + V(e * .05, .015, -.05)], .008, 6); s.put(tv, f, ed, u, 'chest')
+    hd = s.J('head'); hv = np.concatenate([q['v'][np.unique(q['f'])] for q in s.P_['hair']]); y0 = hd[1] + .155
+    for e in (-1, 1): c = V(e * .042, y0, 0); z = hv[(np.abs(hv[:, 0] - c[0]) < .03) & (np.abs(hv[:, 1] - y0) < .03)][:, 2].max(); tv, f, u = lathe([(.036, 0), (.038, .022), (.030, .026), (.028, .014), (.001, .012)], 16); s.put(move(tv, rx(78), (c[0], y0, z - .006)), f, GOLD, u, 'head'); tv, f, u = ball((.026, .026, .006), (c[0], y0 + .003, z + .010), 12); s.put(tv, f, M('#6ae0ff', .15, 0, glow=.25), u, 'head')
+    m = cast.Mesh(); v, f, uv = tube([(0, -.10, 0), (0, .24, 0)], .012, 8); m.add(v, f, M('#6a4630', .7, 0, 'planks', tile=2), uv); v, f = box((.05, .055, .13), (0, .26, 0), .006); m.add(v, f, M('#6a6e7a', .35, 1, 'metal', tile=3), None, crease=30); cast.hold(s, m, 'wpnR', 1.0, frame(V(1, 0, 0), V(0, 1, 0))); s.meta = dict(lining=[.3, .16, .1]); s.save(f'{out}/nea.json')
+
+
+CAST = dict(hero=hero, captain=captain, king=king, roen=roen, ian=ian, ianface=lambda o: ian(o, True), valok=valok, mirel=mirel, nea=nea)
 if __name__ == '__main__': [CAST[n](sys.argv[1]) for n in sys.argv[2:] or CAST]
