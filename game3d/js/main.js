@@ -58,7 +58,9 @@ async function chapter(n, on) {
 // ── 자동 화질: 그래픽카드 이름으로 어림잡고, 실제 속도를 보며 조절한다 ──
 const Q = { n: 0, t: 0, up: 0, name: 'mid' };
 G.quality = keep => { const s = G.set.quality, g = ext.name.toLowerCase(); if (!keep || s !== 'auto') Q.name = s !== 'auto' ? s : /swiftshader|llvmpipe|basic render|software/.test(g) ? 'low' : /rtx|radeon rx|gtx 1[0-9]|apple m[1-9]|arc/.test(g) ? 'high' : 'mid'; if (!keep) G.R.auto = 1; Q.n = Q.t = Q.up = 0; G.R.setQuality(Q.name); };
-function pace(dt) { if (document.hidden || dt > 0.5) { Q.n = Q.t = 0; return; } Q.n++; Q.t += dt; if (Q.t < 1.6) return; const fps = Q.n / Q.t; Q.fps = fps; Q.n = Q.t = 0; const R = G.R, order = ['low', 'mid', 'high']; if (fps < 49) { if (R.auto > 0.66) R.auto = max(0.62, R.auto - (fps < 30 ? 0.18 : 0.09)); else if (G.set.quality === 'auto' && Q.name !== 'low') { Q.name = order[order.indexOf(Q.name) - 1]; R.auto = 0.85; R.setQuality(Q.name); } Q.good = 0; } else if (fps > 57 && R.auto < 1 && Q.up < 3) { if (++Q.good > 5) { R.auto = min(1, R.auto + 0.08); Q.good = 0; Q.up++; } } }
+// 설정에서 켜면 왼쪽 위에 빠르기를 보여 준다
+function meter(f) { let e = $('#fps'); if (!G.set.fps) { e?.remove(); return; } if (!e) { e = document.createElement('div'); e.id = 'fps'; document.body.append(e); } e.textContent = `${Math.round(f)} fps   화질 ${{ low: '낮음', mid: '중간', high: '높음' }[Q.name]}   ${G.R.W}×${G.R.H}`; }
+function pace(dt) { if (document.hidden || dt > 0.5) { Q.n = Q.t = 0; return; } Q.n++; Q.t += dt; if (Q.t < 1.6) return; const fps = Q.n / Q.t; Q.fps = fps; Q.n = Q.t = 0; meter(fps); const R = G.R, order = ['low', 'mid', 'high']; if (fps < 49) { if (R.auto > 0.66) R.auto = max(0.62, R.auto - (fps < 30 ? 0.18 : 0.09)); else if (G.set.quality === 'auto' && Q.name !== 'low') { Q.name = order[order.indexOf(Q.name) - 1]; R.auto = 0.85; R.setQuality(Q.name); } Q.good = 0; } else if (fps > 57 && R.auto < 1 && Q.up < 3) { if (++Q.good > 5) { R.auto = min(1, R.auto + 0.08); Q.good = 0; Q.up++; } } }
 
 // ── 한 판 ──
 function reset(cp) {
