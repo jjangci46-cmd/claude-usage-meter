@@ -1,7 +1,7 @@
 // 소리: 구워 둔 음악(data/music)과 효과음 묶음(data/sfx.mp3)을 튼다. 싸움이 시작되면 북과 금관 층이 겹쳐진다
 import { rnd, clamp, hypot, min, max } from './math.js'; import { bytes } from './assets.js';
 let LEN = {}; // 곡마다 정확한 되풀이 길이(초)
-const LAYER = new Set(['siege', 'forest', 'snow', 'sun', 'boss', 'duel', 'god']), FURY = new Set(['boss', 'duel', 'god']), PAD = 0.12, GAIN = { camp: 0.85, sad: 0.9, lullaby: 0.9, title: 1, boss: 1, god: 1, duel: 0.95 };
+const LAYER = new Set(['siege', 'forest', 'snow', 'sun', 'boss', 'duel', 'god']), FURY = new Set(['boss', 'duel', 'god']), PAD = 0.12, GAIN = { camp: 0.85, sad: 0.9, lullaby: 0.9, bells: 0.95, title: 1, boss: 1, god: 1, duel: 0.95 };
 // 자주 겹치는 소리는 이만큼(초) 띄운다
 const GAP = { foot: 0.05, soul: 0.05, hoof: 0.05, cut: 0.03, guard: 0.05, stone: 0.12, hit: 0.03, swing: 0.03, orb: 0.06, stomp: 0.08, boom: 0.08, die: 0.05, ember: 0.08, heart: 0.9, vl: 0.055, vm: 0.05, vh: 0.05 };
 export const Snd = {
@@ -19,8 +19,10 @@ export const Snd = {
   // ── 음악 ──
   async play(name) {
     if (this.name === name) return; this.name = name; const c = this.ctx; if (!c) return; this.fade(this.cur, name ? 1.1 : 1.6); this.cur = null; if (!name) return; const q = (this.want = {}), get = async f => c.decodeAudioData((await bytes(`data/music/${f}.mp3`)).buffer);
-    try { if (!LEN[name]) LEN = await fetch('data/music/len.json').then(r => r.json()); const L = await Promise.all([get(name), ...(LAYER.has(name) ? [get(name + '_b')] : [])]); if (this.want !== q || this.name !== name) return; const t = c.currentTime + 0.06, g = c.createGain(); g.gain.value = 0.0001; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(GAIN[name] ?? 1, t + 0.7); g.connect(this.duck); const S = L.map((b, i) => { const s = c.createBufferSource(), e = c.createGain(); s.buffer = b; s.loop = true; s.loopStart = PAD; s.loopEnd = PAD + (LEN[name] ?? b.duration - PAD * 2); e.gain.value = i ? 0.0001 : 1; s.connect(e).connect(g); s.start(t, PAD); return { s, e }; }); this.cur = { g, S, hot: 0 }; } catch (e) { console.warn('음악을 읽지 못했다', name, e); }
+    try { if (!LEN[name]) LEN = await fetch('data/music/len.json').then(r => r.json()); const L = await Promise.all([get(name), ...(LAYER.has(name) ? [get(name + '_b')] : [])]); if (this.want !== q || this.name !== name) return; const t = c.currentTime + 0.06, g = c.createGain(); g.gain.value = 0.0001; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(GAIN[name] ?? 1, t + 0.7); g.connect(this.duck); const S = L.map((b, i) => { const s = c.createBufferSource(), e = c.createGain(); s.buffer = b; s.loop = true; s.loopStart = PAD; s.loopEnd = PAD + (LEN[name] ?? b.duration - PAD * 2); e.gain.value = i ? 0.0001 : 1; s.connect(e).connect(g); s.start(t, PAD); return { s, e }; }); this.cur = { g, S, hot: 0, t0: t, name }; } catch (e) { console.warn('음악을 읽지 못했다', name, e); }
   },
+  // 지금 울리는 자리(초). 아직 시작하지 않았으면 null
+  now(name) { const q = this.cur; return q && q.name === name ? this.ctx.currentTime - q.t0 : null; },
   fade(q, s) { if (!q) return; const t = this.ctx.currentTime; q.g.gain.cancelScheduledValues(t); q.g.gain.setTargetAtTime(0.0001, t, s / 3); for (const { s: n } of q.S) n.stop(t + s + 0.3); },
   // 매 순간: 싸움이면 전투 층을 올린다
   tick() { const q = this.cur; if (!q || !this.ctx) return; const hot = (FURY.has(this.name) ? this.fury : this.combat) ? 1 : 0; if (q.S[1] && hot !== q.hot) { q.hot = hot; const t = this.ctx.currentTime; q.S[1].e.gain.setTargetAtTime(hot ? 0.95 : 0.0001, t + (hot ? 0 : 1.4), hot ? 0.35 : 1.1); q.S[0].e.gain.setTargetAtTime(hot ? (FURY.has(this.name) ? 0.72 : 0.8) : 1, t, 0.6); } },

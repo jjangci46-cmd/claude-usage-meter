@@ -433,7 +433,11 @@ def props():
     v, f = box((.14, .16, .05), (0, .01, .58), .012); m.add(v, f, g, crease=30); out['lid'] = m
     m = Mesh(); r = np.random.RandomState(5); bk = M('#ffffff', .8, 0, 'rock', tile=1.2)
     for i in range(6): a = 2 * pi * i / 6 + r.uniform(-.3, .3); L = 1.0 if i == 0 else r.uniform(.45, .8); d = V(sin(a), 0, cos(a)) * (.0 if i == 0 else .22); q = [d * .4 + V(0, -.3, 0), d + V(sin(a) * .05, L * .45, cos(a) * .05), d * 1.7 + V(sin(a) * .1, L, cos(a) * .1)]; v, f, u = tube(q, [.13, .085, .002], 7); m.add(v, f, bk, u, crease=60)
-    out['spike'] = m; m = Mesh(); v, f, u = ball(.5, seg=14); m.add(v, f, M('#4a4650', .4, .9, 'metal', tile=1.5), u); out['ball'] = m; out.update({'sw' + k: q for k, q in blades().items()}); return out
+    out['spike'] = m; m = Mesh(); v, f, u = ball(.5, seg=14); m.add(v, f, M('#4a4650', .4, .9, 'metal', tile=1.5), u); out['ball'] = m
+    # 종: 매다는 고리가 원점. 흔들 때는 원점을 축으로 돌린다
+    bz = M('#b98a3e', .34, 1, 'metal', tile=1.6); dkb = M('#6e4c22', .45, 1, 'metal', tile=1.6); m = Mesh(); v, f, u = lathe([(.001, -.10), (.15, -.105), (.225, -.15), (.265, -.28), (.295, -.52), (.345, -.76), (.43, -.95), (.485, -1.03), (.47, -1.05), (.40, -.96), (.30, -.72), (.25, -.45), (.20, -.22), (.001, -.18)], 40); m.add(v, f, bz, u, crease=40)
+    for y, r_ in ((-.30, .272), (-.34, .277), (-.84, .383), (-.88, .400)): v, f, u = lathe([(r_, y - .014), (r_ + .014, y), (r_, y + .014)], 40); m.add(v, f, dkb, u)
+    v, f, u = tube([(.085 * sin(t), -.045 + .075 * cos(t), 0) for t in np.linspace(-2.6, 2.6, 12)], .030, 8); m.add(v, f, dkb, u); v, f, u = tube([(0, -.2, 0), (0, -.93, 0)], .020, 6); m.add(v, f, dkb, u); v, f, u = ball(.085, (0, -.98, 0), 12); m.add(v, f, dkb, u); out['bell'] = m; out.update({'sw' + k: q for k, q in blades().items()}); return out
 
 
 CAST = dict(hero=(hero, 15000), soldier=(lambda: soldier('sword'), 5200), rifle=(lambda: soldier('rifle'), 5200), shield=(lambda: soldier('shield'), 5600), knight=(knight, 6500), captain=(captain, None), king=(king, None))

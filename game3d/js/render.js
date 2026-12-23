@@ -8,7 +8,7 @@ export const QUAL = {
   mid: { px: 0.9, ms: 2, sh: 1536, st: 4096, rays: 0.7, part: 0.8, aa: 0, sharp: 0.25, maxpx: 2.1e6 },
   high: { px: 1, ms: 4, sh: 2048, st: 4096, rays: 1, part: 1, aa: 0, sharp: 0, maxpx: 3.8e6 },
 };
-const MAXP = 1800;
+const MAXP = 2600;
 export class Renderer {
   constructor(canvas) {
     this.cv = canvas; if (!init(canvas)) throw new Error('WebGL2'); if (!ext.float && !ext.half) throw new Error('HDR');

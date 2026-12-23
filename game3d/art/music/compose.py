@@ -170,9 +170,37 @@ def dawn():
     s = Song('dawn', 76, 32, seed=13, rev=.36, size=3.4); A = 'D A Bm G D A G A'.split(); B = 'G A D Bm Em A D D'.split(); C = A + B; M = mel('F#4:1.5 E4:.5 D4:1 A4:1 C#5:1.5 B4:.5 A4:1 E4:1 D5:1.5 C#5:.5 B4:1 F#4:1 G4:3 B4:1 A4:1.5 F#4:.5 D4:1 D5:1 C#5:1.5 B4:.5 A4:1 C#5:1 B4:1 C#5:1 D5:1 E5:1 E5:4'); M2 = mel('D5:2 B4:1 G4:1 E5:2 C#5:1 A4:1 F#5:1.5 E5:.5 D5:1 A4:1 B4:3 D5:1 G5:1.5 F#5:.5 E5:1 B4:1 C#5:1 D5:1 E5:1 G5:1 F#5:4 D5:4'); pn = s.tr(PNO, .7, -.1, .3); st = s.tr(SLOW, .85, -.15); hp = s.tr(HARP, .7, .35, .35); fl = s.tr(FL, .6, .25, .4); hn = s.tr(HORN, .85, -.25); vn = s.tr(STR, .9, -.3); lo = s.tr(CB, .8, .1); cr = s.tr(OOH, .45, 0, .5); gl = s.tr(9, .35, .3, .5)
     s.pad(st, C + C, 0, 54, 56); s.bass(lo, C + C, 0, 28, 66); s.ost(hp, C + C, 0, '0123454321', 50, 52, .5, 1.7, ()); s.melody(pn, M, 0, 72); s.melody(fl, M2, 8, 74, 0); s.melody(vn, M, 16, 90, 0); s.melody(hn, M, 16, 82, -1); s.melody(vn, M2, 24, 96, 0); s.melody(hn, M2, 24, 86, -1); s.pad(cr, C, 16, 62, 62, 3); s.melody(gl, M2, 24, 56, 1); ti = s.tr(TIMP, .7, .1); [s.n(ti, 15 * 4 + k, .4, 45, 44 + 12 * k) for k in (0, 1, 2, 2.5, 3, 3.25, 3.5, 3.75)]; s.boom(16, .6); s.boom(24, .7); cy = s.tr(119, .3, .3, .4, bank=11); [s.n(cy, b * 4, 2, 60, 88) for b in (16, 24)]; return s
 
+# ── 외전 「천 개의 종」: 가락은 비워 두고 반주만 굽는다. 가락은 플레이어가 종으로 친다. bells_chart() 가 그 악보를 js/score.js 로 적는다 ──
+BL = [('A', 4, L1), ('B', 12, L2),
+      ('C', 20, mel('A4:1 F4:.5 A4:.5 D5:1 C5:1 Bb4:.5 C5:.5 A4:1 Bb4:1 A4:.5 Bb4:.5 G4:1 A4:1.5 F4:.5 A4:1 F4:1 E4:.5 F4:.5 A4:1 G4:1 F4:.5 G4:.5 E4:1 F4:1 E4:1 C#4:1 D4:3')),
+      ('D', 28, mel('D4:1 F4:.5 A4:.5 D5:1 D4:1 F4:.5 Bb4:.5 D5:1 D4:1 G4:.5 Bb4:.5 D5:1 E4:1 A4:.5 C#5:.5 E5:1')),
+      ('E', 32, mel('F5:1 E5:.5 F5:.5 E5:1 D5:1 C5:.5 D5:.5 C5:1 Bb4:.5 C5:.5 D5:1 C5:1 A4:1 F4:.5 G4:.5 A4:1 Bb4:1 A4:.5 Bb4:.5 G4:1 A4:1 G4:.5 A4:.5 F4:1 E4:.5 F4:.5 G4:1 E4:1 A4:1 C#5:1 E5:1')),
+      ('F', 40, mel('A4:2 D5:1 C#5:2 A4:1 B4:2 G4:1 A4:3 F#4:1 G4:1 A4:1 B4:1 A4:.5 G4:.5 E4:1 F#4:.5 G4:.5 E4:1 C#4:1 D4:3')),
+      ('G', 48, mel('D4:1 F#4:1 A4:1 D5:3'))]
+def bells():
+    s = Song('bells', 92, 56, 3, seed=14, rev=.40, size=3.6); I = 'Dm Bb Gm A'.split(); D_ = 'Dm Bb Gm/D A'.split(); F_ = 'D F#m G D/A Bm Em A D'.split(); E_ = 'Bb F Gm Dm Gm Dm A7 A'.split(); O = 'D G/D D D'.split(); C = I + L1c + L2c + L1c + D_ + E_ + F_ + O
+    hp = s.tr(HARP, .8, -.3, .4); pad = s.tr(SLOW, .75, 0, .4); lo = s.tr(CB, .85, .1); vc = s.tr(VC, .75, .35, .22); cr = s.tr(CHOIR, .7, 0, .5); oo = s.tr(OOH, .6, -.1, .5); hn = s.tr(HORN, .9, -.25); st = s.tr(STR, .85, -.3); tb = s.tr(TBN, .7, .2); be = s.tr(TBELL, .45, .3, .5); kit(s, .8); ti = s.tr(TIMP, .7, .1)
+    s.ost(hp, C, 0, '024354', 45, 50, .5, 1.8, ()); s.pad(pad, C[4:], 4, 53, 50, 3); s.bass(lo, C[12:], 12, 28, 68); s.pad(oo, C[12:20], 12, 57, 54, 3); s.ost(vc, C[20:28], 20, '0.2030', 38, 66, .5, .7, (0,)); s.pad(cr, C[20:28], 20, 57, 60, 3)
+    s.ost(vc, C[28:32], 28, '002002', 38, 88, .5, .55, (0, 3)); s.ost(st, C[28:32], 28, '234345234345', 50, 76, .25, .55, (0, 6)); [s.hit(ti, b, 'X.x.X.XxX.XX', 45 if b == 31 else 50, 80 + 6 * (b - 28)) for b in range(28, 32)]
+    s.ost(vc, C[32:40], 32, '0.2030', 38, 84, .5, .7, (0,)); s.ost(st, C[32:40], 32, '234543', 53, 70, .5, .8, (0,)); s.melody(hn, L2, 32, 88, -1); s.pad(cr, C[32:40], 32, 57, 74, 4)
+    LM = mel('A4:2 D5:1 C#5:2 A4:1 B4:2 G4:1 A4:3 F#4:2 A4:1 G4:2 E4:1 F#4:1 E4:1 C#4:1 D4:3'); s.melody(hn, LM, 40, 98, -1); s.melody(st, LM, 40, 84); s.pad(cr, C[40:52], 40, 57, 84, 4); s.pad(tb, C[40:52], 40, 45, 70, 3); s.ost(vc, C[40:48], 40, '0.2030', 38, 90, .5, .7, (0,)); [s.n(be, b * 3, 3, 62, 84) for b in range(40, 52, 2)]
+    tk, bd, cy, sn = s.dr; [s.hit(tk, b, 'X..x..x.X.xx' if b < 32 else 'X.....x...x.', lambda i: 45 + (i % 3) * 3, 104) for b in list(range(28, 40)) + list(range(40, 48))]; [s.hit(bd, b, 'X...........', 40, 112) for b in range(28, 48)]; [(s.hit(cy, b, 'X', 60, 100), s.boom(b, .9)) for b in (28, 32, 40, 48)]; return s
+LANE = lambda p: 0 if p <= 64 else 1 if p <= 67 else 2 if p <= 71 else 3
+def bells_chart(path):
+    b = 60 / 92; L = []
+    for nm, bar, M_ in BL:
+        q = bar * 3
+        for p, d in M_:
+            if p is not None: L.append([round(q * b, 3), LANE(p), p, nm]); (nm == 'F' and q % 3 == 0) and L.append([round(q * b, 3), 0 if LANE(p) else 3, 50 if LANE(p) else 74, nm + '2'])
+            q += d
+    open(path, 'w').write('// 외전 「천 개의 종」의 악보: [때(초), 종(0 아래 1 왼쪽 2 오른쪽 3 위), 음, 마디]. art/music/compose.py 의 bells_chart 가 만든다\nexport const SCORE = ' + json.dumps(L, separators=(',', ':')) + ';\n'); print(len(L), '음', L[-1])
+def chime(path):
+    """종지기가 치는 종소리 하나(라4 = 440Hz). 음높이는 재생 빠르기로 바꾼다"""
+    d = tempfile.mkdtemp(); json.dump(dict(len=4.2, tracks=[dict(prog=p, bank=0, notes=[(0.02, 3.6, 69 + o, v)], cc=[]) for p, o, v in ((14, 0, 112), (14, -12, 74), (8, 12, 78), (9, 12, 54))]), open(d + '/s.json', 'w')); subprocess.run(['node', os.environ.get('SYN', HERE) + '/render.mjs', d + '/s.json', d, os.environ['SF2']], check=True, stdout=subprocess.DEVNULL); x = sum(np.fromfile(f'{d}/{i}.f32', 'f4').reshape(2, -1).astype(float) for i in range(4)); w = conv(x, ir(3.4, 5))[:, :x.shape[1]] * .8; x = x + w; k = int(np.argmax(np.abs(x).max(0) > .02 * np.abs(x).max())); x = x[:, k:k + int(3.6 * SR)]; n = x.shape[1]; x *= np.clip((n - np.arange(n)) / (1.2 * SR), 0, 1); x /= np.abs(x).max() * 1.1; subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-f', 's16le', '-ar', str(SR), '-ac', '2', '-i', '-', '-b:a', '128k', path], input=(x.T * 32767).astype('<i2').tobytes(), check=True)
 
-SONGS = dict(title=title, siege=siege, sad=sad, camp=camp, forest=forest, boss=boss, duel=duel, ride=ride, snow=snow, lullaby=lullaby, sun=sun, god=god, dawn=dawn)
-if __name__ == '__main__' and len(sys.argv) > 1: out = sys.argv[1]; os.makedirs(out, exist_ok=True); json.dump({n: round(f().len, 5) for n, f in SONGS.items()}, open(out + '/len.json', 'w')); [render(SONGS[n](), out) for n in (sys.argv[2:] or SONGS)]
+
+SONGS = dict(title=title, siege=siege, sad=sad, camp=camp, forest=forest, boss=boss, duel=duel, ride=ride, snow=snow, lullaby=lullaby, sun=sun, god=god, dawn=dawn, bells=bells)
+if __name__ == '__main__' and len(sys.argv) > 1: out = sys.argv[1]; os.makedirs(out, exist_ok=True); json.dump({n: round(f().len, 5) for n, f in SONGS.items()}, open(out + '/len.json', 'w')); [render(SONGS[n](), out) for n in (sys.argv[2:] or SONGS)]; ('bells' in (sys.argv[2:] or SONGS)) and (bells_chart(HERE + '/../../js/score.js'), chime(out + '/chime.mp3'))
 
 
 def check():

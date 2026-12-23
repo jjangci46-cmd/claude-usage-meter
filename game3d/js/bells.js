@@ -1,0 +1,51 @@
+// 외전 「천 개의 종」. 렌이 왕좌로 오르던 밤, 미렐은 종탑에 있었다. 칼 대신 노래: 그림자가 종에 닿는 순간 A W S D 로 종을 쳐서 왕도의 창문에 불을 켠다
+import { G, slowmo } from './game.js'; import { Snd } from './sound.js'; import { In } from './input.js'; import { bytes } from './assets.js'; import { SCORE } from './score.js'; import { until, until2, wait, say, bark, cut, narr, hold, shot, T } from './tools.js'; import { feat } from './feats.js';
+import { add, sin, cos, min, max, abs, clamp, lerp, smooth, rnd, qaxis, qyaw, TAU, PI, hypot } from './math.js';
+void qyaw; void PI;
+export const ch = {
+  name: '천 개의 종', dir: 'ch9', wait: '종탑을 오르는 중', cast: ['mirel'],
+  look: { disc: 0.143, sun: [0, 0.335, 0.94], sunCol: [3.4, 1.9, 2.2], fog: [0.004, 0.05, 0.6], wet: 0, grade: [1.45, 1.12, 0.12, 0.86], tint: [1.0, 0.97, 1.05], tone: [0.50, 0.10, 1.1, 0.46], ambient: [0.045, 0.036, 0.060], amb: 'ash', bloom: 0.2 }, start: [[0, -0.85, 0]], cps: ['종탑'], play: async () => {},
+};
+// 종 넷: 매단 자리, 크기, 글쇠, 빛깔, 몸짓
+const Z = 3.35, BELL = [{ p: [0, 2.32, Z], s: 1.0, k: 'down', t: 'S', c: [5.2, 1.6, 1.2], a: 'b_D' }, { p: [2.45, 4.0, Z], s: 1.12, k: 'left', t: 'A', c: [5.0, 3.0, 0.9], a: 'b_L' }, { p: [-2.45, 4.0, Z], s: 1.12, k: 'right', t: 'D', c: [1.6, 3.6, 5.0], a: 'b_R' }, { p: [0, 4.96, Z], s: 1.36, k: 'up', t: 'W', c: [4.4, 4.2, 3.2], a: 'b_U' }];
+const LEAD = 2.1, SHOW = 1.25, OK = [0.21, 0.17, 0.14], FINE = [0.09, 0.07, 0.055];
+let chimeB = null; const chimeLoad = async () => { if (chimeB || !Snd.ctx) return; try { chimeB = await Snd.ctx.decodeAudioData((await bytes('data/music/chime.mp3')).buffer.slice(0)); } catch (e) { console.warn('종소리를 읽지 못했다', e); } };
+const chime = (m, g, pan) => { const c = Snd.ctx; if (!c || !chimeB || c.state !== 'running') return; const s = c.createBufferSource(), e = c.createGain(), p = c.createStereoPanner(); s.buffer = chimeB; s.playbackRate.value = 2 ** ((m - 69) / 12); e.gain.value = g; p.pan.value = pan; s.connect(e).connect(p).connect(Snd.fx); s.start(); };
+export async function play(end) {
+  const h = G.hero, ui = G.ui, R = G.R, hud = ui.el('div', ''), keys = [], lamps = [], notes = SCORE.map(([t, l, m, s]) => ({ t, l, m, s, a: rnd(TAU), r: rnd(5, 15), st: 0 })); hud.id = 'bells'; document.querySelector('#bells')?.remove(); document.querySelector('#hud').append(hud); document.body.classList.add('bells'); h.noSword = true; const off = () => { hud.remove(); document.body.classList.remove('bells'); }; G.flyOff = off;
+  for (const b of BELL) { b.w = b.v = b.hot = b.dim = 0; const e = ui.el('i', '', b.t); hud.append(e); keys.push(e); } const cnt = ui.el('b', '', ''), jd = ui.el('em', '', ''); hud.append(cnt, jd);
+  // 창문 자리: 가까운 곳부터, 조금 뒤섞어서 켠다
+  const P = (G.W.m.lamps ?? []).map(p => ({ p, d: hypot(p[0], p[2]) * rnd(0.65, 1.35), k: 0, on: false, s: rnd(0.8, 1.3) })).sort((a, b) => a.d - b.d); let lit = 0, best = 0, row = 0, top = 0, sweet = 0, good = 0, miss = 0, songT = -9, dark = 0, all = false;
+  const light = n => { for (let i = 0; i < P.length && n > 0; i++) if (!P[i].on) { P[i].on = true; lit++; n--; } best = max(best, lit); }, snuff = n => { for (let i = P.length - 1; i >= 0 && n > 0; i--) if (P[i].on) { P[i].on = false; lit--; n--; } };
+  const mid = b => [b.p[0], b.p[1] - 0.62 * b.s, b.p[2] - 0.1], per = P.length / notes.length;
+  h.gun = h.hasClaw = false; h.act = true; h.p = [0, G.W.y(0, -0.85), -0.85]; h.yaw = h.faceTo = 0; h.play('b_idle', { force: true, fade: 0 });
+  G.things.push({
+    update(dt) { for (const b of BELL) { b.v += (-b.w * 46 - b.v * 1.5) * dt; b.w += b.v * dt; b.hot = max(0, b.hot - dt * 1.7); b.dim = max(0, b.dim - dt * 1.4); } for (const q of P) q.k += ((q.on ? 1 : 0) - q.k) * min(1, dt * 3.5); dark = max(0, dark - dt); const u = lit / P.length; R.sunCol = [lerp(3.4, 6.6, u), lerp(1.9, 4.4, u), lerp(2.2, 2.7, u)]; R.amb = [lerp(0.045, 0.17, u), lerp(0.036, 0.12, u), lerp(0.060, 0.10, u)]; h.p[0] = 0; h.p[2] = -0.85; if (h.act && h.name !== 'b_idle' && h.done) h.play('b_idle', { fade: 0.2 }); },
+    draw(put2) {
+      for (const b of BELL) { put2(G.inst.bell, b.p, b.s, qaxis([1, 0, 0], b.w)); const m = mid(b); if (b.hot > 0.01) { R.put(0, m[0], m[1], m[2] - 0.5, 1.5 * b.s, b.c[0] * b.hot * 0.5, b.c[1] * b.hot * 0.5, b.c[2] * b.hot * 0.5, 0); } if (b.dim > 0.01) R.put(2, m[0], m[1], m[2] - 0.6, 1.1, 0.02, 0.01, 0.03, b.dim * 0.8, 0, 0, 0, 0, 0, 0.3); }
+      const t0 = G.time; for (let i = 0; i < P.length; i++) { const q = P[i]; if (q.k < 0.02) continue; const f = q.k * (0.86 + 0.14 * sin(t0 * 3 + i * 1.7)), s = (0.55 + hypot(q.p[0], q.p[2]) * 0.0055) * q.s; R.put(0, q.p[0], q.p[1], q.p[2], s * (q.on && q.k < 0.7 ? 1.8 : 1), 4.4 * f, 2.3 * f, 0.75 * f, 0); }
+      // 날아오는 그림자와, 종에서 오므라드는 고리
+      for (const n of notes) { const e = n.t - songT; if (n.st || e > LEAD || e < -0.25) continue; const b = BELL[n.l], m = mid(b), u = clamp(1 - e / LEAD), w = 1 - u, z = m[2] + 46 * w ** 1.25, x = m[0] + sin(n.a) * n.r * w + sin(u * 9 + n.a) * 0.8 * w, y = m[1] + (3 + cos(n.a) * 5) * w + sin(u * 11) * 0.5 * w; R.put(0, x, y, z + 0.3, 1.5, 0.42, 0.10, 0.75, 0); for (let i = 0; i < 5; i++) { const v = i * 0.055 * (0.3 + w), X = x + (sin(n.a) * n.r) * v * 0.5, Y = y + v * 2, C = z + v * 16; R.put(2, X, Y, C, 0.85 - i * 0.1, 0.012, 0.006, 0.03, 0.95 - i * 0.16, 0, 0, 0, u * 5 + i, 0, 0.13 * i + n.a); } for (const s of [-1, 1]) R.put(0, x + s * 0.16, y + 0.10, z - 0.5, 0.20, 9, 0.8, 0.5, 0);
+        if (e < SHOW) { const k = clamp(e / SHOW), r = 0.86 * b.s + 1.55 * k, g = smooth(0, 0.35, 1 - k); R.put(4, m[0], m[1], m[2] - 0.55, r, b.c[0] * g, b.c[1] * g, b.c[2] * g, 0.4 * g); R.put(4, m[0], m[1], m[2] - 0.55, 0.86 * b.s, 0.9 * g, 0.85 * g, 0.8 * g, 0.15 * g); } }
+    },
+  });
+  // 무대 소개
+  G.fade = 1; cut(true); Snd.play(null); chimeLoad(); await narr(['렌이 왕좌로 오르던 그 밤.', '왕도의 창문은 모두 꺼져 있었다.\n사람들은 불을 켜면 그림자가 온다고 믿었다.']); shot([{ eye: [7.5, 9, -15], at: [0, 1, 6], to: { eye: [3.2, 4.2, -8.5], at: [0, 2.2, 3] }, t: 6.5, fov: 0.95 }]); G.fadeTo = 0; ui.card('외전', '천 개의 종'); await until2(6.2); hold([0.95, 1.18, 0.75], [0, 1.27, -0.85], 0.56); await say('mirel', '계단이 삼백여든세 개. 할아버지는 이걸 매일 올랐구나.'); await say('mirel', '…무서워요. 다리가 막 떨려요.'); await say('mirel', '그래도 난 종지기니까.'); T.skip = false;
+  const home = { eye: [0, 3.0, -6.4], at: [0, 3.05, 3], fov: 0.88 }; shot([{ eye: [1.6, 2.0, -3.4], at: [0, 2.0, 3], to: home, t: 2.6, fov: 0.8 }]); document.querySelector('#skip').classList.remove('on'); ui.bars_(false); hud.className = 'on'; ui.hint('A W S D  고리가 종에 닿는 순간, 그 종에 적힌 글쇠를 누른다', 9); await wait(2.6); hold(home.eye, home.at, home.fov);
+  // 노래: 소리 시계를 따른다. 소리를 못 쓰면 게임 시계로 간다
+  Snd.play('bells'); let g0 = 0, clock = null; await until((d, t) => { clock = Snd.ctx?.state === 'running' ? Snd.now('bells') : null; g0 = G.time; return clock !== null || t > (Snd.ctx ? 9 : 0.2); }); const own = clock === null, LINES = [[27, '켜졌다! 저기, 빵집이에요!'], [44, '들려요? 사람들이 창문을 열고 있어요!'], [54.2, '온다…! 아주 많이 와요!'], [63.5, '할아버지, 보고 있죠?'], [78.4, '왕도의 종은 천 개. 전부, 울려라!']]; let jb = BELL[3], li = 0, lag = 0, jt = 0, end_ = notes[notes.length - 1].t; const say2 = (t, c) => { jd.textContent = t; jd.className = c; jt = 0.5; };
+  const hit = (n, q) => { const b = BELL[n.l], m = mid(b); n.st = 1; jb = b; row++; top = max(top, row); q ? sweet++ : good++; b.v += b.w > 0 ? 7 : 8.5; b.hot = q ? 1 : 0.6; chime(n.m, q ? 0.72 : 0.5, -b.p[0] * 0.18); light(Math.ceil(per * (q ? 1.12 : 0.85) + (row > 20 ? 1 : 0))); G.fx.ring([m[0], m[1], m[2]], q ? 5 : 3, b.c.map(v => v * 0.6), 0.5); G.fx.spark([m[0], m[1], m[2] - 0.5], q ? 20 : 8, [0, 0.4, -1], { v: 7, c: [8, 5, 2] }); G.fx.ember([m[0], m[1], m[2] + 0.6], q ? 14 : 6, { c: b.c, v: 2.4, up: 1.6, s: 0.05 }); if (n.s.length < 2 || n.l) { h.play(b.a, { force: true, fade: 0.04 }); } say2(q ? '맑다' : '좋다', q ? 'q' : 'g'); };
+  const fail = n => { const b = BELL[n.l], m = mid(b); n.st = 2; jb = b; miss++; row = 0; b.dim = 1; dark = 0.5; snuff(Math.round(per * 0.9)); G.fx.puff([m[0], m[1], m[2] - 0.6], 6, { v: 1.4, s: 0.4, s1: 1.4, l: 0.8, a: 0.8, c: [0.02, 0.01, 0.03] }); G.fx.shake(0.22); Snd.sfx('guard', 0.6, 0.5); say2('놓쳤다', 'm'); };
+  await until(dt => {
+    const c = own ? G.time - g0 : Snd.now('bells'); if (c !== null) songT = own ? c : c - lag; if (!own && Snd.ctx) lag = Snd.ctx.outputLatency || 0; const D = G.diff;
+    while (li < LINES.length && songT > LINES[li][0]) { bark('mirel', LINES[li][1]); if (li === 2) { Snd.sfx('roar', 1.5, 0.7); G.fx.shake(0.5); } li++; }
+    for (let l = 0; l < 4; l++) if (In.take(BELL[l].k)) { let n = null; for (const q of notes) if (!q.st && q.l === l && abs(q.t - songT) < OK[D] + 0.05) { n = q; break; } if (n) hit(n, abs(n.t - songT) < FINE[D]); else { BELL[l].v += 2.5; chime([50, 57, 62, 69][l], 0.16, 0); } }
+    for (const n of notes) { if (!n.st && songT - n.t > OK[D]) fail(n); if (n.t > songT) break; }
+    BELL.forEach((b, i) => { ui.at(keys[i], [b.p[0], b.p[1] - 1.32 * b.s, b.p[2] - 0.5]); keys[i].classList.toggle('hot', b.hot > 0.35); }); ui.at(jd, [jb.p[0], jb.p[1] + 0.42, Z - 0.6]); jt -= dt; jd.style.opacity = clamp(jt * 4); cnt.textContent = `켜진 창 ${lit} / ${P.length}` + (row > 4 ? `   이어 치기 ${row}` : ''); return songT > end_ + 1.6;
+  });
+  // 끝: 남은 창문까지 물결처럼 켜진다
+  hud.className = ''; const score = lit, u = score / P.length, N = P.length; cut(true); all = u > 0.45; void all; void slowmo; shot([{ eye: home.eye, at: home.at, to: { eye: [0, 5.2, -9.6], at: [0, 4.9, 12] }, t: 7, fov: 0.92 }]); Snd.sfx('bell', 0.8, 1.2); if (u > 0.45) { let k = 0; (async () => { while (lit < N && k++ < 70) { light(Math.ceil(N / 60)); await wait(0.07); } })().catch(() => {}); } await until2(6.2); hold([0.95, 1.18, 0.75], [0, 1.27, -0.85], 0.56); await until2(0.6);
+  if (u > 0.45) { await say('mirel', '기사님, 들려요? 이게 종 천 개예요!'); await say('mirel', '…할아버지. 나, 다 쳤어요.'); T.skip = false; G.fadeTo = 1; await wait(1.4); await narr(['사람들은 저마다 창가에 불을 켰다.\n그림자는 갈 곳을 잃었다.', '왕좌의 방까지, 그 빛이 닿았다.']); } else { await say('mirel', '…조금밖에 못 켰어요. 그래도, 켜졌어요.'); T.skip = false; G.fadeTo = 1; await wait(1.4); await narr(['불 켜진 창문은 많지 않았다.\n그러나 밤은 그 몇 개를 끝내 끄지 못했다.']); }
+  if (u > 0.45) feat('chime'); if (!miss) feat('clear'); off(); end.lit = score; G.sideDone(['천 개의 종', `불 켜진 창 ${score} / ${N}\n맑은 종소리 ${sweet}   좋은 종소리 ${good}   놓친 그림자 ${miss}   가장 길게 이어 치기 ${top}`]);
+}
+void add;

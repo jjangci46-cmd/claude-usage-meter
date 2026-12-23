@@ -1,4 +1,4 @@
-"""장마다 다른 360도 하늘. python skies.py 이름 출력.webp   (이름: ch0 ch2 ch3 ch4 ch5 camp dawn)
+"""장마다 다른 360도 하늘. python skies.py 이름 출력.webp   (이름: bell ch0 ch2 ch3 ch4 ch5 camp dawn)
 게임 좌표 (x, y위, z앞) = 블렌더 (x, -y, z)"""
 import sys, os, numpy as np
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../game/art'))
@@ -85,6 +85,20 @@ def ch0():
     p = pine(m)
     for i in range(500): a = random.uniform(-pi, pi); d = 240 + 300 * random.random(); x, y = d * cos(a), d * sin(a); put(p, (x, y, h(x, y) - .4), random.uniform(0, 6), random.uniform(1.2, 2.4), 0)
     sunlamp('#fff0dc', 3.2, 4, sun); sunlamp('#a8bcec', .9, 14, (.4, .6, .7))
+
+
+def bell():
+    """종탑에서 내려다본 밤의 왕도. 창문은 모두 꺼져 있고, 불은 게임에서 하나씩 켠다. 창문 자리를 NPY.homes.json 으로 남긴다"""
+    import json
+    sun = (0, -.94, .335); base([(0, '#6a2440', 1.0), (.05, '#4a1c46'), (.16, '#2a1644'), (.40, '#131036'), (1, '#070718')], sun, '#c8506a', .75, 8.2, ring='#ffc0a0', ring_k=4.6, clouds=[('#120c22', '#a03a5a', 1.6, .05, .45, .9), ('#0c0818', '#6a2a58', 3.4, .035, .52, .6)], stars=.8); fog('#4a2048', 300, 1500, glow='#c04a5a', low=(-34, .35), curve=.9); st = mat('stone', '#3a2c48', .9, var=.4, scale=.1); rf = mat('roof', '#231a36', .8); win = mat('win', '#ff9a4a', emit=0); red = mat('hot', '#ff7a4a', emit=5); lnd = mat('land', '#15101e', .95)
+    h = lambda x, y: -38 + max(0, hypot(x, y) - 200) * .045 + max(0, hypot(x, y) - 560) * .45 * abs(fbm(x, y, .004, 6, 3)) + 5 * fbm(x, y, .02, 4); ground(h, lnd); H = []
+    for i in range(1050):
+        a = random.gauss(-pi / 2, .72); d = 95 + 440 * random.random() ** .9; x, y = d * cos(a), d * sin(a)
+        if hypot(x, y + 330) < 60: continue
+        w = random.uniform(8, 15); hh = random.uniform(8, 19); house(x, y, h(x, y), w, w * random.uniform(1, 1.6), hh, st, rf, win, random.uniform(0, 6), 0); k = 1 - (w * .62) / d; H.append((round(x * k, 1), round(h(x, y) + hh * random.uniform(.45, .85), 1), round(-y * k, 1)))
+    for i in range(46): a = random.gauss(-pi / 2, .9); d = random.uniform(150, 480); x, y = d * cos(a), d * sin(a); q = random.uniform(26, 52); hypot(x, y + 330) > 70 and (tower(x, y, h(x, y), random.uniform(4, 7), q, st, rf, win, 3.0, 16, 0), H.append((round(x * .985, 1), round(h(x, y) + q * .86, 1), round(-y * .985, 1))))
+    for a, r, q in ((0, 0, 150), (.4, 30, 96), (1.3, 34, 84), (2.2, 32, 104), (3.6, 32, 88), (5.0, 33, 98)): tower(cos(a) * r, -330 + sin(a) * r, h(0, -330), 13 if r == 0 else 8, q, st, rf, red if r == 0 else win, 3.0, 18, .5 if r == 0 else .12)
+    json.dump(H, open(os.environ.get('NPY', 'bell') + '.homes.json', 'w')); sunlamp('#ff6a5a', 2.6, 8, sun); sunlamp('#6a5ad0', 1.5, 12, (.4, .7, .6))
 
 
 def camp():
