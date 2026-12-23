@@ -90,6 +90,10 @@ void main(){
   if(vX.w<0.){ float q=hash(gl_FragCoord.xy*.37); float rm=1.-abs(dot(normalize(vN),normalize(uCam-vP))); if(q>-vX.w*(.18+rm*1.1))discard; o=vec4(vX.rgb*(1.2+rm*5.),1.); return; }
   if(vX.w>0.){ float n=texture(uTex,vec3(vP.xz*.9+vP.y*.7,4.)).r+hash(floor(vP.xy*90.))*.15; if(n<vX.w*1.25)discard; if(n<vX.w*1.25+.07){o=vec4(vec3(5.,1.4,.25),1.);return;} }
 #endif
+  // 카메라 바로 앞을 가리는 물건은 성기게 비운다
+#ifndef SKIN
+  { float q=distance(uCam,vP); if(q<1.7&&vN.y<.75&&hash(floor(gl_FragCoord.xy)*.71)>smoothstep(.35,1.7,q))discard; }
+#endif
   N=bump(N,vP,vUV,nm*1.15);
 #ifdef STATIC
   vec3 amb=vLit; { float l=dot(amb,vec3(.3,.59,.11)); amb=mix(vec3(l),amb,.86)*vec3(.94,.97,1.06)+uAmb*vAO*(.55+.45*vN.y); } float wet=uWet*smoothstep(.75,.95,vN.y); m.rough=mix(m.rough,m.rough*.45,wet); m.alb*=1.-.25*wet;

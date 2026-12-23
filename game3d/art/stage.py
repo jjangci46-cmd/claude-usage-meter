@@ -180,12 +180,13 @@ def light(d, fires, sky, sun, suncol, rays=160, probes=None):
     return E, pr
 
 
-def unseen(d, eyes, n=72, seed=3, reach=150):
+def unseen(d, eyes, n=84, seed=3, reach=150, keep=None):
     """플레이어가 갈 수 있는 곳 어디에서도 보이지 않는 면을 지운다"""
     import trimesh; from trimesh.ray.ray_pyembree import RayMeshIntersector
-    v, f = d['v'], d['f']; tm = trimesh.Trimesh(v, f, process=False); T = RayMeshIntersector(tm); fn = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]]); fn /= np.maximum(np.linalg.norm(fn, axis=1), 1e-12)[:, None]; seen = np.zeros(len(f), bool); r = np.random.RandomState(seed)
+    v, f = d['v'], d['f']; tm = trimesh.Trimesh(v, f, process=False); T = RayMeshIntersector(tm); fn = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]]); fn /= np.maximum(np.linalg.norm(fn, axis=1), 1e-12)[:, None]; seen = np.zeros(len(f), bool); r = np.random.RandomState(seed); C = v[f].mean(1); from scipy.spatial import cKDTree; NN = cKDTree(eyes).query(C, 24)[1]
+    if keep is not None: seen |= keep(C, fn)                                                    # 걷는 바닥은 언제나 남긴다
     for k in range(n):
-        i = np.flatnonzero(~seen); w = r.dirichlet((1, 1, 1), len(i)); P = (v[f[i]] * w[..., None]).sum(1); c = eyes[r.randint(len(eyes), size=len(i))]; P = P + fn[i] * (np.where(((c - P) * fn[i]).sum(1) > 0, 1, -1) * .015)[:, None]; D = c - P; L = np.linalg.norm(D, axis=1); ok = L < reach; i, P, D, L = i[ok], P[ok], D[ok] / L[ok, None], L[ok]; h = T.intersects_first(P, D); far = np.full(len(i), 1e9); g = h >= 0; q = fn[h[g]]; far[g] = ((v[f[h[g], 0]] - P[g]) * q).sum(1) / np.where(np.abs((D[g] * q).sum(1)) < 1e-6, 1e-6, (D[g] * q).sum(1)); seen[i[far > L]] = True
+        i = np.flatnonzero(~seen); w = r.dirichlet((1, 1, 1), len(i)); P = (v[f[i]] * w[..., None]).sum(1); c = eyes[NN[i, r.randint(24, size=len(i))]] if k % 2 else eyes[r.randint(len(eyes), size=len(i))]; P = P + fn[i] * (np.where(((c - P) * fn[i]).sum(1) > 0, 1, -1) * .015)[:, None]; D = c - P; L = np.linalg.norm(D, axis=1); ok = L < reach; i, P, D, L = i[ok], P[ok], D[ok] / L[ok, None], L[ok]; h = T.intersects_first(P, D); far = np.full(len(i), 1e9); g = h >= 0; q = fn[h[g]]; far[g] = ((v[f[h[g], 0]] - P[g]) * q).sum(1) / np.where(np.abs((D[g] * q).sum(1)) < 1e-6, 1e-6, (D[g] * q).sum(1)); seen[i[far > L]] = True
     return cast.clean({**d, 'f': f[seen]})
 
 
@@ -318,7 +319,7 @@ def fbm2(x, z, s=.05, o=4, seed=0):
 # ── 저장: 보이지 않는 면 지우기 → 나누기 → 빛 굽기 → 묶기 ──
 def bake(s, out, box, walk, sun, suncol, hfn=None, eyes_y=(.5, 1.8, 3.4), extra_eyes=None, camwalk=None, cut=2.3, rays=200, chunk=14, far=150, sky=None, gain=1.0, cell=.25, meta=None, sunbake=1.0, skyk=1.0, cull=True, xs=(-7, 7), camx=True):
     t0 = time.time(); x0, x1, z0, z1 = box; hh = lambda X, Z: np.zeros(np.broadcast(X, Z).shape) if hfn is None else hfn(np.asarray(X, float), np.asarray(Z, float)); sw = np.zeros(s.m.N); [sw.__setitem__(slice(a, b), w) for a, b, w in getattr(s, 'sw', [])]; d = s.m.join(); d['sw'] = sw; d = cast.clean(d); print('모형', len(d['v']), len(d['f']), f'{time.time() - t0:.0f}초', flush=True)
-    if cull: X, Z = np.meshgrid(np.arange(x0, x1, 1.7), np.arange(z0, z1, 1.7)); ok = walk(X, Z); H = hh(X, Z); E = [np.stack([X[ok], H[ok] + y, Z[ok]], 1) for y in eyes_y]; E += [np.array(extra_eyes, float)] if extra_eyes is not None else []; d = unseen(d, np.concatenate(E), reach=far); print('보이는 면', len(d['f']), f'{time.time() - t0:.0f}초', flush=True)
+    if cull: X, Z = np.meshgrid(np.arange(x0, x1, 1.7), np.arange(z0, z1, 1.7)); ok = walk(X, Z); H = hh(X, Z); E = [np.stack([X[ok], H[ok] + y, Z[ok]], 1) for y in eyes_y]; E += [np.array(extra_eyes, float)] if extra_eyes is not None else []; d = unseen(d, np.concatenate(E), reach=far, keep=lambda c, fn: (fn[:, 1] > .6) & walk(c[:, 0], c[:, 2]) & (np.abs(c[:, 1] - hh(c[:, 0], c[:, 2])) < .6)); print('보이는 면', len(d['f']), f'{time.time() - t0:.0f}초', flush=True)
     d = split(d, cut); sky = np.load(sky or os.environ['SKY']).astype(np.float32); q = sky.shape[0] // 64; sky = sky[:q * 64, :q * 128].reshape(64, q, 128, q, 3).mean((1, 3)) * skyk; sun = nz(V(*sun)); px, pz = np.arange(x0, x1 + .1, 2.0), np.arange(z0, z1 + .1, 2.0); Z, X = np.meshgrid(pz, px, indexing='ij'); pr = np.stack([X.ravel(), hh(X, Z).ravel() + 1.3, Z.ravel()], 1)
     E, pb = light(d, s.fires, sky, sun, np.array(suncol) * sunbake, rays, pr); d['l'] = rgbm(E * gain); pb = pb * gain; d['ao'] = np.clip(.55 + .45 * np.clip(E.mean(1) / max(.05, np.percentile(E.mean(1), 70)), 0, 1), 0, 1); print('나눔', len(d['v']), len(d['f']), '빛', E.mean(0).round(3), pb.mean((0, 1)).round(3), f'{time.time() - t0:.0f}초', flush=True)
     cz = d['v'][d['f']].mean(1); key = np.clip(((cz[:, 2] - z0) / chunk).astype(int), 0, 60) * 4 + np.digitize(cz[:, 0], list(xs)); chunks, off, V0, parts = [], 0, 0, []; lo, hi = d['v'].min(0), d['v'].max(0); c, h = (lo + hi) / 2, max(hi - lo) / 2

@@ -96,4 +96,4 @@ def build():
 
 
 if __name__ == '__main__':
-    s = build(); bake(s, sys.argv[1], (-34, 34, -8, 252), walk, (.42, .42, .80), (3.0, 5.0, 5.4), hf, eyes_y=(.6, 1.8, 3.6), sky=os.environ['SKYD'] + '/ch2.npy', skyk=1.5, chunk=16, rays=160, xs=(-9, 9), meta=dict(homes=[[round(float(q), 2) for q in h] for h in s.marks['homes']]))
+    s = build(); bake(s, sys.argv[1], (-34, 34, -8, 252), walk, (.42, .42, .80), (3.0, 5.0, 5.4), hf, eyes_y=(.6, 1.8, 3.6), extra_eyes=[(x, y, z) for x in (-9, -5, 4) for y in (8, 12) for z in (140, 147, 153)], sky=os.environ['SKYD'] + '/ch2.npy', skyk=1.5, chunk=16, rays=160, xs=(-9, 9), meta=dict(homes=[[round(float(q), 2) for q in h] for h in s.marks['homes']]))

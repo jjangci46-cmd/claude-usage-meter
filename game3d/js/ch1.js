@@ -5,6 +5,7 @@ export const ch = {
   look: { sun: [-0.36, 0.5, 0.86], sunCol: [9.0, 5.9, 3.9], ambient: [0.040, 0.062, 0.135], fog: [0.0095, 0.16, 0.62], wet: 0.5, grade: [1.36, 1.17, 0.15, 0.76], tint: [0.84, 0.93, 1.22], tone: [0.50, 0.082, 1, 0.42], amb: 'ash' },
   start: [[0, -3.6, 0], [0, 71.5, 0], [0, 72, 0], [0, 100, 0], [0, 146.5, 0]], cps: ['처음', '석상 광장', '흑철 기사', '끊긴 다리', '성문 앞, 공성 거인'],
   chests: [['c1a', -4.3, 25.6, 90, { charm: 'oak', soul: 20 }], ['c1b', 14.6, 77.0, -110, { skill: 'whirl' }], ['c1c', -23.0, 156.5, 90, { charm: 'mirror', soul: 40 }]],
+  notes: [['n1a', -2.8, 36.5], ['n1b', 16.2, 90.4], ['n1c', 21.5, 152.4]],
   play: cp => [ch0, ch1, ch2, ch3, ch4][cp](true),
 };
 export function titleShot() { const h = G.hero; h.gun = true; h.p = [1.2, G.W.y(1.2, 158), 158]; h.yaw = 2.5; G.cut = true; h.act = true; h.play('stand', { force: true }); G.cam.shot([{ eye: [-1.55, 1.05, 155.2], at: [0.2, 1.75, 158.4], t: 1e9, fov: 0.80, drift: 0.10 }]); }
@@ -12,7 +13,7 @@ export function titleShot() { const h = G.hero; h.gun = true; h.p = [1.2, G.W.y(
 async function ch0() {
   const h = G.hero; Snd.play(null); G.fade = 1; cut(true); h.act = true; h.play('kneel'); h.p = [0, G.W.y(0, -3.6), -3.6]; h.yaw = 0.2; const c = npc('captain', [1.0, 0, -1.7], PI - 0.35, 'talk'); hold([0.2, 40, -30], [0, 0, 60], 0.9);
   await wait(0.6); Snd.play('sad'); await narr(['천 년 전, 사람은 마지막 용까지 모두 죽였다.', '그 뼈로 총을 만들어 왕국을 세웠다.', '해가 해마다 식어 가는 까닭은, 아무도 묻지 않았다.']);
-  shot([{ eye: [-7, 13, -7], at: [2, 7, 40], to: { eye: [-1.8, 4.2, -7.6], at: [0.2, 1.4, 6] }, t: 5.2, fov: 0.95 }, { eye: [-1.5, 1.35, -1.4], at: [0.45, 1.15, -2.9], t: 1e9, fov: 0.72, drift: 0.05 }]); G.fadeTo = 0; Snd.play('siege'); setTimeout(() => { Snd.sfx('boom'); G.fx.shake(0.6); }, 700); G.ui.card('제1장', '불타는 성문'); await until2(5.0);
+  shot([{ eye: [-1.2, 13.5, -9], at: [1, 7, 40], to: { eye: [-1.8, 4.2, -7.6], at: [0.2, 1.4, 6] }, t: 5.2, fov: 0.95 }, { eye: [-1.5, 1.35, -1.4], at: [0.45, 1.15, -2.9], t: 1e9, fov: 0.72, drift: 0.05 }]); G.fadeTo = 0; Snd.play('siege'); setTimeout(() => { Snd.sfx('boom'); G.fx.shake(0.6); }, 700); G.ui.card('제1장', '불타는 성문'); await until2(5.0);
   await say('captain', '렌! 일어나라. 아직 네가 죽을 차례가 아니다.'); h.play('rise', { fade: 0.2 }); await until2(0.9); h.cutPose = 'stand'; h.play('stand', { fade: 0.3 }); hold([1.9, 1.62, -4.6], [0.7, 1.45, -1.6], 0.66); await say('ren', '단장님… 성문은요?'); hold([-0.6, 1.6, -0.7], [0.1, 1.5, -3.6], 0.55); await say('captain', '안에서 열어 줬다. 발로크 대원수다.'); hold([1.9, 1.62, -4.6], [0.7, 1.45, -1.6], 0.66); await say('captain', '왕께서 석상 광장에 계신다. 길을 뚫어라. 여긴 내가 맡으마.');
   c.sv = 4.6; c.to = [3.4, 0, -6]; c.rest = 'f_idle'; h.play('idle', { fade: 0.2 }); back(0.05, 0.8); cut(false); await street();
 }

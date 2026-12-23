@@ -21,12 +21,30 @@ export const SKILLS = {
   storm: { n: '용골 난사', d: '돌면서 둘레의 적을 모두 쏜다.', cost: 35, up: ['12발', '16발, 급소를 자주 맞힌다', '20발, 탄이 터진다'] },
   field: { n: '잿불 장막', d: '발밑에 불의 고리를 깐다. 안에서는 적이 타고 렌은 낫는다.', cost: 45, up: ['5초', '7초, 더 뜨겁다', '9초, 안에서 피해 +20%'] },
 };
+export const SHOTS = {
+  bone: { n: '용골탄', d: '용의 뼛가루를 다져 만든 기본 탄. 곧고 빠르다.' }, scatter: { n: '산탄', d: '다섯 갈래로 퍼진다. 가까울수록 아프고 적을 밀어낸다.' }, pierce: { n: '관통탄', d: '줄지어 선 적을 모두 꿰뚫는다. 다음 발까지 조금 느리다.' }, ember: { n: '불씨탄', d: '맞은 적이 3초 동안 탄다.' },
+};
+// 길에서 줍는 기록. [제목, 글]
+export const NOTES = {
+  n1a: ['성벽 병사의 쪽지', '오늘도 해가 붉다. 대원수께서는 “곧 밤이 온다. 밤에게도 주인이 필요하다”고 하셨다. 무슨 뜻인지 아무도 묻지 못했다.'],
+  n1b: ['빵집 문에 붙은 글', '당분간 쉽니다. 밀이 익지 않습니다. 햇볕이 돌아오면 첫 빵은 종지기 할아버지께.'],
+  n1c: ['그을린 장부', '용골총 삼백 정, 용골탄 사만 발. 남은 용의 뼈: 없음. 장부의 마지막 줄에 누군가 덧붙였다. “그럼 이제 무엇으로 쏘지?”'],
+  n2a: ['종지기의 일기', '종은 용의 울음을 흉내 낸 것이다. 할아버지의 할아버지가 그랬다. 사과하려고 만든 것이라고.'],
+  n2b: ['묘비에 새긴 글', '여기 이름을 모르는 용 하나를 묻는다. 우리가 쏘았다. 미안하다.'],
+  n2c: ['아이의 그림', '뿔에 꽃이 잔뜩 걸린 커다란 사슴. 구석에 삐뚤빼뚤 쓴 글씨. “숲 아저씨, 생일 축하해요.”'],
+  n3a: ['기병의 편지', '어머니, 다리만 건너면 북쪽입니다. 로엔 님은 저희 이름을 다 외우십니다. 천 명을 전부요.'],
+  n3b: ['흑일호 항해 일지', '고도 삼백. 해가 가까워지면 따뜻할 줄 알았다. 더 춥다.'],
+  n4a: ['얼어붙은 탐험가의 수첩', '산맥이 아니었다. 전부 용이다. 서로를 감싸 안은 채로 굳어 있다. 알을 지키던 자세 그대로.'],
+  n4b: ['돌에 새긴 옛 글', '용이 죽으면 불은 하늘로 돌아가 해를 데운다. 그러니 그들을 울게 하지 마라. 천 년이 춥다.'],
+  n5a: ['왕의 마지막 일기', '나는 알고 있었다. 방아쇠를 당길 때마다 해가 식는다는 것을. 백성에게 말하지 못했다. 겁이 났다.'],
+  n5b: ['발로크의 계산서', '백만 가운데 오십만. 숫자로 적으면 견딜 만하다. 그래서 나는 숫자만 보기로 했다.'],
+};
 export const UPS = { hp: { n: '심장', d: '최대 체력 +15', max: 8, cost: i => 60 + i * 45 }, atk: { n: '검', d: '공격력 +7%', max: 8, cost: i => 70 + i * 55 }, mp: { n: '용기', d: '용기 최대 +12, 조금 빨리 찬다', max: 5, cost: i => 60 + i * 60 }, gun: { n: '용골총', d: '총 피해 +12%', max: 5, cost: i => 50 + i * 50 }, flask: { n: '물약병', d: '물약 한 병 더', max: 3, cost: i => 120 + i * 140 } };
-export const newInv = () => ({ swords: ['knight'], charms: [], sword: 'knight', worn: [null, null], sk: { wave: 1 }, slot: ['wave', null, null], up: { hp: 0, atk: 0, mp: 0, gun: 0, flask: 0 }, soul: 0, bombs: 0 });
+export const newInv = () => ({ swords: ['knight'], charms: [], sword: 'knight', worn: [null, null], sk: { wave: 1 }, slot: ['wave', null, null], up: { hp: 0, atk: 0, mp: 0, gun: 0, flask: 0 }, soul: 0, shots: ['bone'], shot: 'bone', notes: [] });
 export const skillCost = l => [0, 90, 170, 280][l] ?? 0;
 // 지금 장비로 계산한 능력치
 export function stats() {
   const v = G.inv, w = SWORDS[v.sword] ?? SWORDS.knight, C = v.worn.map(c => CHARMS[c]).filter(Boolean), sum = k => C.reduce((s, c) => s + (c[k] ?? 0), 0), mul = k => C.reduce((s, c) => s * (c[k] ?? 1), 1);
   return { w, hp: 100 + v.up.hp * 15 + sum('hp') + (v.breath ? 20 : 0), atk: w.atk * (1 + v.up.atk * 0.07), sp: w.sp, po: w.po, mp: 100 + v.up.mp * 12, mpk: (1 + v.up.mp * 0.08) * mul('mp'), gun: (1 + v.up.gun * 0.12) * mul('gun') * (v.heart ? 1.4 : 1), ammo: 6 + sum('ammo'), crit: 0.06 + sum('crit'), parry: sum('parry'), dodge: sum('dodge'), exec: sum('exec'), low: mul('low'), soul: mul('soul'), regen: sum('regen'), air: mul('air'), armor: mul('armor'), flask: 3 + v.up.flask };
 }
-export function give(type, id) { const v = G.inv; if (type === 'sword' && !v.swords.includes(id)) { v.swords.push(id); return SWORDS[id]; } if (type === 'charm' && !v.charms.includes(id)) { v.charms.push(id); const i = v.worn.indexOf(null); if (i >= 0) v.worn[i] = id; return CHARMS[id]; } if (type === 'skill') { v.sk[id] = max(v.sk[id] ?? 0, 1); if (!v.slot.includes(id)) { const i = v.slot.indexOf(null); if (i >= 0) v.slot[i] = id; } return SKILLS[id]; } return null; }
+export function give(type, id) { const v = G.inv; if (type === 'sword' && !v.swords.includes(id)) { v.swords.push(id); return SWORDS[id]; } if (type === 'charm' && !v.charms.includes(id)) { v.charms.push(id); const i = v.worn.indexOf(null); if (i >= 0) v.worn[i] = id; return CHARMS[id]; } if (type === 'skill') { v.sk[id] = max(v.sk[id] ?? 0, 1); if (!v.slot.includes(id)) { const i = v.slot.indexOf(null); if (i >= 0) v.slot[i] = id; } return SKILLS[id]; } if (type === 'shot') { v.shots ??= ['bone']; if (v.shots.includes(id)) return null; v.shots.push(id); v.shot = id; return SHOTS[id]; } return null; }

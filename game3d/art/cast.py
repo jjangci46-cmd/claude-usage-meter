@@ -188,6 +188,52 @@ def sword(length=0.92, wide=0.046, grip=0.20, guard=0.24, steel=M('#c9ced6', 0.2
     v, f, uv = tube([(x, 0, 0) for x in np.linspace(-g, g, 13)], [0.0135 + 0.0014 * (i % 2) for i in range(13)], 10, flat=(1, 1.25)); m.add(v, f, leather, uv); v, f, uv = ball((0.021, 0.026, 0.017), (-g - 0.016, 0, 0), 14); m.add(v, f, gold, uv); return m
 
 
+def curved(length, w, curve, steel, edge, n=17):
+    """초승달처럼 휜 외날. 날은 -y 쪽"""
+    m = Mesh(); R = []
+    for i in range(n): t = i / (n - 1); x = .112 + length * t; y = curve * (t ** 1.8) - .02 * sin(t * pi); k = w * (1 - .15 * t) * np.sqrt(max(.0004, 1 - max(0, (t - .62) / .38) ** 2)); R.append([(x, y + k * .5, 0), (x, y + k * .28, .0052), (x, y - k * .1, .0046), (x, y - k * .5, 0), (x, y - k * .1, -.0046), (x, y + k * .28, -.0052)])
+    v, f = loft(R); m.add(v, f, steel, crease=24); v, f, uv = tube([(q[3][0], q[3][1] + .002, 0) for q in R], .0022, 5); m.add(v, f, edge, uv); return m
+
+
+def blades():
+    """렌이 갈아 쥐는 검들. 손잡이 가운데가 원점, 칼날이 +x"""
+    O = {}; dk = M('#6a6274', .30, .6, 'metal', tile=3); red = M('#ff3a2a', .4, 0, glow=.9); lea = M('#1c1416', .7, 0, 'leather', tile=6); go = M('#d9a441', .28, 1, 'metal', tile=3); iv = M('#efe6d2', .4, 0, 'rock', tile=4); ice = M('#9ae0ff', .1, .1, glow=.30); blu = M('#5ab8ff', .4, 0, glow=.9); fl = lambda *a: M(*a)
+    def grip(m, g=.10, c=lea, pom=go, r=.0145): v, f, uv = tube([(x, 0, 0) for x in np.linspace(-g, g, 13)], [r + .0014 * (i % 2) for i in range(13)], 10, flat=(1, 1.25)); m.add(v, f, c, uv); v, f, uv = ball((.024, .028, .020), (-g - .018, 0, 0), 12); m.add(v, f, pom, uv); return m
+    # 카르둔: 넓고 이 빠진 흑철 대검
+    m = Mesh(); R_ = []; r = np.random.RandomState(4)
+    for i in range(19): t = i / 18; x = .135 + 1.02 * t; w = (.062 + .010 * sin(t * 9)) * (1 if t < .82 else max(.03, 1 - ((t - .82) / .18) ** 1.4)); n1, n2 = r.uniform(.92, 1.06, 2); R_.append([(x, w * n1, 0), (x, w * .55, .010), (x, 0, .0065), (x, -w * .55, .010), (x, -w * n2, 0), (x, -w * .55, -.010), (x, 0, -.0065), (x, w * .55, -.010)])
+    v, f = loft(R_); m.add(v, f, dk, crease=20); [m.add(*(lambda q: (q[0], q[1], red, q[2]))(tube([(x, .010 * (-1) ** i, z) for i, x in enumerate(np.linspace(.20, .92, 9))], .0035, 5))) for z in (-.008, .008)]; v, f = box((.05, .34, .034), (.115, 0, 0), .008); m.add(v, f, dk, crease=30)
+    for e in (-1, 1): v, f, uv = tube([(.115, e * .16, 0), (.17, e * .20, 0), (.23, e * .19, 0)], [.016, .012, .002], 7); m.add(v, f, M('#4a4450', .3, 1, 'metal', tile=3), uv)
+    O['black'] = grip(m, .13, lea, dk, .016)
+    # 종지기의 검: 청동 날, 종 모양 코등이
+    m = sword(.93, .056, .20, .10, M('#c8955a', .25, 1, 'metal', tile=2), go, M('#4a2a1a', .6, 0, 'leather', tile=6), M('#ffd87a', .4, 0, glow=.7)); v, f, uv = lathe([(.052, 0), (.050, .006), (.036, .030), (.026, .060), (.014, .074), (.001, .076)], 20); v = np.stack([.185 - v[:, 1], v[:, 0], v[:, 2]], 1); m.add(v, f[:, ::-1], go, uv, crease=50); v, f, uv = tube([(.108 + .004 * cos(a), .056 * sin(a), .056 * cos(a)) for a in np.linspace(0, 2 * pi, 21)], .005, 6, False); m.add(v, f, go, uv)
+    for e in (-1, 1): v, f, uv = ball(.012, (.115, e * .075, 0), 10); m.add(v, f, M('#fff0b8', .3, 0, glow=.5), uv)
+    O['bell'] = m
+    # 늑대 송곳니: 휜 뼈 칼날과 검은 털
+    m = curved(.90, .074, .15, iv, M('#ff5a4a', .3, 0, glow=.35)); 
+    for i in range(26): a = 2 * pi * i / 26; b = V(.085, .020 * cos(a), .020 * sin(a)); d = V(.06 + .03 * (i % 3) / 2, .050 * cos(a), .050 * sin(a)); q = np.array([b + V(0, -.008 * sin(a), .008 * cos(a)), b - V(0, -.008 * sin(a), .008 * cos(a)), b + d]); m.add(np.vstack([q, q]), [(0, 1, 2), (3, 5, 4)], M('#1c2030', .9), crease=20)
+    for i in range(3): v, f, uv = tube([(.16 + i * .10, .052 + .012 * i, 0), (.19 + i * .10, .085 + .014 * i, 0)], [.012, .001], 6); m.add(v, f, iv, uv)
+    O['wolf'] = grip(m, .10, M('#5a1a1e', .8, 0, 'leather', tile=6), iv)
+    # 흑일호의 닻: 닻가지 코등이와 번개 줄기
+    m = sword(1.0, .058, .22, .06, M('#93a6d0', .25, .7, 'metal', tile=2), M('#6a7088', .35, .8, 'metal', tile=3), lea)
+    for e in (-1, 1): v, f, uv = tube([(.11, 0, 0), (.10, e * .075, 0), (.135, e * .135, 0), (.20, e * .15, 0)], [.015, .014, .012, .003], 8); m.add(v, f, M('#6a7088', .35, .8, 'metal', tile=3), uv); v, f = box((.05, .032, .010), (.185, e * .150, 0), .003); m.add(v, f, M('#6a7088', .35, .8, 'metal', tile=3), crease=30)
+    for z in (-.0062, .0062): v, f, uv = tube([(.17 + i * .062, (.010 if i % 2 else -.010), z) for i in range(12)], .0028, 5); m.add(v, f, blu, uv)
+    for i in range(3): v, f, uv = tube([(-.135 - i * .036 + .020 * cos(a), .013 * sin(a) * (i % 2), .013 * sin(a) * (1 - i % 2)) for a in np.linspace(0, 2 * pi, 13)], .0045, 5, False); m.add(v, f, dk, uv)
+    O['storm'] = m
+    # 세리온의 발톱: 얼음 결정 칼날
+    m = Mesh(); shard = lambda a, b, w, mt: m.add(*(lambda q: (q[0], q[1], mt))(loft([[tuple(np.array(a) + (np.array(b) - a) * t + V(0, w * k * cos(h), w * .30 * k * sin(h))) for h in np.linspace(0, 2 * pi, 7)[:-1]] for t, k in ((0, .5), (.18, 1), (.62, .8), (1, .01))])), crease=20); shard((.09, 0, 0), (1.10, .02, 0), .046, ice); shard((.12, .03, .004), (.62, .085, 0), .024, ice); shard((.12, -.03, -.004), (.48, -.075, 0), .021, ice); shard((.30, .015, 0), (.82, .060, 0), .018, M('#e4f8ff', .1, .1, glow=.45))
+    for e in (-1, 1): shard((.10, 0, 0), (.16, e * .16, 0), .020, ice)
+    v, f, uv = tube([(.09, .0, 0), (1.0, .015, 0)], [.006, .001], 5); m.add(v, f, M('#ffffff', .3, 0, glow=.8), uv); O['frost'] = grip(m, .10, M('#2a4a6a', .7, 0, 'leather', tile=6), ice)
+    # 검은 태양의 조각: 불꽃처럼 물결치는 검은 날
+    m = Mesh(); R_ = []
+    for i in range(41): t = i / 40; x = .12 + 1.04 * t; c = .016 * sin(t * 22) * (1 - .4 * t); w = .036 * (1 - .35 * t) * (1 if t < .88 else max(.02, 1 - ((t - .88) / .12) ** 1.5)); R_.append([(x, c + w, 0), (x, c + w * .3, .006), (x, c - w * .3, .006), (x, c - w, 0), (x, c - w * .3, -.006), (x, c + w * .3, -.006)])
+    v, f = loft(R_); m.add(v, f, M('#2a1c2c', .20, .6, 'metal', tile=2), crease=24)
+    for k in (0, 3): v, f, uv = tube([q[k] for q in R_], .0026, 5); m.add(v, f, M('#ff2a4a', .4, 0, glow=1.0), uv)
+    v, f, uv = lathe([(.040, -.010), (.044, 0), (.040, .010)], 20); v = np.stack([v[:, 0] + .108, v[:, 2], v[:, 1]], 1); m.add(v, f, M('#050308', .3), uv)
+    for i in range(12): a = 2 * pi * i / 12; q = V(.108, 0, 0); d = V(cos(a), sin(a), 0); t = V(-sin(a), cos(a), 0); L = .10 if i % 3 == 0 else .070; w = np.array([q + d * .040 - t * .010, q + d * .040 + t * .010, q + d * L, q + d * .042 + V(0, 0, .009), q + d * .042 - V(0, 0, .009)]); abs(cos(a)) < .95 and m.add(w, [(0, 2, 3), (3, 2, 1), (1, 2, 4), (4, 2, 0)], go, crease=20)
+    O['sun'] = grip(m, .11, lea, M('#ff2a4a', .4, 0, glow=.6)); return O
+
+
 def ashka():
     """용골총 아슈카(왼손): 총열이 +x, 아래쪽이 +y. 뼈와 뿔로 된 외형 모형"""
     m = Mesh(); bone = M('#e8dcc2', 0.42, 0.0, 'rock', tile=5); dark = M('#5b4030', 0.6, 0, 'leather', tile=8); steel = M('#6e6672', 0.32, 1, 'metal', tile=4); hot = M('#ff7a2a', 0.5, 0, glow=0.75)
@@ -381,7 +427,7 @@ def props():
     v, f = box((.14, .16, .05), (0, .01, .58), .012); m.add(v, f, g, crease=30); out['lid'] = m
     m = Mesh(); r = np.random.RandomState(5); bk = M('#ffffff', .8, 0, 'rock', tile=1.2)
     for i in range(6): a = 2 * pi * i / 6 + r.uniform(-.3, .3); L = 1.0 if i == 0 else r.uniform(.45, .8); d = V(sin(a), 0, cos(a)) * (.0 if i == 0 else .22); q = [d * .4 + V(0, -.3, 0), d + V(sin(a) * .05, L * .45, cos(a) * .05), d * 1.7 + V(sin(a) * .1, L, cos(a) * .1)]; v, f, u = tube(q, [.13, .085, .002], 7); m.add(v, f, bk, u, crease=60)
-    out['spike'] = m; m = Mesh(); v, f, u = ball(.5, seg=14); m.add(v, f, M('#4a4650', .4, .9, 'metal', tile=1.5), u); out['ball'] = m; return out
+    out['spike'] = m; m = Mesh(); v, f, u = ball(.5, seg=14); m.add(v, f, M('#4a4650', .4, .9, 'metal', tile=1.5), u); out['ball'] = m; out.update({'sw' + k: q for k, q in blades().items()}); return out
 
 
 CAST = dict(hero=(hero, 15000), soldier=(lambda: soldier('sword'), 5200), rifle=(lambda: soldier('rifle'), 5200), shield=(lambda: soldier('shield'), 5600), knight=(knight, 6500), captain=(captain, None), king=(king, None))
