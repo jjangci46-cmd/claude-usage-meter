@@ -1,0 +1,8 @@
+// node render.mjs 악보.json 출력폴더 : 악기마다 따로 소리를 굽는다 (npm: spessasynth_core, 음원: GeneralUser GS)
+import { SpessaSynthProcessor, SoundBankLoader } from 'spessasynth_core'; import fs from 'fs';
+const [,, src, out, sf] = process.argv, S = JSON.parse(fs.readFileSync(src)), SR = 44100; const b = fs.readFileSync(sf);
+for (const [i, T] of S.tracks.entries()) {
+  const syn = new SpessaSynthProcessor(SR, { eventsEnabled: false }); await syn.ready; syn.soundBankManager.addSoundBank(SoundBankLoader.fromArrayBuffer(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)), 'main'); const ch = 0; syn.controllerChange(ch, 0, T.bank ?? 0); try { syn.setSystemParameter('reverbGain', 0); syn.setSystemParameter('chorusGain', 0); } catch { /* 이름이 다르면 그대로 둔다 */ } syn.programChange(ch, T.prog); syn.controllerChange(ch, 91, 0); syn.controllerChange(ch, 93, T.chorus ?? 0); syn.controllerChange(ch, 7, 110); syn.controllerChange(ch, 10, 64);
+  const E = []; for (const [t, d, n, v] of T.notes) { E.push([t, 1, n, v]); E.push([t + d, 0, n, 0]); } for (const [t, c, v] of T.cc ?? []) E.push([t, 2, c, v]); E.sort((a, b) => a[0] - b[0] || a[1] - b[1]); const N = Math.ceil(S.len * SR), L = new Float32Array(N), R = new Float32Array(N), B = 128; let k = 0; for (let p = 0; p < N; p += B) { const t = p / SR; while (k < E.length && E[k][0] <= t) { const [, y, a, v] = E[k++]; if (y === 1) syn.noteOn(ch, a, v); else if (y === 0) syn.noteOff(ch, a); else syn.controllerChange(ch, a, v); } const n = Math.min(B, N - p), l = new Float32Array(n), r = new Float32Array(n); syn.process(l, r, 0, n); L.set(l, p); R.set(r, p); }
+  const o = new Float32Array(N * 2); o.set(L); o.set(R, N); fs.writeFileSync(`${out}/${i}.f32`, Buffer.from(o.buffer)); syn.destroy?.();
+}

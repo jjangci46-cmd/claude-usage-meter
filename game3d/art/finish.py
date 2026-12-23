@@ -6,4 +6,4 @@ text = ''.join(sorted(set(''.join(open(f, encoding='utf8').read() for f in glob.
 os.makedirs(G + '/font', exist_ok=True)
 for w in (400, 700):
     o = subset.Options(); o.flavor = 'woff2'; o.layout_features = ['*']; f = subset.load_font(f'{SRC}/gowun-batang-korean-{w}-normal.woff2', o); s = subset.Subsetter(o); s.populate(text=text); s.subset(f); subset.save_font(f, f'{G}/font/gb-{w}.woff2', o); print(w, os.path.getsize(f'{G}/font/gb-{w}.woff2') // 1024, 'KB')
-S = {os.path.basename(p): os.path.getsize(p) for p in sorted(glob.glob(D + '/*')) if not p.endswith('size.json')}; json.dump(S, open(D + '/size.json', 'w')); print('합계', sum(S.values()) // 1024, 'KB', S)
+import runpy; runpy.run_path(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'size.py'))
