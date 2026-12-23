@@ -125,7 +125,7 @@ void main(){
   float kG=1.;
 #ifdef STATIC
   if(vM.w>.15&&vM.w<.45&&vM.x<.28){ float nv=abs(dot(N,V)); vec3 q=vP-V*.55,q2=vP-V*1.6; float a=texture(uTex,vec3(q.xy*.42+q.z*.31,4.),1.).r,b=texture(uTex,vec3(q2.zy*.23+q2.x*.17,4.),2.).r; float ve=smoothstep(.05,.0,abs(a-.5))*.9; kG=.16+1.5*pow(1.-nv,2.6)+.75*smoothstep(.48,.80,b)+ve*.5; }
-  else if(vM.w>=.45&&abs(vN.y)<.3){ vec2 w=vec2(vP.x+vP.z,vP.y); kG=.42+1.05*texture(uTex,vec3(w*.33,4.),1.).r+.35*(texture(uTex,vec3(w*1.7+.3,4.)).r-.5); }
+  else if(vM.w>=.392&&abs(vN.y)<.3){ vec2 w=vec2(vP.x+vP.z,vP.y); kG=.42+1.05*texture(uTex,vec3(w*.33,4.),1.).r+.35*(texture(uTex,vec3(w*1.7+.3,4.)).r-.5); if(vC.r>vC.b*1.3)kG*=mix(.36,1.,smoothstep(.08,.30,vC.g/max(vC.r,.01))); }
 #endif
   c+=vC*vM.w*(7.+2.*sin(uTime*7.+vP.x*3.+vP.z*2.)*vM.w)*kG;
   o=vec4(fog(c,vP),1.);
