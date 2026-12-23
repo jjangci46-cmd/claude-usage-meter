@@ -1,6 +1,6 @@
 // 키보드와 마우스. 누른 순간은 잠깐 기억해 두어(입력 저장) 동작이 끝나자마자 이어지게 한다
 import { clamp } from './math.js';
-const MAP = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', Space: 'dodge', ShiftLeft: 'run', ShiftRight: 'run', KeyQ: 'guard', KeyE: 'claw', KeyF: 'memory', KeyC: 'potion', KeyR: 'gun', Digit1: 's1', Digit2: 's2', Digit3: 's3', KeyI: 'bag', KeyG: 'use', Tab: 'lock', KeyJ: 'atk', KeyK: 'heavy', Enter: 'ok' };
+const MAP = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', Space: 'dodge', ShiftLeft: 'run', ShiftRight: 'run', KeyQ: 'guard', KeyE: 'claw', KeyF: 'memory', KeyC: 'potion', KeyR: 'gun', Digit1: 's1', Digit2: 's2', Digit3: 's3', KeyI: 'bag', KeyG: 'use', KeyV: 'rage', Tab: 'lock', KeyJ: 'atk', KeyK: 'heavy', Enter: 'ok' };
 export const In = {
   held: {}, buf: {}, long: {}, mx: 0, my: 0, locked: false, sens: 1, inv: 1, on: false, any: 0, edge: 0, free: false,
   init(cv, h) {

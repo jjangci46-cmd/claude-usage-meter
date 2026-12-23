@@ -1,7 +1,7 @@
 // 셰이더. 세상 전체가 질감 묶음 하나(uTex)와 정점 색을 함께 쓴다.
 const COMMON = `
 const float PI=3.14159265;
-uniform vec3 uCam,uSun,uSunCol; uniform float uTime;
+uniform vec3 uCam,uSun,uSunCol; uniform float uTime,uNear;
 uniform sampler2D uSky; uniform sampler2DArray uTex; uniform sampler2DShadow uSh0,uSh1; uniform mat4 uM0,uM1;
 uniform vec4 uLP[6]; uniform vec4 uLC[6]; uniform vec3 uFog; uniform vec2 uShPx; uniform float uFx; uniform vec3 uAmb;
 vec2 dir2uv(vec3 d){return vec2(atan(d.x,d.z)/(2.*PI)+.5, acos(clamp(d.y,-1.,1.))/PI);}
@@ -93,6 +93,8 @@ void main(){
   // 카메라 바로 앞을 가리는 물건은 성기게 비운다
 #ifndef SKIN
   { float q=distance(uCam,vP); if(q<1.7&&vN.y<.75&&hash(floor(gl_FragCoord.xy)*.71)>smoothstep(.35,1.7,q))discard; }
+#else
+  if(uNear>0.){ float q=distance(uCam,vP); if(q<uNear&&hash(floor(gl_FragCoord.xy)*.71)>smoothstep(.3,1.,q/uNear))discard; }
 #endif
   N=bump(N,vP,vUV,nm*1.15);
 #ifdef STATIC
@@ -126,7 +128,7 @@ void main(){ int r=uRow+gl_InstanceID; vec4 h=texelFetch(uBones,ivec2(93,r),0); 
   gl_Position=uVP*vec4(P,1.); vP=P; vUV=aUV/32767.; }`;
 export const TOON_F = COMMON + `
 in vec3 vP,vN,vL; in vec2 vUV; in float vK; flat in vec4 vX,vA0,vA1,vF; out vec4 o; uniform sampler2D uAtlas; uniform vec3 uLining;
-void main(){ vec4 t=texture(uAtlas,vUV); if(t.a<.35)discard; vec3 alb=t.rgb*t.rgb; vec3 N=normalize(vN),V=normalize(uCam-vP);
+void main(){ vec4 t=texture(uAtlas,vUV); if(t.a<.35)discard; if(uNear>0.){ float q=distance(uCam,vP); if(q<uNear&&hash(floor(gl_FragCoord.xy)*.71)>smoothstep(.3,1.,q/uNear))discard; } vec3 alb=t.rgb*t.rgb; vec3 N=normalize(vN),V=normalize(uCam-vP);
 #ifndef LINE
   if(vX.w<0.){ float q=hash(gl_FragCoord.xy*.37); float rm=1.-abs(dot(normalize(vN),normalize(uCam-vP))); if(q>-vX.w*(.18+rm*1.1))discard; o=vec4(vX.rgb*(1.2+rm*5.),1.); return; }
 #endif
@@ -140,6 +142,7 @@ void main(){ vec4 t=texture(uAtlas,vUV); if(t.a<.35)discard; vec3 alb=t.rgb*t.rg
   vec3 c=cel(alb,hair?.45:.8,0.,1.,vP,N,V,vA0.rgb,vA1.rgb,s,skin?.03:.015);
   if(skin){ float nl=dot(N,uKey)*.5+.5; c*=mix(vec3(1.),vec3(1.10,.94,.90),1.-smoothstep(.42,.60,nl)); }
   if(hair){ vec3 T=normalize(cross(N,cross(vec3(0.,1.,0.),N))); float th=dot(T,normalize(uKey+V)); float sp=pow(max(0.,1.-th*th),40.); c+=alb*uSunCol*uTone.y*sp*.55; }
+  { float m=max(c.r,max(c.g,c.b)); if(m>.72)c*=(.72+.42*(1.-exp(-(m-.72)/.42)))/m; } // 밝은 불 앞에서도 살결과 머리칼이 하얗게 날아가지 않게 누른다
   float rim=pow(1.-max(dot(N,V),0.),2.5); c+=vX.rgb*(.22+rim*1.5); o=vec4(fog(c,vP),1.); }`;
 export const DEPTH_F = `out vec4 o; in vec3 vP; void main(){ }`;
 export const SKY_V = `uniform mat4 uIVP; out vec3 vD; void main(){vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.); vec4 a=uIVP*vec4(p,1.,1.); vec4 b=uIVP*vec4(p,-1.,1.); vD=a.xyz/a.w-b.xyz/b.w; gl_Position=vec4(p,1.,1.);}`;
@@ -167,7 +170,7 @@ void main(){ float r=length(q),a; vec4 c=vC; int k=int(vK+.5);
   o=vec4(c.rgb*a,c.a*a); }`;
 // 띠: 검 궤적, 목도리, 사슬
 export const RIB_V = `in vec4 aPos; in vec2 aUV; in vec4 aCol; uniform mat4 uVP; out vec2 u; out vec4 c; void main(){u=aUV;c=aCol;gl_Position=uVP*vec4(aPos.xyz,1.);}`;
-export const RIB_F = `in vec2 u; in vec4 c; out vec4 o; uniform sampler2DArray uTex; uniform float uTime; void main(){ float x=clamp(u.x,0.,1.),y=u.y; if(c.a<0.){ float a=-c.a; o=vec4(c.rgb*a,a*.6); return; } float st=texture(uTex,vec3(x*.22+.1,y*1.7,11.)).r; float body=pow(x,1.15)*smoothstep(.02,.55,y)*smoothstep(1.02,.97,y); float streak=.45+1.1*smoothstep(.42,.72,st)*(1.-x*.3); float edge=smoothstep(.80,.93,y)*smoothstep(1.02,.98,y)*smoothstep(.05,.5,x); float hot=smoothstep(.82,1.,x)*smoothstep(.2,.9,y); vec3 col=c.rgb*body*streak*.85+mix(c.rgb,vec3(max(c.r,max(c.g,c.b))),.65)*(edge*1.5+hot*.5)*x; o=vec4(col*c.a,(body*.30+edge*.25)*c.a); }`;
+export const RIB_F = `in vec2 u; in vec4 c; out vec4 o; uniform sampler2DArray uTex; uniform float uTime; void main(){ float x=clamp(u.x,0.,1.),y=u.y; if(c.a>=10.){ float a=c.a-10.,n=texture(uTex,vec3(x*.9-uTime*.75,y*.55+uTime*.05,4.)).r*.55+texture(uTex,vec3(x*2.1-uTime*1.5,y*1.2,4.)).r*.45; float e=smoothstep(1.02,.58,x+(n-.5)*.75),sp=pow(abs(y*2.-1.),5.); float b=(smoothstep(.30,.74,n)*.85+.12+sp*.55)*e; o=vec4(mix(c.rgb,c.rgb*vec3(.95,.42,.25),x)*b*a,b*a*.42); return; } if(c.a<0.){ float a=-c.a; o=vec4(c.rgb*a,a*.6); return; } float st=texture(uTex,vec3(x*.22+.1,y*1.7,11.)).r; float body=pow(x,1.15)*smoothstep(.02,.55,y)*smoothstep(1.02,.97,y); float streak=.45+1.1*smoothstep(.42,.72,st)*(1.-x*.3); float edge=smoothstep(.80,.93,y)*smoothstep(1.02,.98,y)*smoothstep(.05,.5,x); float hot=smoothstep(.82,1.,x)*smoothstep(.2,.9,y); vec3 col=c.rgb*body*streak*.85+mix(c.rgb,vec3(max(c.r,max(c.g,c.b))),.65)*(edge*1.5+hot*.5)*x; o=vec4(col*c.a,(body*.30+edge*.25)*c.a); }`;
 
 export const POST_V = `out vec2 u; void main(){u=vec2(gl_VertexID==1?2.:0.,gl_VertexID==2?2.:0.);gl_Position=vec4(u*2.-1.,0.,1.);}`;
 export const DOWN_F = `in vec2 u; out vec4 o; uniform sampler2D uT; uniform vec2 uPx; uniform float uK; vec3 s(float x,float y){return min(texture(uT,u+vec2(x,y)*uPx).rgb,vec3(40.));}

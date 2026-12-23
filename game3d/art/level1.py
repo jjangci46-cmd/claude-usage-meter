@@ -85,4 +85,4 @@ def walk(X, Z):
 
 
 if __name__ == '__main__':
-    hf = lambda X, Z: np.where((Z > 105) & (Z < 143), 1.5 * np.sin(pi * np.clip((Z - 106) / 36, 0, 1)), 0); s = build(); bake(s, sys.argv[1], (-28, 28, -10, 194), walk, (-.36, .5, .86), (9.5, 5.2, 2.5), hf, extra_eyes=[(x, y, z) for x in (-3, -1.2, 1) for y in (9, 13.5) for z in (-9, -5, -1, 3)] + [(x, y, z) for x in (-11, -5, 0, 5, 11) for y in (7, 12, 17, 21) for z in (160, 168, 176)] + [(0, 1.8, z) for z in range(118, 132, 2)], camwalk=lambda X, Z: walk(X, Z) | (abs(Z - 124.5) < 7) & (abs(X) < 12), meta=dict(gap=[118.5, 130.0]))
+    hf = lambda X, Z: np.where((Z > 105) & (Z < 143), 1.5 * np.sin(pi * np.clip((Z - 106) / 36, 0, 1)), 0); s = build(); bake(s, sys.argv[1], (-28, 28, -10, 194), walk, (-.36, .5, .86), (9.5, 5.2, 2.5), hf, extra_eyes=[(x, y, z) for x in (-2.4, -1.2, 0) for y in (4.5, 9, 13.5) for z in (-9, -7.6)] + [(x, y, z) for x in (-11, -5, 0, 5, 11) for y in (7, 12, 17, 21) for z in (160, 168, 176)] + [(0, 1.8, z) for z in range(118, 132, 2)], camwalk=lambda X, Z: walk(X, Z) | (abs(Z - 124.5) < 7) & (abs(X) < 12), meta=dict(gap=[118.5, 130.0]))

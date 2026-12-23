@@ -28,7 +28,7 @@ export class Dragon {
 }
 // ── 보스: 어머니 용 세리온 ──
 export class Serion extends Dragon {
-  constructor(c, R = 27) { super('serion', [c[0] - 30, 20, c[2] + 30], [0.6, -0.1, -0.6]); this.giant = true; this.c = c; this.R = R; this.r = 1.4; this.max = this.hp = [3200, 4400, 5400][G.diff]; this.po = 0; this.poMax = 320; this.st = 'wait'; this.sT = 0; this.cd = 1.4; this.n = 0; this.ph = 1; this.light = { p: [0, 0, 0], c: [0.45, 0.8, 1], r: 16, k: 26, pri: -3 }; G.R.lights.push(this.light); this.pose(0.01); this.waves = []; }
+  constructor(c, R = 27) { super('serion', [c[0] - 30, 20, c[2] + 30], [0.6, -0.1, -0.6]); this.giant = true; this.c = c; this.R = R; this.r = 1.4; this.max = this.hp = [3800, 5500, 6700][G.diff]; this.po = 0; this.poMax = 320; this.st = 'wait'; this.sT = 0; this.cd = 1.4; this.n = 0; this.ph = 1; this.light = { p: [0, 0, 0], c: [0.45, 0.8, 1], r: 16, k: 26, pri: -3 }; G.R.lights.push(this.light); this.pose(0.01); this.waves = []; }
   go(st) { this.st = st; this.sT = 0; this.hist = {}; } x(t, id = t) { if (this.sT >= t && !this.hist[id]) { this.hist[id] = 1; return true; } return false; }
   rate() { return [0.84, 1, 1.12][G.diff] * (this.ph > 1 ? 1.12 : 1); }
   end(cd) { this.go('circle'); this.cd = (cd ?? rnd(1.4, 2.6)) * [1.4, 1, 0.75][G.diff]; this.jawTo = 0.1; this.lift = 6; this.rep = 0; this.fold = 0; }

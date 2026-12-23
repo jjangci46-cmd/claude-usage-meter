@@ -55,13 +55,13 @@ export class Duelist extends Foe {
   freeze() {} launch() { this.go('hit'); this.hT = 0.8; this.play('stag', { force: true, fade: 0.05 }); }
 }
 export class Ian extends Duelist {
-  constructor(p, yaw, o = {}) { super('ian', p, yaw, { K: { mesh: 'ian', hp: o.hp ?? [900, 1250, 1500][G.diff], po: 210, idle: 'idle', run: 5.6, near: 2.7, ring: 4.4, wise: 0, soul: 160, blade: [0.2, 1.08], atk: [['atk1', 12, 1]], boss: 1 }, boss: true, L: IAN, ...o }); this.trailC = [5.4, 0.5, 1.5]; }
+  constructor(p, yaw, o = {}) { super('ian', p, yaw, { K: { mesh: 'ian', hp: o.hp ?? [1050, 1500, 1800][G.diff], po: 210, idle: 'idle', run: 5.6, near: 2.7, ring: 4.4, wise: 0, soul: 160, blade: [0.2, 1.08], atk: [['atk1', 12, 1]], boss: 1 }, boss: true, L: IAN, ...o }); this.trailC = [5.4, 0.5, 1.5]; }
   guard(t) { super.guard(t); this.stance = true; G.fx.flash(this.chest(1.2), 1.6, [6, 0.8, 2], 0.3); Snd.at('glint', this.p, 1, 1.4); } // 되받아치는 자세
   bounce() { if (this.st !== 'guard') return false; this.counter = false; this.go('idle'); this.Q = [['dash', 0.16, 20, { far: 1, r: 3.2, a: 2.4 }]]; this.begin(); hitstop(0.1); G.fx.flash(this.chest(1.3), 2, [8, 1, 2.4]); Snd.at('parry', this.p, 1, 1); G.ui.pop('받아치기'); return true; }
   sp2(d) { Math.random() < 0.5 && this.stage > 1 ? this.waves(2) : this.waves(1); void d; } sp3() { this.flashCut(G.diff > 0 && Math.random() < 0.4 ? 2 : 1); }
 }
 export class Valok extends Duelist {
-  constructor(p, yaw, o = {}) { super('valok', p, yaw, { K: { mesh: 'valok', hp: [1500, 2100, 2500][G.diff], po: 300, idle: 'k_idle', run: 4.8, near: 3.2, ring: 5, wise: 0, soul: 300, k: 1.14, r: 0.55, blade: [0.3, 1.3], atk: [['atk1', 14, 1]], boss: 1 }, boss: true, L: VALOK, ...o }); this.trailC = [6.5, 1.8, 0.4]; }
+  constructor(p, yaw, o = {}) { super('valok', p, yaw, { K: { mesh: 'valok', hp: [1750, 2500, 3000][G.diff], po: 300, idle: 'k_idle', run: 4.8, near: 3.2, ring: 5, wise: 0, soul: 300, k: 1.14, r: 0.55, blade: [0.3, 1.3], atk: [['atk1', 14, 1]], boss: 1 }, boss: true, L: VALOK, ...o }); this.trailC = [6.5, 1.8, 0.4]; }
   watch2(d, to) { return G.spam > 4 ? super.watch2(d, to) : false; } guard() { this.evade(); }
   sp2(d) { Math.random() < 0.55 ? this.waves(this.stage > 1 ? 3 : 2) : this.sun(); void d; } sp3() { Math.random() < 0.5 ? this.sun() : this.flashCut(1); }
   sun() { this.go('cast2'); this.lay = []; this.hipYaw = 0; this.play('roar', { fade: 0.15, force: true, sp: 0.6 }); this.tell2(); this.bn = 0; Snd.at('cast', this.p, 1, 1.4); this.kind2 = Math.random() < 0.5 ? 'orbs' : 'rain'; }
