@@ -20,6 +20,8 @@ export class Dragon {
     for (const [b0, s, ph] of [[26, 5, 0], [27, 5, 1], [28, 11, 2], [29, 11, 3]]) { const m = this.F[2 + s]; this.X[b0] = add(this.X[2 + s], ap(m, scl([this.J[b0][0], this.J[b0][1], 0], k))); this.F[b0] = rotX(m, 0.75 + 0.25 * sin(this.flapT * 2 + ph)); }
     this.p[0] = this.h[0]; this.p[2] = this.h[2]; this.flash = max(0, this.flash - dt * 5);
   }
+  // o 에서 d 쪽으로 볼 때 몸통이 가리기 시작하는 거리. 안 가리면 99
+  blocks(o, d, D) { let b = 99; if (this.X) for (let i = 0; i < 17; i++) { const c = i ? this.X[i + 2] : this.h, R = (i ? RAD[i] : 1.1) * this.k + 0.45, v = sub(c, o), t = dot(v, d), q = dot(v, v) - t * t; if (q > R * R) continue; const e = t - sqrt(R * R - q), x = t + sqrt(R * R - q); if (x < 0.6 || e > D) continue; b = min(b, max(0, e)); } return b; }
   at(b) { if (b === 'chest') return [...this.X[7]]; return add(this.h, this.d, 0.9 * this.k); } chest() { return add(this.h, this.d, 0.7 * this.k); } weak() { return add(add(this.h, this.d, 0.35 * this.k), [0, 0.3, 0]); }
   write(R, W, row) {
     const o = row * WIDE * 4, b = R.bones, k = this.k; if (!this.F) this.pose(0.001); for (let i = 0; i < 30; i++) { const m = this.F[i], x = this.X[i], j = this.J[i], q = o + i * 12, t = sub(x, ap(m, scl(j, k))); for (let r = 0; r < 3; r++) { b[q + r * 4] = m[0][r] * k; b[q + r * 4 + 1] = m[1][r] * k; b[q + r * 4 + 2] = m[2][r] * k; b[q + r * 4 + 3] = t[r]; } }
@@ -58,9 +60,11 @@ export class Serion extends Dragon {
       case 'calm': { const f = norm([H.p[0] - this.h[0], 0, H.p[2] - this.h[2]]), q = add([H.p[0], y0 + 1.35, H.p[2]], f, -2.7); this.hover(q, add(H.p, [0, 1.1, 0]), 1.3, dt); this.jawTo = 0.05; this.lift = 3; this.flap = damp(this.flap, 0.3, 2, dt); this.flapV = 0.5; break; }
       case 'dying': { this.lift = null; this.h[1] = damp(this.h[1], y0 + 0.7, 2, dt); this.d = norm(add(this.d, [0, -this.d[1], 0], 2 * dt)); this.flap = damp(this.flap, 0, 2, dt); this.fold = damp(this.fold ?? 0, 0.5, 1, dt); this.amp = damp(this.amp, 0, 2, dt); break; }
     }
-    this.pose(dt); this.light.p = add(this.h, this.d, 1); this.light.k = 22 + this.jaw * 40 + this.flash * 20; if (Math.random() < 0.5) fx.ember(add(this.X[2 + Math.floor(rnd(14))], [0, 0.8, 0]), 1, { c: [1.6, 3, 4], v: 0.6, s: 0.04, up: 0.4 });
+    this.pose(dt); this.shove(dt); this.light.p = add(this.h, this.d, 1); this.light.k = 22 + this.jaw * 40 + this.flash * 20; if (Math.random() < 0.5) fx.ember(add(this.X[2 + Math.floor(rnd(14))], [0, 0.8, 0]), 1, { c: [1.6, 3, 4], v: 0.6, s: 0.04, up: 0.4 });
     for (const w of this.waves) { w.r += 12 * dt; const n = Math.ceil(w.r * 1.8 * G.R.q.part); for (let i = 0; i < n; i++) { const a = rnd(TAU), x = C[0] + sin(a) * w.r, z = C[2] + cos(a) * w.r; if (!G.W.free(x, z, 0)) continue; G.fx.add({ k: 2, p: [x, G.W.y(x, z) + 0.3, z], v: [sin(a) * 3, rnd(1, 3), cos(a) * 3], l: 0.35, s: 0.3, s1: 0.9, c: [0.7, 0.9, 1.1], a: 0.3 }); } G.R.put(4, C[0], C[1] + 0.08, C[2], w.r * 1.12, 1.2, 3, 4.6, 0, 0, 0, 0, 0, 1); if (!w.hit && abs(d2(C, H.p) - w.r) < 0.8 && !H.air) { const r = H.hurt(16 * lvDmg(), { from: C, red: true }); if (r !== 'miss') w.hit = true; } } this.waves = this.waves.filter(w => w.r < 30);
   }
+  // 땅에 내려와 있을 때는 몸이 부딪힌다. 갈기 속에 파묻히지 않게 곁으로 민다
+  shove(dt) { const H = G.hero; if (!this.low || ['pass', 'script', 'dying'].includes(this.st) || G.cut || H.dead || H.st === 'fly') return; for (let i = 0; i < 17; i++) { const c = i ? this.X[i + 2] : this.h, R = (i === 0 ? 0.95 : i < 4 ? 1.3 : RAD[i] + 0.3) * this.k; if (c[1] - R > H.p[1] + 1.5 || c[1] + R < H.p[1]) continue; const x = H.p[0] - c[0], z = H.p[2] - c[2], d = hypot(x, z); if (d >= R || d < 1e-3) continue; const m = min(R - d, 9 * dt); H.p[0] += (x / d) * m; H.p[2] += (z / d) * m; } G.W.push(H.p, H.r); }
   line(y, k) { const f = fwd(y); for (let i = 0; i < 9; i++) { const p = add([this.h[0], 0, this.h[2]], f, 9 + i * 3.4); if (G.W.free(p[0], p[2], 0)) G.R.put(7, p[0], G.W.y(p[0], p[2]) + 0.08, p[2], 1.4, 4, 0.4, 0.2, 0, 0, 0, 0, 0, 1, clamp(k, 0.001, 0.999)); } }
   addPo(n) { if (['broken', 'calm', 'dying'].includes(this.st)) return; this.po += n; if (this.po >= this.poMax) this.snap(); }
   snap() { this.po = this.poMax; this.go('broken'); G.fx.flash(this.h, 4, [5, 7, 9], 0.3); Snd.sfx('break', 1, 1); Snd.sfx('roar', 1.7, 1); hitstop(0.12); slowmo(0.4, 0.5); G.ui.pop('용이 땅에 떨어졌다'); }
