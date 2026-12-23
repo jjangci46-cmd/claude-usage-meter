@@ -5,7 +5,8 @@ export const B = Object.fromEntries(BONES.map((n, i) => [n, i])), NB = BONES.len
 const PAR = [-1, 0, 1, 2, 3, 2, 5, 6, 7, 2, 9, 10, 11, 0, 13, 14, 15, 0, 17, 18, 19, 12, 8, 0, 0, 0, 0, 2, 27, 28];
 const UP = new Set(['spine', 'chest', 'neck', 'head', 'clavL', 'armL', 'foreL', 'handL', 'clavR', 'armR', 'foreR', 'handR', 'wpnR', 'wpnL'].map(n => B[n]));
 const side = c => new Set(['clav', 'arm', 'fore', 'hand', 'wpn'].map(n => B[n + c]));
-export const MASK = { all: null, up: UP, armL: side('L'), armR: side('R'), head: new Set([B.head, B.neck]) };
+const LOW = new Set(['hips', 'thighL', 'shinL', 'footL', 'toeL', 'thighR', 'shinR', 'footR', 'toeR'].map(n => B[n]));
+export const MASK = { low: LOW, all: null, up: UP, armL: side('L'), armR: side('R'), head: new Set([B.head, B.neck]) };
 
 export class Pose {
   constructor() { this.q = new Float32Array(NB * 4); this.h = new Float32Array(3); for (let i = 0; i < NB; i++) this.q[i * 4 + 3] = 1; }
@@ -32,7 +33,22 @@ export class Clip {
     for (let j = 0; j < 3; j++) out.h[j] = lerp(this.h[i * 3 + j], this.h[i * 3 + 3 + j], w) / 1000; return out;
   }
 }
-export function clipsOf(p) { const o = {}; for (const k in p.meta.clips) o[k] = new Clip(k, p.a['q_' + k], p.a['h_' + k], p.meta.clips[k]); return o; }
+// 동작이 바뀌는 순간의 '차이'를 용수철처럼 없앤다. 몸이 가던 속도까지 이어받아 뚝 끊기지 않는다
+export class Inertia {
+  constructor() { this.x = new Float32Array(KEYED * 3 + 3); this.v = new Float32Array(KEYED * 3 + 3); this.on = false; this.y = 20; }
+  // prev: 지금까지 보이던 자세, prev1: 그 한 장면 전, to: 새 동작의 자세, to1: 새 동작의 다음 장면
+  start(prev, prev1, to, to1, dt, hl) {
+    const L = (a, b, k, o, i, s) => { let x = -b[k], y = -b[k + 1], z = -b[k + 2], w = b[k + 3], ax = a[k], ay = a[k + 1], az = a[k + 2], aw = a[k + 3], qx = aw * x + ax * w + ay * z - az * y, qy = aw * y - ax * z + ay * w + az * x, qz = aw * z + ax * y - ay * x + az * w, qw = aw * w - ax * x - ay * y - az * z; if (qw < 0) { qx = -qx; qy = -qy; qz = -qz; qw = -qw; } const l = sqrt(qx * qx + qy * qy + qz * qz), t = l < 1e-5 ? 2 : (2 * Math.atan2(l, qw)) / l; o[i] += qx * t * s; o[i + 1] += qy * t * s; o[i + 2] += qz * t * s; };
+    const { x, v } = this; x.fill(0); v.fill(0); const r = 1 / max(dt, 0.004); for (let i = 0; i < KEYED; i++) { L(prev.q, to.q, i * 4, x, i * 3, 1); L(prev.q, prev1.q, i * 4, v, i * 3, r); L(to1.q, to.q, i * 4, v, i * 3, -r); for (let j = 0; j < 3; j++) v[i * 3 + j] = clamp(v[i * 3 + j], -14, 14); }
+    for (let j = 0; j < 3; j++) { x[KEYED * 3 + j] = prev.h[j] - to.h[j]; v[KEYED * 3 + j] = clamp((prev.h[j] - prev1.h[j] - to1.h[j] + to.h[j]) * r, -4, 4); } this.y = 1.386 / hl; this.on = true; this.t = 0;
+  }
+  apply(p, dt) {
+    if (!this.on) return; const { x, v, y } = this, e = Math.exp(-y * dt); let m = 0; for (let i = 0; i < x.length; i++) { const j = v[i] + x[i] * y, n = e * (x[i] + j * dt); v[i] = e * (v[i] - j * y * dt); x[i] = n; m = max(m, Math.abs(n)); } if (m < 0.002) { this.on = false; return; }
+    const q = p.q; for (let i = 0; i < KEYED; i++) { const a = x[i * 3], b = x[i * 3 + 1], c = x[i * 3 + 2], l = sqrt(a * a + b * b + c * c); if (l < 1e-4) continue; const s = sin(l / 2) / l, w = cos(l / 2), X = a * s, Y = b * s, Z = c * s, k = i * 4, bx = q[k], by = q[k + 1], bz = q[k + 2], bw = q[k + 3]; q[k] = w * bx + X * bw + Y * bz - Z * by; q[k + 1] = w * by - X * bz + Y * bw + Z * bx; q[k + 2] = w * bz + X * by - Y * bx + Z * bw; q[k + 3] = w * bw - X * bx - Y * by - Z * bz; }
+    for (let j = 0; j < 3; j++) p.h[j] += x[KEYED * 3 + j];
+  }
+}
+export function clipsOf(p, pre = '') { const o = {}; for (const k in p.meta.clips) o[pre + k] = new Clip(k, p.a['q_' + k], p.a['h_' + k], p.meta.clips[k]); return o; }
 
 // 뼈대 하나: 쉬는 위치와, 자세를 세상 좌표로 푸는 일
 export class Skel {

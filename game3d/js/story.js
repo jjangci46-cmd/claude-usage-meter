@@ -1,81 +1,8 @@
-// 1장 진행: 대사, 전투 구간, 저장 지점, 거인
-import { G, slowmo } from './game.js'; import { In } from './input.js'; import { Snd } from './sound.js'; import { Fighter } from './fighter.js'; import { Foe } from './foes.js'; import { Giant } from './giant.js';
-import { add, scl, fwd, rnd, PI, d2, yawTo, damp, turn, sin, cos, clamp, min, max, mix3 } from './math.js';
-let run = 0; const jobs = []; class Stop extends Error {}
-// 기다림은 모두 게임 시간에 묶는다. 다시 시작하면 앞 이야기는 조용히 끊긴다
-export function tickJobs(dt) { for (const j of [...jobs]) { if (j.run !== run) { jobs.splice(jobs.indexOf(j), 1); j.no(new Stop()); continue; } j.t += dt; if (j.f ? j.f(dt, j.t) : j.t >= j.s) { jobs.splice(jobs.indexOf(j), 1); j.ok(); } } }
-const wait = s => new Promise((ok, no) => jobs.push({ run, s, t: 0, ok, no })), until = f => new Promise((ok, no) => jobs.push({ run, f, t: 0, ok, no }));
-export class Npc extends Fighter { constructor(kind, p, yaw, clip) { super(kind, p, yaw); this.npc = true; this.rim = 1.3; this.play(clip); this.animate(0.01); } update(dt) { if (this.to) { const d = d2(this.p, this.to); if (d < 0.2) { this.to = null; this.play(this.rest ?? 'talk', { fade: 0.3 }); } else { this.yaw = turn(this.yaw, yawTo(this.p, this.to), 7, dt); const s = this.sv ?? 1.6, f = fwd(this.yaw); this.play(s > 3 ? 'run' : 'walk', { fade: 0.25, sp: s > 3 ? s / 5 : s / 1.5 }); this.p = add(this.p, f, s * dt); this.feet(dt, s, 0.6); } } else if (this.watch) this.yaw = turn(this.yaw, yawTo(this.p, G.hero.p), 3, dt); this.animate(dt); if (!this.still) this.p[1] = G.W.y(this.p[0], this.p[2]); } }
-const NAME = { ren: '렌', ashka: '아슈카', captain: '단장', king: '왕' };
-const T = { skip: false };
-async function say(who, t) { if (T.skip) return; G.ui.say(NAME[who], t); if (who === 'ashka') Snd.sfx('ember', 1, 0.7); In.buf.atk = In.buf.dodge = In.buf.ok = 0; const L = 1.1 + t.length * 0.085; await until((dt, s) => s > L || T.skip || (s > 0.25 && (In.take('atk') || In.take('dodge') || In.take('ok')))); G.ui.unsay(); await wait(0.1); }
-const bark = async (who, t) => { G.ui.say(NAME[who], t, true); await wait(1.4 + t.length * 0.085); G.ui.unsay(); };
-const cut = on => { G.cut = on; T.skip = false; G.ui.bars_(on); document.querySelector('#skip').classList.toggle('on', on); if (!on) { G.hero.act = false; In.clear(); } };
-export const skip = () => { T.skip = true; };
-const npc = (...a) => { const n = new Npc(...a); G.npcs.push(n); return n; }, foe = (k, x, z, o = {}) => { const f = new Foe(k, [o.x0 ?? x, 0, o.z0 ?? z], o.yaw ?? PI, o); f.p[1] = G.W.y(f.p[0], f.p[2]); if (o.x0 !== undefined) { f.dest = [x, 0, z]; f.go('enter'); } G.foes.push(f); return f; };
-const clear = () => until(() => !G.foes.some(f => !f.dead && !f.giant)), alive = p => G.foes.filter(f => !f.dead && f.pack === p).length;
-const face = async (yaw, t = 0.5) => { G.hero.faceTo = yaw; await wait(t); }, walk = async (x, z, v = 1.8) => { G.hero.walk = [x, 0, z]; G.hero.walkV = v; await until(() => !G.hero.walk || T.skip); if (T.skip) { G.hero.walk = null; G.hero.p[0] = x; G.hero.p[2] = z; } };
-const save = n => { G.cp = n; G.saveGame(); if (n) G.ui.toast('저장했다'); const h = G.hero; h.flask = max(h.flask, 3); h.hp = min(h.max, h.hp + 40); };
-const wall = (f, a, b) => { const w = { on: true, f, a, b }; G.W.walls.push(w); return w; };
-export const START = [[0, -3.6, 0], [0, 71.5, 0], [0, 72, 0], [0, 100, 0], [0, 146.5, 0]];
-
-export async function play(cp) {
-  run++; const me = run; try { await [ch0, ch1, ch2, ch3, ch4][cp](true); } catch (e) { if (!(e instanceof Stop)) throw e; } return me === run;
-}
-export const stop = () => { run++; };
-
-async function ch0() {
-  const h = G.hero, cam = G.cam; Snd.play(null); G.fade = 1; cut(true); h.play('kneel'); h.p = [0, 0, -3.6]; h.yaw = 0.2; const c = npc('captain', [1.0, 0, -1.7], PI - 0.35, 'talk'); cam.hold([0.2, 40, -30], [0, 0, 60], 0.9);
-  await wait(0.6); for (const t of ['천 년 전, 사람은 마지막 용까지 모두 죽였다.', '그 뼈로 총을 만들어 왕국을 세웠다.', '해가 해마다 식어 가는 까닭은, 아무도 묻지 않았다.']) { if (T.skip) break; G.ui.narr(t); await until((dt, s) => s > 3.4 || T.skip || (s > 0.5 && (In.take('atk') || In.take('dodge')))); G.ui.narr(''); await wait(0.45); }
-  cam.shot([{ eye: [-7, 13, -7], at: [2, 7, 40], to: { eye: [-1.8, 4.2, -7.6], at: [0.2, 1.4, 6] }, t: 5.2, fov: 0.95 }, { eye: [-1.5, 1.35, -1.4], at: [0.45, 1.15, -2.9], t: 1e9, fov: 0.78, drift: 0.05 }]); G.fadeTo = 0; Snd.play('siege'); Snd.combat = false; setTimeout(() => { Snd.sfx('boom'); G.fx.shake(0.6); }, 700); G.ui.card('제1장', '불타는 성문'); await until((d, s) => s > 5.0 || T.skip);
-  await say('captain', '렌! 일어나라. 아직 네가 죽을 차례가 아니다.'); h.play('rise', { fade: 0.2 }); await wait(0.9); cam.hold([1.9, 1.62, -4.6], [0.7, 1.45, -1.6], 0.72); await say('ren', '단장님… 성문은요?'); await say('captain', '안에서 열어 줬다. 발로크 대원수다.'); await say('captain', '왕께서 석상 광장에 계신다. 길을 뚫어라. 여긴 내가 맡으마.');
-  c.sv = 4.6; c.to = [3.4, 0, -6]; c.rest = 'f_idle'; h.play('idle', { fade: 0.2 }); cam.snap(0.05); cam.free0(0.8); cut(false); await street();
-}
-async function street() {
-  const h = G.hero, ui = G.ui; Snd.combat = true; ui.hint('W A S D  로 움직이고, 마우스로 둘러본다', 7); const a = foe('soldier', 0.6, 9.5, { pack: 'a', awake: false, see: 7.5, yaw: PI, force: 'f_chop', tut: true, slowA: 0.85 }); a.cd = 0.4;
-  let told = false; G.onTell = f => { if (told || h.st === 'dodge') return; told = true; ui.hint('Q  를 지금 눌러 쳐 낸다', 0); G.slowHold = 0.045; const t0 = G.real; const chk = () => { if (In.held.guard || h.st === 'guard' || G.real - t0 > 5 || !G.foes.includes(f) || f.dead) { G.slowHold = 0; ui.hint(''); return; } requestAnimationFrame(chk); }; chk(); };
-  G.parryCb = f => { if (f.tut) { ui.hint('왼쪽 클릭  무너진 적을 처형한다. 체력이 찬다', 5); f.tut = false; } }; setTimeout(() => { if (!a.dead && a.st === 'idle') ui.hint('왼쪽 클릭  벤다. 네 번까지 이어진다', 6); }, 5200);
-  await until(() => a.dead); G.onTell = null; await wait(0.8); ui.hint('스페이스  구르기. 붉게 빛나는 공격은 막을 수 없다', 6);
-  for (const [x, z] of [[-1.6, 21], [1.8, 22.2], [0, 24.5], [2.6, 26]]) foe('soldier', x, z, { pack: 'b', awake: false, see: 10 }); await until(() => h.p[2] > 17 || !alive('b')); await until(() => !alive('b')); ui.toast('적을 모두 쓰러뜨렸다'); bark('ren', '길이… 끝없이 이어지네.').catch(() => {});
-  for (const [k, x, z] of [['rifle', -2.2, 57.5], ['rifle', 2.6, 58.5], ['soldier', -1.2, 44.5], ['soldier', 1.6, 45.5], ['soldier', 0.2, 48]]) foe(k, x, z, { pack: 'c', awake: false, see: k === 'rifle' ? 16 : 11 }); await until(() => h.p[2] > 38 || !alive('c')); if (alive('c')) ui.hint('총병의 붉은 선이 굵어지면 쏜다. Q로 쳐 내면 되돌아간다', 7); await until(() => !alive('c')); await until(() => h.p[2] > 66.5); await plazaIn();
-}
-async function plazaIn() {
-  const h = G.hero, cam = G.cam, k = npc('king', [0, 0, 81.2], PI, 'king'); k.still = true; k.p[1] = 0.02; Snd.combat = false; Snd.play('sad'); cut(true); cam.shot([{ eye: [7, 9, 66], at: [0, 6, 86], to: { eye: [-3, 3, 68], at: [0, 5, 86] }, t: 4.2, fov: 1.0 }, { eye: [-2.2, 1.35, 78.0], at: [0.1, 0.8, 80.6], t: 1e9, fov: 0.75, drift: 0.05 }]); await walk(0.5, 78.4, 3.4); await face(0.15, 0.2); h.play('kneel', { fade: 0.4 }); await until((d, s) => s > 0.8 || T.skip);
-  await say('king', '총기사인가… 가까이 오게. 눈이 잘 보이지 않는군.'); await say('king', '해가 죽어 가고 있네. 우리가 죽였지. 방아쇠를 당길 때마다, 조금씩.'); k.play('give', { fade: 0.5 }); cam.hold([1.5, 1.5, 78.2], [0.1, 0.75, 80.7], 0.62); G.gunAt = { p: [0.0, 0.92, 80.62], yaw: PI * 0.5 }; await say('king', '이걸 가져가게. 마지막 용의 뼈… 아니, 마지막 용, 그 자체일세.');
-  G.gunAt = null; h.gun = true; G.fx.flash([0, 1.1, 80.3], 3, [9, 4, 1.4], 0.5); G.fx.ember([0, 1, 80.2], 40, { v: 2 }); G.fx.shake(0.4); Snd.sfx('roar', 1.2, 0.8); k.play('king', { fade: 0.8 }); h.play('rise', { fade: 0.2 }); await wait(0.6); cam.hold([-1.4, 1.55, 80.4], [0.45, 1.45, 78.3], 0.7); await say('ashka', '…또 사람 손이군. 이번 손은 떨고 있네.'); await say('ren', '총이… 말을 했다?'); await say('ashka', '아슈카다. 인사는 나중에. 뒤에 넷.');
-  h.play('idle', { fade: 0.2 }); h.p = [0.5, 0, 77.6]; h.yaw = PI; cam.snap(PI); cam.free0(0.6); cut(false); save(1); await waves();
-}
-const fires = () => [wall((x, z) => 104.0 - z, [-4.4, 104.6], [4.4, 104.6]), wall((x, z) => z - 67.6, [-5, 67.0], [5, 67.0])];
-async function ch1() { const h = G.hero; h.gun = true; const k = npc('king', [0, 0, 81.2], PI, 'king'); k.still = true; k.p[1] = 0.02; G.cam.snap(PI); G.fadeTo = 0; Snd.play('siege'); h.yaw = PI; await waves(); }
-async function waves() {
-  const h = G.hero, ui = G.ui, W = fires(); G.walls = W; Snd.play('siege'); Snd.combat = true; ui.hint('오른쪽 클릭  을 누르고 있으면 겨눈다. 그대로 왼쪽 클릭으로 쏜다', 9);
-  for (const [x, z, x0, z0] of [[-3, 73, -2.5, 68.6], [3, 73, 2.5, 68.6], [0, 71.5, 0, 68.2], [-5, 72, -4, 68.4]]) foe('soldier', x, z, { x0, z0 }); foe('rifle', -11, 76, { x0: -14, z0: 78 }); await wait(1.5); await clear(); bark('ashka', '떨면서도 맞히는군. 탄이 떨어지면 베어라. 피 냄새에 다시 찬다.').catch(() => {}); await wait(1.6);
-  ui.hint('방패병은 앞에서 막힌다. 힘 모아 베기, 쳐 내기, 옆으로 돌기', 8); foe('shield', -3, 98, { x0: -2.4, z0: 103.2 }); foe('shield', 3, 98, { x0: 2.4, z0: 103.2 }); foe('soldier', 0, 97, { x0: 0, z0: 103 }); foe('soldier', 5, 96, { x0: 3.4, z0: 103 }); foe('rifle', 12, 96, { x0: 14, z0: 94 }); foe('rifle', -12, 95, { x0: -15, z0: 92 }); await wait(1.5); await clear(); await wait(1.0); G.foes = G.foes.filter(f => !f.dead || f.goneT < 6); await knight(false);
-}
-async function ch2() { const h = G.hero; h.gun = true; const k = npc('king', [0, 0, 81.2], PI, 'king'); k.still = true; k.p[1] = 0.02; G.cam.snap(0); G.fadeTo = 0; G.walls = fires(); await wait(0.4); await knight(true); }
-async function knight(again) {
-  const h = G.hero, cam = G.cam, ui = G.ui; save(2); Snd.play(null); cut(true); const f = foe('knight', 0, 95.5, { x0: 0, z0: 103.4 }); f.title = '흑철 기사 카르둔'; f.dest = [0, 0, 95.5]; f.K = { ...f.K, run: 1.4 }; f.go('idle'); f.awake = true; const w = until(() => { f.p[2] = max(95.5, f.p[2] - 0.022); f.play(f.p[2] > 95.6 ? 'walk' : 'k_idle', { fade: 0.2, sp: 0.8 }); return f.p[2] <= 95.6 || T.skip; }); w.catch(() => {});
-  h.p = [min(4, max(-4, h.p[0] * 0.3)) || 1.5, 0, 92 - 2.8]; if (Math.hypot(h.p[0], h.p[2] - 86) < 4.6) h.p[0] = 3.6; h.faceTo = 0; cam.shot([{ eye: [1.6, 0.5, 92.6], at: [0, 1.7, 101], to: { eye: [-1.0, 0.75, 92.2], at: [0, 1.75, 97] }, t: 4.4, fov: 0.7 }]); Snd.sfx('stomp', 1, 0.6); await wait(1.2); Snd.sfx('stomp', 1, 0.8); if (!again) await say('ashka', '저건 좀 크군. 갑옷째 부술 생각은 마라. 자세를 무너뜨려.'); else await until((d, s) => s > 1.2 || T.skip); await until((d, s) => s > 0.8 || T.skip); f.K = { ...f.K, run: 4.2 }; f.p[2] = min(f.p[2], 96.5); f.lay = []; f.play('k_idle'); cam.snap(0); h.lock = f; cam.free0(0.6); cut(false); ui.boss(f); ui.card('', f.title); Snd.play('boss'); Snd.sfx('roar', 0.7, 0.5); let add2 = false;
-  await until(() => { if (!add2 && f.phase2) { add2 = true; foe('soldier', -4, 74, { x0: -2.4, z0: 68.6 }); foe('soldier', 4, 74, { x0: 2.4, z0: 68.6 }); bark('ashka', '한 번 더. 일어난다!').catch(() => {}); } return f.dead; }); ui.boss(null); slowmo(0.2, 1.2); Snd.play(null); await clear(); await wait(1.6); G.walls.forEach(w => (w.on = false)); await spirit();
-}
-async function spirit() {
-  const h = G.hero, cam = G.cam; cut(true); Snd.play('camp'); h.faceTo = 0; const e = add(h.p, fwd(h.yaw + 0.7), 2.6); cam.hold([e[0], 1.5, e[2]], add(h.p, [0, 1.35, 0]), 0.75); await say('ashka', '좋아. 하나 더 보여 주지. 뼈만 남았어도, 발톱은 아직 내 거다.'); h.act = true; h.play('claw', { force: true }); Snd.sfx('claw'); G.fx.flash(h.point('handL', [0, 0, 0]), 2.2, [8, 3, 0.8], 0.5); G.fx.ember(h.chest(), 50, { v: 2.5 }); G.fx.shake(0.3); await until((d, s) => s > 0.9 || T.skip); h.hasClaw = true; h.claws = 2; await say('ashka', '그리고 이건 겁주려는 게 아니야. 난 네 기억도 쏠 수 있어. 하늘이 갈라지지. 대신, 영영 돌아오지 않는다.'); await say('ren', '…아껴 쓸게.'); h.play('idle', { fade: 0.2 }); cam.snap(0); cam.free0(0.7); cut(false); save(3); await bridge();
-}
-async function ch3() { const h = G.hero; h.gun = h.hasClaw = true; G.cam.snap(0); G.fadeTo = 0; Snd.play('siege'); await bridge(); }
-async function bridge() {
-  const h = G.hero, ui = G.ui; Snd.play('siege'); Snd.combat = false; ui.hint('E  용의 발톱. 적에게 날아가 덮치거나, 빛나는 곳으로 건너간다', 9); const y = G.W.y(0, 132.6); const hk = { on: true, p: [0, y + 2.6, 131.4], r: 30, pri: 6, arc: 3.2, land: [0, y, 133.2], go: q => { q.p[1] = G.W.y(q.p[0], q.p[2]); q.attack('plunge', null); q.t = 0.03; G.fx.ring(q.p, 4); G.fx.puff(q.p, 10); G.fx.shake(0.4); Snd.sfx('stomp', 1, 0.6); } }; G.hooks.push(hk);
-  for (const [k, x, z] of [['soldier', -1.6, 135], ['soldier', 1.8, 135.6], ['rifle', 0, 140.5]]) foe(k, x, z, { pack: 'd', awake: false, see: k === 'rifle' ? 24 : 8 }); await until(() => h.p[2] > 130); hk.on = false; Snd.combat = true; await until(() => !alive('d')); bark('ashka', '날개가 있던 시절 같군.').catch(() => {}); await until(() => h.p[2] > 145); save(4); await gate(false);
-}
-async function ch4() { const h = G.hero; h.gun = h.hasClaw = true; G.cam.snap(0); G.fadeTo = 0; await gate(true); }
-async function gate(again) {
-  const h = G.hero, cam = G.cam, ui = G.ui, g = new Giant([0, 0, 207]); g.title = '공성 거인, 문을 먹는 자'; G.giant = g; G.foes.push(g); const back = wall((x, z) => z - 145.2, [-5, 144.6], [5, 144.6]); G.walls = [back]; Snd.play(null); cut(true); h.faceTo = 0; h.walk = [0, 0, 152]; h.walkV = 3.6; cam.shot([{ eye: [-3, 1.2, 147], at: [0, 9, 190], to: { eye: [-1.6, 1.0, 149], at: [0, 11, 190] }, t: again ? 5.5 : 8, fov: 1.05 }]); g.lean = 0; g.crouch = 0.1; g.want.L = [7, 7, 3]; g.want.R = [-7, 7, 3];
-  const step = async (z, s) => { const z0 = g.p[2]; await until((dt, t) => { const u = clamp(t / 0.9); g.p[2] = z0 + (z - z0) * u * u * (3 - 2 * u); g.foot[s][1] = sin(u * PI) * 1.8; return u >= 1; }); g.foot[s][1] = 0; G.fx.shake(0.75); Snd.sfx('stomp', 1, 1.1); G.fx.puff(g.toW(g.foot[s]), 14, { s: 1, s1: 4, v: 4 }); for (let i = 0; i < 6; i++) G.debris([rnd(-7, 7), rnd(10, 19), 190], 3); };
-  await wait(0.7); Snd.sfx('stomp', 1, 0.6); G.fx.shake(0.35); await wait(0.9); if (!again) say('ashka', '공성 거인. 성을 부수라고 만든 것이, 성보다 커졌군.').catch(() => {}); await step(200, 'L'); await step(192.5, 'R'); await step(185, 'L'); await step(181, 'R'); await wait(0.25); cam.shot([{ eye: [5, 3, 166], at: [0, 15, 181], to: { eye: [3, 2.2, 164], at: [0, 16.5, 181] }, t: 2.6, fov: 0.95 }]); g.lean = -8; g.want.L = [11, 13, 2]; g.want.R = [-11, 13, 2]; g.spd.L = g.spd.R = 4; g.openTo = 1; await wait(0.45); Snd.sfx('roar', 0.6, 1.6); G.post.rad = 1; for (let i = 0; i < 14; i++) { G.fx.shake(0.7); G.fx.ember(g.chest(), 12, { v: 6, s: 0.09, up: 7 }); await wait(0.1); } await until((d, s) => s > 0.5 || T.skip); g.openTo = 0; g.go('idle'); g.cd = 1.2; if (T.skip) { g.p[2] = 181; } h.walk = null; h.p = [0, 0, 153]; h.yaw = 0; cam.snap(0); cam.pitch = 0.2; h.lock = g; cam.free0(0.8); cut(false); ui.boss(g); ui.card('', g.title); Snd.play('boss');
-  wait(1.5).then(() => ui.hint('주먹이 땅에 박히면 벤다. 가슴의 화로가 열리면 쏜다', 8)).catch(() => {}); let fin; G.onGiantFall = () => { fin = true; }; await until(() => fin); await fallen(g);
-}
-async function fallen(g) {
-  const h = G.hero, cam = G.cam; G.onGiantFall = null; G.ui.qte(null); cut(true); h.act = true; const s = g.spot(4), n = s.n; Snd.play(null); slowmo(0.3, 1.2); cam.shot([{ eye: () => add(add(h.p, n, 3.5), [n[2] * -1.5, 1.95, n[0] * 1.5]), at: () => add(add(h.p, n, -0.8), [0, 1.35, 0]), t: 1e9, fov: 0.74 }]); h.lay = []; h.play('shoot', { force: true, fade: 0.15, sp: 0.02 }); await say('ren', '단장님. 총은 마지막에 뽑을게요.'); await say('ashka', '…지금이 마지막이다.');
-  Snd.sfx('memory', 1, 0.8); Snd.sfx('shot', 1, 1.6); G.fx.flash(add(h.p, n, -1.4), 12, [10, 6, 2.6], 0.5); G.flashTo([1, 0.8, 0.5], 1, 0.9); g.fall(); G.fx.shake(1.2); await wait(0.25); h.go('free'); h.fly = h.ghost = false; h.p = [2.5, 0, 158]; h.yaw = PI; h.faceTo = PI - 0.1; h.inv = 9; h.play('kneel', { fade: 0 }); h.act = true; cam.shot([{ eye: [6.5, 1.1, 153.2], at: [1.2, 6, 176], to: { eye: [5.2, 1.0, 152.2], at: [1.6, 3.2, 176] }, t: 6.5, fov: 0.95 }]); await until((d, t) => t > 6.2); Snd.play('sad');
-  const c = npc('captain', [-3.2, 0, 149], 0, 'walk'); c.to = [0.6, 0, 156.2]; c.rest = 'talk'; h.play('rise', { fade: 0.3 }); await until((d, t) => t > 1.3 || T.skip); h.play('idle', { fade: 0.4 }); h.faceTo = yawTo(h.p, [0.6, 0, 156.2]); cam.hold([3.9, 1.7, 155.0], [1.4, 1.45, 157.3], 0.72); await until(() => !c.to || T.skip); c.watch = true; await say('captain', '…잘했다. 이제 가라. 북쪽 숲으로.'); await say('ren', '같이 가요.'); await say('captain', '문은 누군가 닫아야 하고, 이 문은 안에서만 닫힌다.'); await say('captain', '총은 마지막에 뽑아라. 사람을 먼저 보고. 그것만 기억하면, 넌 내 기사다.');
-  cam.shot([{ eye: [0, 3.5, 148], at: [0, 4, 170], to: { eye: [0, 17, 134], at: [0, 13, 192] }, t: 9, fov: 0.95 }]); h.walk = [0, 0, 172]; h.walkV = 1.7; await until((d, t) => t > 5.2 || T.skip); G.fadeTo = 1; await wait(1.4); G.ui.narr('등 뒤에서 성문이 닫혔다.\n렌은 돌아보지 않았다. 돌아보면 달려갈 것 같아서.'); await until((d, t) => t > 5 || (t > 0.6 && (T.skip || In.take('atk') || In.take('dodge')))); G.ui.narr(''); await wait(0.6); cut(false); G.finish();
-}
+// 이야기의 차례표: 장마다 무대, 등장인물, 빛, 시작 자리. 진행은 ch1.js ~ ch5.js
+import { G } from './game.js'; import { Snd } from './sound.js'; import { R, Stop, tickJobs, skip, T } from './tools.js'; import * as c1 from './ch1.js'; import * as c2 from './ch2.js'; import * as c3 from './ch3.js'; import * as c4 from './ch4.js'; import * as c5 from './ch5.js'; import * as cp from './camp.js';
+export { tickJobs, skip };
+export const CH = { 1: c1.ch, 2: c2.ch, 3: c3.ch, 4: c4.ch, 5: c5.ch, 6: cp.ch };
+export const files = n => [`${CH[n].dir}/level.json`, `${CH[n].dir}/sky.webp`, ...CH[n].cast.flatMap(k => [`${k}.json`, `${k}.webp`])];
+export const stop = () => { R.run++; };
+export async function play(ch, cpn) { R.run++; const me = R.run; try { await CH[ch].play(cpn); } catch (e) { if (!(e instanceof Stop)) throw e; } return me === R.run; }
+export const camp = async (n, go) => { R.run++; try { await cp.play(n, go); } catch (e) { if (!(e instanceof Stop)) throw e; } }, titleShot = c1.titleShot;

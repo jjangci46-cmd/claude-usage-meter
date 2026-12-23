@@ -50,13 +50,14 @@ export function free(o) { if (!o) return; gl.deleteFramebuffer(o.f); o.c && gl.d
 export const bindTex = (unit, t, kind) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(kind ?? gl.TEXTURE_2D, t); };
 
 // 메시: 압축된 정수 배열을 그대로 그래픽카드에 올린다
-const LAY = { pos: [0, 4, 'SHORT', true], nrm: [1, 4, 'BYTE', true], uv: [2, 2, 'SHORT', false], col: [3, 4, 'UNSIGNED_BYTE', true], mat: [4, 4, 'UNSIGNED_BYTE', true], jnt: [5, 4, 'UNSIGNED_BYTE', false, true], wgt: [6, 4, 'UNSIGNED_BYTE', true], lit: [7, 4, 'UNSIGNED_BYTE', true] };
+const LAY = { pos: [0, 4, 'SHORT', true], nrm: [1, 4, 'BYTE', true], uv: [2, 2, 'SHORT', false], col: [3, 4, 'UNSIGNED_BYTE', true], mat: [4, 4, 'UNSIGNED_BYTE', true], jnt: [5, 4, 'UNSIGNED_BYTE', false, true], wgt: [6, 4, 'UNSIGNED_BYTE', true], lit: [7, 4, 'UNSIGNED_BYTE', true], mo0: [3, 4, 'BYTE', true], mo1: [4, 4, 'BYTE', true] };
 export function mesh(info, a) {
-  const v = gl.createVertexArray(); gl.bindVertexArray(v);
-  for (const k in LAY) { if (!a[k]) continue; const [i, n, t, nz, int] = LAY[k], b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, a[k], gl.STATIC_DRAW); gl.enableVertexAttribArray(i); int ? gl.vertexAttribIPointer(i, n, gl[t], 0, 0) : gl.vertexAttribPointer(i, n, gl[t], nz, 0, 0); }
-  const e = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, e); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, a.idx, gl.STATIC_DRAW); gl.bindVertexArray(null);
-  return { v, n: a.idx.length, t: a.idx.BYTES_PER_ELEMENT === 2 ? gl.UNSIGNED_SHORT : gl.UNSIGNED_INT, z: a.idx.BYTES_PER_ELEMENT, box: [...info.center, info.half], chunks: info.chunks };
+  const v = gl.createVertexArray(), bufs = []; gl.bindVertexArray(v);
+  for (const k in LAY) { if (!a[k]) continue; const [i, n, t, nz, int] = LAY[k], b = gl.createBuffer(); bufs.push(b); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, a[k], gl.STATIC_DRAW); gl.enableVertexAttribArray(i); int ? gl.vertexAttribIPointer(i, n, gl[t], 0, 0) : gl.vertexAttribPointer(i, n, gl[t], nz, 0, 0); }
+  const e = gl.createBuffer(); bufs.push(e); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, e); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, a.idx, gl.STATIC_DRAW); gl.bindVertexArray(null);
+  return { v, bufs, n: a.idx.length, t: a.idx.BYTES_PER_ELEMENT === 2 ? gl.UNSIGNED_SHORT : gl.UNSIGNED_INT, z: a.idx.BYTES_PER_ELEMENT, box: [...info.center, info.half], chunks: info.chunks };
 }
+export function freeMesh(m) { for (const b of m.bufs ?? []) gl.deleteBuffer(b); gl.deleteVertexArray(m.v); }
 export const stat = { calls: 0, tris: 0 };
 export function draw(m, n = m.n, at = 0, inst = 0) { gl.bindVertexArray(m.v); inst ? gl.drawElementsInstanced(gl.TRIANGLES, n, m.t, at * m.z, inst) : gl.drawElements(gl.TRIANGLES, n, m.t, at * m.z); stat.calls++; stat.tris += (n / 3) * (inst || 1); }
 let fsq = null;

@@ -74,7 +74,7 @@ class Rig:
             hp = P[t]; L = np.linalg.norm(an - hp); mx = (s.lt + s.ls) * 0.995
             if L > mx: an = hp + (an - hp) * mx / L; L = mx
             d = nz(an - hp); pole = ry(yaw * 0.7) @ V(0.12 * sg, 0.1, 1); pole = nz(pole - d * (pole @ d)); ca = np.clip((s.lt ** 2 + L * L - s.ls ** 2) / (2 * s.lt * L), -1, 1); kn = hp + (d * ca + pole * np.sqrt(1 - ca * ca)) * s.lt; u, l = nz(kn - hp), nz(an - kn); n = nz(np.cross(pole, -d)); n = nz(np.cross(d, pole)) * -1
-            R[t] = frame(u, -n) @ s.F['thigh' + c].T; R[sh] = frame(l, -n) @ s.F['shin' + c].T; R[ft] = FR @ frame(V(0, 0, 1), V(1, 0, 0)) @ s.F['foot' + c].T; R[to] = ry(yaw) @ frame(V(0, 0, 1), V(1, 0, 0)) @ s.F['foot' + c].T if pit > 0 else R[ft]
+            R[t] = frame(u, n) @ s.F['thigh' + c].T; R[sh] = frame(l, n) @ s.F['shin' + c].T; R[ft] = FR @ frame(V(0, 0, 1), V(1, 0, 0)) @ s.F['foot' + c].T; R[to] = ry(yaw) @ frame(V(0, 0, 1), V(1, 0, 0)) @ s.F['foot' + c].T if pit > 0 else R[ft]
         for i in range(23, NB): R[i] = R[PAR[i]]
         return R, hip
 
