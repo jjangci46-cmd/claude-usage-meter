@@ -1,4 +1,4 @@
-"""python clips.py 출력.bin : 모든 동작을 한 묶음으로 저장한다. ADV는 가져온 동작 JSON."""
+"""python clips.py 출력.json : 모든 동작을 한 묶음으로 저장한다. ADV는 가져온 동작 JSON."""
 import sys, os, rig, moves, people, forge
 
 

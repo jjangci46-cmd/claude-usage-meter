@@ -381,5 +381,5 @@ if __name__ == '__main__':
         if n == 'props':
             meta, A = {}, {}
             for k, m in props().items(): d = clean(m.join()); d['ao'] = shade(d, far=0.12 if k == 'gun' else 0.3); meta[k], a = forge.encode(d); A.update({f'{k}_{x}': y for x, y in a.items()})
-            print('props', forge.save(f'{out}/props.bin', meta, A) // 1024, 'KB'); continue
-        f, t = CAST[n]; f().save(f'{out}/{n}.bin', t)
+            print('props', forge.save(f'{out}/props.json', meta, A) // 1024, 'KB'); continue
+        f, t = CAST[n]; f().save(f'{out}/{n}.json', t)

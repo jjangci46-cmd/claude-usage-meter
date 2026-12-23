@@ -1,5 +1,5 @@
 """모형 만들기 도구: 표면 감싸기(갑옷·옷), 회전체, 띠, 합치기, 저장. 단위 m, y 위, 정면 +z."""
-import json, gzip, struct, numpy as np, bpy
+import json, gzip, struct, base64, os, numpy as np, bpy
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 from numpy import sin, cos, pi, radians
@@ -203,4 +203,4 @@ def save(path, meta, arrays):
     out, info, at = [], [], 0
     for name, a in arrays.items():
         a = np.ascontiguousarray(a); w = a.shape[1] if a.ndim > 1 else 1; q = a.reshape(-1, w); size = a.dtype.itemsize; u = q.astype(q.dtype.str.replace('i', 'u')) if size > 1 or q.dtype != np.uint8 else q; dl = u.copy(); dl[1:] = u[1:] - u[:-1]; b = np.frombuffer(np.ascontiguousarray(dl.T).tobytes(), np.uint8).reshape(-1, size).T.tobytes(); info.append(dict(n=name, t=a.dtype.str[1:], w=w, c=len(q), o=at)); at += len(b); out.append(b)
-    h = json.dumps(dict(meta=meta, arrays=info), ensure_ascii=False, separators=(',', ':')).encode(); raw = struct.pack('<I', len(h)) + h + b''.join(out); z = gzip.compress(raw, 9, mtime=0); open(path, 'wb').write(z); return len(z)
+    h = json.dumps(dict(meta=meta, arrays=info), ensure_ascii=False, separators=(',', ':')).encode(); raw = struct.pack('<I', len(h)) + h + b''.join(out); z = gzip.compress(raw, 9, mtime=0); json.dump(dict(about='게임 모형·동작 자료. gz 는 숫자 배열을 gzip으로 줄여 base64로 적은 것 (js/assets.js 의 pack 이 읽는다)', gz=base64.b64encode(z).decode()), open(path, 'w'), ensure_ascii=False); return os.path.getsize(path)

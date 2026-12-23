@@ -21,7 +21,7 @@ function props(dt) {
 const bar = p => { $('#load u').style.transform = `scaleX(${p})`; };
 async function load() {
   const R = (G.R = new Renderer($('#cv'))), size = await (await fetch('data/size.json')).json(), total = Object.values(size).reduce((a, b) => a + b, 0); let got = 0; const on = n => { got += n; bar(min(1, got / total) * 0.94); };
-  const [tiles, sky, level, clips, prop, ...cast] = await Promise.all([image('data/tiles.webp', on), image('data/sky.webp', on), pack('data/level.bin', on), pack('data/clips.bin', on), pack('data/props.bin', on), ...CAST.map(n => pack(`data/${n}.bin`, on))]);
+  const [tiles, sky, level, clips, prop, ...cast] = await Promise.all([image('data/tiles.webp', on), image('data/sky.webp', on), pack('data/level.json', on), pack('data/clips.json', on), pack('data/props.json', on), ...CAST.map(n => pack(`data/${n}.json`, on))]);
   R.setTiles(tiles, 12); R.setSky(sky); G.clips = clipsOf(clips); G.W = new World(level); R.addStatic(level.meta.mesh, level.a); R.box = [-34, -13, -12, 34, 34, 197]; CAST.forEach((n, i) => { const c = cast[i], m = (G.meshes[n] = mesh(c.meta.mesh, c.a)); m.rest = c.meta.rest; m.spots = c.meta.spots; if (c.meta.lo) { const a = {}; for (const k in c.a) if (k.startsWith('lo_')) a[k.slice(3)] = c.a[k]; m.lo = mesh(c.meta.lo, a); } });
   G.inst = {}; for (const [n, cap] of [['barrel', 16], ['crate', 16], ['rock', 80], ['plank', 60], ['gun', 2]]) { const a = {}; for (const k in prop.a) if (k.startsWith(n + '_')) a[k.slice(n.length + 1)] = prop.a[k]; G.inst[n] = R.addInst(prop.meta[n], a, cap); } G.props0 = level.meta.props; G.fx = new Fx(R, G.W); G.cam = new Cam();
   await new Promise(r => { const f = () => (ready() ? r() : setTimeout(f, 30)); f(); }); bar(1);

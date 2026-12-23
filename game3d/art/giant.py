@@ -1,4 +1,4 @@
-"""공성 거인: 바위 몸에 쇠띠를 두르고 가슴에 화로를 품은 20m 거인. python giant.py 출력.bin"""
+"""공성 거인: 바위 몸에 쇠띠를 두르고 가슴에 화로를 품은 20m 거인. python giant.py 출력.json"""
 import sys, numpy as np, forge, rig, cast
 from numpy import sin, cos, pi
 from forge import M, Mesh, tube, box, lathe, ball, move, one

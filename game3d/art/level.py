@@ -1,5 +1,5 @@
 """1장 무대: 불타는 성문 거리(z -8~66) → 석상 광장(66~106) → 끊긴 다리(106~142) → 성문 앞 마당(142~192).
-python level.py 출력.bin   (SKY=하늘.npy 가 있으면 하늘빛도 굽는다)"""
+python level.py 출력.json   (SKY=하늘.npy 가 있으면 하늘빛도 굽는다)"""
 import sys, os, numpy as np, forge, cast, rig, moves
 from numpy import sin, cos, pi, radians
 from forge import M, Mesh, tube, box, lathe, ball, loft, move, grid, rgb
