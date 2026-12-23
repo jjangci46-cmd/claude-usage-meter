@@ -158,7 +158,7 @@ void main(){ vec4 t=texture(uAtlas,vUV); if(t.a<.35)discard; if(veil(vP,vN,1.))d
   vec3 c=cel(alb,hair?.45:.8,0.,1.,vP,N,V,vA0.rgb,vA1.rgb,s,skin?.03:.015);
   if(skin){ float nl=dot(N,uKey)*.5+.5; c*=mix(vec3(1.),vec3(1.10,.94,.90),1.-smoothstep(.42,.60,nl)); }
   if(hair){ vec3 T=normalize(cross(N,cross(vec3(0.,1.,0.),N))); float th=dot(T,normalize(uKey+V)); float sp=pow(max(0.,1.-th*th),40.); c+=alb*uSunCol*uTone.y*sp*.55; }
-  if(skin||hair){ vec3 li=c/max(alb,vec3(.03)); float L=max(li.r,max(li.g,li.b)); if(L>.50)c*=(.50+.40*(1.-exp(-(L-.50)/.55)))/L; if(hair){ float g=dot(alb,vec3(.333)); c*=mix(1.12,mix(.74,1.06,smoothstep(.55,.88,g)),smoothstep(.22,.45,g)); } }
+  if(skin||hair){ vec3 li=c/max(alb,vec3(.03)); float L=max(li.r,max(li.g,li.b)); if(L>.50)c*=(.50+.40*(1.-exp(-(L-.50)/.55)))/L; if(hair){ c=mix(c,alb*dot(c/max(alb,vec3(.03)),vec3(.3,.59,.11)),.5); float g=dot(alb,vec3(.333)); c*=mix(1.12,mix(.74,1.06,smoothstep(.55,.88,g)),smoothstep(.22,.45,g)); } }
   { float m=max(c.r,max(c.g,c.b)); if(m>.72)c*=(.72+.42*(1.-exp(-(m-.72)/.42)))/m; } // 밝은 불 앞에서도 살결과 머리칼이 하얗게 날아가지 않게 누른다
   float rim=pow(1.-max(dot(N,V),0.),2.5); c+=vX.rgb*(.22+rim*1.5); o=vec4(fog(c,vP),1.); }`;
 export const DEPTH_F = `out vec4 o; in vec3 vP; void main(){ }`;
