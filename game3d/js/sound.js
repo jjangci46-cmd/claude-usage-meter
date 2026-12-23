@@ -3,7 +3,7 @@ import { rnd, clamp, hypot, min, max } from './math.js'; import { bytes } from '
 let LEN = {}; // 곡마다 정확한 되풀이 길이(초)
 const LAYER = new Set(['siege', 'forest', 'snow', 'sun']), PAD = 0.12, GAIN = { camp: 0.85, sad: 0.9, lullaby: 0.9, title: 1, boss: 1, god: 1, duel: 0.95 };
 // 자주 겹치는 소리는 이만큼(초) 띄운다
-const GAP = { foot: 0.05, soul: 0.05, hoof: 0.05, cut: 0.03, guard: 0.05, stone: 0.12, hit: 0.03, swing: 0.03, orb: 0.06, stomp: 0.08, boom: 0.08, die: 0.05, ember: 0.08, heart: 0.9 };
+const GAP = { foot: 0.05, soul: 0.05, hoof: 0.05, cut: 0.03, guard: 0.05, stone: 0.12, hit: 0.03, swing: 0.03, orb: 0.06, stomp: 0.08, boom: 0.08, die: 0.05, ember: 0.08, heart: 0.9, vl: 0.055, vm: 0.05, vh: 0.05 };
 export const Snd = {
   vol: 0.8, mus: 0.8, ctx: null, name: null, cur: null, combat: false, ear: null, last: {}, live: 0, amb: null,
   init() {

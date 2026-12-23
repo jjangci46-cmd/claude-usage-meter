@@ -1,6 +1,9 @@
 // 자료 읽기: 압축된 묶음(.json 안의 base64)과 그림(.webp)
 const T = { u1: Uint8Array, i1: Int8Array, u2: Uint16Array, i2: Int16Array, u4: Uint32Array };
+// 다음 장을 미리 받아 둔다. 한 번에 하나씩, 노는 사이에
+const early = new Map(), asked = new Set(); export async function ahead(L) { for (const u of L) { if (early.has(u) || asked.has(u)) continue; const p = fetch(u, { priority: 'low' }).then(r => (r.ok ? r.arrayBuffer() : null)).then(b => b && new Uint8Array(b)).catch(() => null); early.set(u, p); await p; } }
 export async function bytes(url, onByte) {
+  asked.add(url); if (early.has(url)) { const b = await early.get(url); early.delete(url); if (b) { onByte?.(b.length); return b; } }
   const r = await fetch(url); if (!r.ok) throw new Error(`${url} ${r.status}`); if (!r.body || !onByte) return new Uint8Array(await r.arrayBuffer());
   const parts = [], rd = r.body.getReader(); let n = 0; for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); n += value.length; onByte(value.length); } const o = new Uint8Array(n); let k = 0; for (const p of parts) { o.set(p, k); k += p.length; } return o;
 }
