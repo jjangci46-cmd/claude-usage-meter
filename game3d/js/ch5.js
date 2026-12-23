@@ -75,6 +75,12 @@ async function last() {
   await say('valok', '그럼… 누가… 이 밤을 끝내지…'); T.skip = false; await narr(['발로크는 재가 되었다. 검은 해는 그대로였다.']); hold([-0.95, y + 1.55, 238.2], [0.1, y + 1.42, 235.8], 0.58); await say('ashka', '이제 우리 차례군. 해에는 심장이 필요하다. 네 손에 하나 있고.');
   const ok = flag('ian') && flag('serion') && flag('village'), left = MEMS.filter(q => mem(q[0])).length; const c = await choose([{ t: '천 개의 종을 울린다.', lock: !ok, why: '아직 함께할 사람이 모이지 않았다' }, { t: '아슈카를 해를 향해 쏜다.' }, { t: `남은 기억을 모두 태운다. (${left}개)`, lock: !left, why: '태울 기억이 남아 있지 않다' }, { t: '발로크의 왕관을 쓴다.' }]); await [e0, e1, e2, e3][c](y, e, m);
 }
+// 결말을 본 뒤의 첫 화면: 봄 언덕. 되찾은 사람들이 곁에 있다
+export function titleDawn(o) {
+  const h = G.hero, Y = (x, z) => G.W.y(x, z); h.gun = false; h.act = true; G.cut = true; h.go('cut'); h.p = [2.9, Y(2.9, 1.0), 1.12]; h.yaw = h.faceTo = 0.05; h.play('sit', { force: true, fade: 0 }); if (o.ian) npc('ianface', [4.25, 0, -0.35], -0.25, 'stand', { who: 'ianface' }); if (o.mirel) npc('mirel', [5.3, 0, 0.5], -0.5, 'stand', { who: 'mirel' }); const y = Y(2.9, 1.0);
+  if (o.dragon) { const D = new Dragon('ashkad', [30, 19, -40], [-1, 0, 0]); let t = 0; D.lift = 11; D.update = dt => { t += dt; const a = t * 0.30 + 2.4; D.lift = 17 + 2 * sin(t * 0.5); D.steer([sin(a) * 15 + 22, 19 + 2.6 * sin(t * 0.6), -36 + cos(a) * 10], 10, 2.2, dt); D.pose(dt); }; G.npcs.push(D); }
+  G.cam.shot([{ eye: [1.15, y + 1.2, 5.0], at: [2.0, y + 1.5, 1.0], t: 1e9, fov: 0.78, drift: 0.05 }]);
+}
 const spring = async () => { G.fadeTo = 1; await wait(1.4); await G.scene(7); const h = G.hero; h.gun = true; Snd.play('dawn'); cut(true); T.skip = false; return h; };
 const beam = async (y, big) => { const h = G.hero, s = norm(ch.look.sun); h.act = true; h.play('sky', { fade: 0.4 }); hold([2.4, y + 0.7, 232.6], [0, y + 2.4, 237], 0.8); await until2(1.6); Snd.sfx('memory', 1, 1); slowmo(0.5, 1); await until((d, t) => { const a = h.point('wpnL', [0.5, 0, 0]), u = clamp((t - 0.6) / 0.8), sd = [1, 0, 0]; G.fx.ember(a, 4, { v: 2.4, up: 3 }); if (t > 0.6) { const b = add(a, s, 120 * u); for (const [w, c] of [[big ? 2.2 : 1.1, [5, 2, 0.5]], [big ? 0.8 : 0.4, [9, 8, 6]]]) G.R.ribbon([[add(a, sd, w * 0.15), add(a, sd, -w * 0.15)], [add(b, sd, w * 3), add(b, sd, -w * 3)]], c, 1, 0.1, 0.9); G.fx.sh = max(G.fx.sh, 0.5); G.fx.light(a, 80, [1, 0.7, 0.3], 14, 6); } if (t > 0.6 && !G.fxb) { G.fxb = 1; Snd.sfx('shot', 0.7, 2); Snd.sfx('fire'); G.flashTo([1, 0.85, 0.6], 0.8, 1); } return t > 3.2; }); G.fxb = 0; };
 async function e0(y, e, m) {
