@@ -109,6 +109,12 @@ def hero(out):
     plate(s, 'L', 1.06); plate(s, 'R', .92, LEB.but(col='#3b2a26'), GOLD, 3); bracer(s, STEEL, GOLD); greaves(s, STEEL, GOLD); s.belt(BELT, LEA, .046, .010, GOLD); s.belt(BELT - .045, LEB, .030, .018, STEEL); s.pouch(.175, .95, .055, LEA, yaw=75); s.pouch(-.17, .95, .05, LEA, yaw=-75); s.strap((.10, 1.44, .03), (-.15, 1.05, .03), LEB, .030, .012); s.strap((-.15, 1.05, -.03), (.10, 1.44, -.05), LEB, .030, .012, back=True); scarf(s, RED); cast.hold(s, cast.sword(), 'wpnR'); s.save(f'{out}/hero.json')
 
 
+def young(out):
+    """팔 년 전의 렌. 갑옷도 목도리도 없다. 형편껏 껴입은 잿빛 외투와 헝겊으로 묶은 팔다리"""
+    s = Person('c', 1.70); c = coat(s, '#6a6258', '#474037', None, '#3a332c', hem=.46, gap=(.004, .12), tails=False, piping=False, chest='#57503f', collar='#4a4338', cuff='#4a4338'); s.skirt_weights(BELT - .01, .55); b = s.paint('bottoms', 768, 768); b.fill('#3a3630'); b.fill('#2e2a25', b.y < .50); b.f = np.clip(b.f, .5, 1.7); h = s.paint('shoes', 256, 256); h.fill('#3b2d24'); h.f = np.clip(h.f, .45, 1.8)
+    s.hairtex = strands('#a9b2cf', '#e4e8f6', '#ffffff', light=.09); s.skin(f'{out}/young.webp', face=hairline('#a9b2cf'), iris=['#0a1634', '#1c4fa8', '#39a5f0', '#c8f4ff'], brow=['#6d7390', '#a7adc4'], lash=['#1a1722', '#3a3a50', '#5a5d78'], angry=.12); rag = M('#8d8371', .95, 0, 'cloth', tile=2.4); bracer(s, rag, rag); greaves(s, LEA, LEB, .42); s.belt(BELT, LEB, .040, .010, LEA); s.pouch(.165, .92, .055, LEA, yaw=75); s.strap((.10, 1.36, .03), (-.15, .99, .03), LEA, .024, .012); s.strap((-.15, .99, -.03), (.10, 1.36, -.05), LEA, .024, .012, back=True); cast.hold(s, cast.sword(), 'wpnR'); s.save(f'{out}/young.json')
+
+
 # ── 얼굴에 나이와 상처를 그린다 ──
 def lines(col, L, w=2.2, k=.75):
     """UV(0~1) 위의 선 [(x,y),...] 들을 얼굴 그림에 얹는다. 좌우 대칭은 부르는 쪽에서"""
@@ -173,9 +179,9 @@ GREY = M('#b9bcc8', .5, 0, 'hair', tile=6); WHITE = M('#eceef4', .5, 0, 'hair', 
 
 
 def captain(out):
-    s = Person('c', 1.86); c = coat(s, '#8c1c26', '#3a1016', '#d9a441', None, hem=.36, gap=(.01, .18), chest='#2b2f3c', collar='#3a1016', cuff='#3a1016'); emblem(c, (0, 1.30, 0), .10, '#d9a441'); s.skirt_weights(BELT, .55); b = s.paint('bottoms', 768, 768); b.fill('#24242c'); h = s.paint('shoes', 256, 256); h.fill('#241816'); s.hairtex = strands('#6d707e', '#a3a7b6', '#d2d5de')
-    s.skin(f'{out}/captain.webp', iris=['#14161c', '#3a4658', '#7f94ac', '#dfe8f2'], brow=['#5a5d6a', '#8a8d9c'], face=hairline('#6d707e', both(AGE, stubble('#5d6170', 1.0), lines('#c96a58', [[(.355, .40), (.365, .47), (.352, .54), (.36, .60)]], 5, .85))), angry=.5, tint=(.97, .92, .89), size=1536)
-    w = STEEL; s.cuirass(w, GOLD, .014, (1.12, 1.50), True, .012); [plate(s, c, 1.18, w, GOLD, 4) for c in 'LR']; bracer(s, w, GOLD); greaves(s, w, GOLD, .52); s.belt(BELT + .02, LEA, .05, .014, GOLD); s.cape(M('#7a1420', .85, 0, 'plain', tile=2), 1.52, .24, .18, .42, z0=-.14, trim='#d9a441'); cast.hold(s, cast.sword(1.0, .056), 'wpnR'); s.meta = dict(lining=[.55, .1, .12]); s.save(f'{out}/captain.json')
+    s = Person('c', 1.86); c = coat(s, '#8c1c26', '#3a1016', '#d9a441', None, hem=.36, gap=(.01, .18), chest='#2b2f3c', collar='#3a1016', cuff='#3a1016'); emblem(c, (0, 1.30, 0), .10, '#d9a441'); s.skirt_weights(BELT, .55); b = s.paint('bottoms', 768, 768); b.fill('#24242c'); h = s.paint('shoes', 256, 256); h.fill('#241816'); s.hairtex = strands('#26282f', '#474a55', '#8d909c')
+    s.skin(f'{out}/captain.webp', iris=['#14161c', '#3a4658', '#7f94ac', '#dfe8f2'], brow=['#2f313a', '#565964'], face=hairline('#34363f', both(AGE, stubble('#4a4d59', 1.0), lines('#c96a58', [[(.355, .40), (.365, .47), (.352, .54), (.36, .60)]], 5, .85))), angry=.5, tint=(.97, .92, .89), size=1536)
+    beardy(s, M('#565965', .6, 0, 'hair', tile=6), .034, 29); w = STEEL; s.cuirass(w, GOLD, .014, (1.12, 1.50), True, .012); [plate(s, c, 1.18, w, GOLD, 4) for c in 'LR']; bracer(s, w, GOLD); greaves(s, w, GOLD, .52); s.belt(BELT + .02, LEA, .05, .014, GOLD); s.cape(M('#7a1420', .85, 0, 'plain', tile=2), 1.52, .24, .18, .42, z0=-.14, trim='#d9a441'); cast.hold(s, cast.sword(1.0, .056), 'wpnR'); s.meta = dict(lining=[.55, .1, .12]); s.save(f'{out}/captain.json')
 
 
 def king(out):
@@ -250,5 +256,5 @@ def nea(out):
     m = cast.Mesh(); v, f, uv = tube([(0, -.10, 0), (0, .24, 0)], .012, 8); m.add(v, f, M('#6a4630', .7, 0, 'planks', tile=2), uv); v, f = box((.05, .055, .13), (0, .26, 0), .006); m.add(v, f, M('#6a6e7a', .35, 1, 'metal', tile=3), None, crease=30); cast.hold(s, m, 'wpnR', 1.0, frame(V(1, 0, 0), V(0, 1, 0))); s.meta = dict(lining=[.3, .16, .1]); s.save(f'{out}/nea.json')
 
 
-CAST = dict(hero=hero, captain=captain, king=king, roen=roen, ian=ian, ianface=lambda o: ian(o, True), valok=valok, mirel=mirel, nea=nea)
+CAST = dict(hero=hero, young=young, captain=captain, king=king, roen=roen, ian=ian, ianface=lambda o: ian(o, True), valok=valok, mirel=mirel, nea=nea)
 if __name__ == '__main__': [CAST[n](sys.argv[1]) for n in sys.argv[2:] or CAST]

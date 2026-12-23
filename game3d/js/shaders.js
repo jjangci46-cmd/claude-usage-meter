@@ -84,7 +84,7 @@ in vec3 vLit;
 #else
 flat in vec4 vX,vA0,vA1;
 #endif
-uniform float uWet;
+uniform float uWet,uSnow;
 void main(){
   vec3 N=normalize(vN); vec3 V=normalize(uCam-vP); if(dot(N,V)<0.&&!gl_FrontFacing)N=-N; vec4 t=texture(uTex,vec3(vUV,floor(vM.z*255.+.5)));
   Mat m; m.alb=vC*(t.r*t.r*3.2); m.rough=clamp(vM.x*(.55+t.a*.9),.08,1.); m.metal=vM.y; m.ao=vAO; vec2 nm=(t.gb-.5019)*2.;
@@ -102,6 +102,10 @@ void main(){
   { float q=distance(uCam,vP); if(q<1.7&&vN.y<.75&&hash(floor(gl_FragCoord.xy)*.71)>smoothstep(.35,1.7,q))discard; }
 #else
   if(uNear>0.){ float q=distance(uCam,vP); if(q<uNear&&hash(floor(gl_FragCoord.xy)*.71)>smoothstep(.3,1.,q/uNear))discard; }
+#endif
+#ifndef SKIN
+  // 눈: 위를 보는 면에 쌓인다. 땅은 가운데가 밟혀 군데군데 돌이 드러난다
+  if(uSnow>0.){ float n=texture(uTex,vec3(vP.xz*.13,4.)).r*.6+texture(uTex,vec3(vP.xz*.7+vP.y*.4,4.)).r*.4; float k=uSnow*smoothstep(.34,.60,vN.y+(n-.5)*.7); if(vP.y<.36)k*=mix(smoothstep(.40,.60,n+.05*min(abs(vP.x),6.)),1.,.18); m.alb=mix(m.alb,vec3(.84,.89,.97)*(.88+.24*n),k); m.rough=mix(m.rough,.86,k); m.metal*=1.-k; nm*=1.-.75*k; }
 #endif
   N=bump(N,vP,vUV,nm*1.15);
 #ifdef STATIC

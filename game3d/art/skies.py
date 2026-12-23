@@ -1,4 +1,4 @@
-"""장마다 다른 360도 하늘. python skies.py 이름 출력.webp   (이름: ch2 ch3 ch4 ch5 camp dawn)
+"""장마다 다른 360도 하늘. python skies.py 이름 출력.webp   (이름: ch0 ch2 ch3 ch4 ch5 camp dawn)
 게임 좌표 (x, y위, z앞) = 블렌더 (x, -y, z)"""
 import sys, os, numpy as np
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../game/art'))
@@ -72,6 +72,19 @@ def ch5():
     for i in range(560): a = random.uniform(-pi, pi); d = random.uniform(80, 460); x, y = d * cos(a), d * sin(a); w = random.uniform(8, 15); house(x, y, h(x, y), w, w * random.uniform(1, 1.6), random.uniform(8, 18), st, rf, win, random.uniform(0, 6), .35)
     for i in range(70): a = random.uniform(-pi, pi); d = random.uniform(110, 430); x, y = d * cos(a), d * sin(a); tower(x, y, h(x, y), random.uniform(4, 8), random.uniform(36, 80), st, rf, win, 3.0, 16, .4, rd if i % 4 == 0 else None)
     sunlamp('#ff5a40', 2.4, 10, sun); sunlamp('#6a4ab0', .5, 12, (.6, .7, .6))
+
+
+def ch0():
+    """팔 년 전 겨울. 해가 아직 하늘에 있다"""
+    sun = (-.36, -.80, .34); base([(0, '#f2e6dc', 1.25), (.05, '#e2dfe6', 1.12), (.18, '#b4c0d8'), (.46, '#8a9cc2'), (1, '#5d74a6')], sun, '#ffe6c4', .95, 3.0, disc_col='#fff4de', ring='#ffeccc', ring_k=8.0, clouds=[('#9fabc4', '#fff6ec', 1.5, .05, .40, .92), ('#b9c3d6', '#ffffff', 3.4, .035, .50, .6)]); fog('#cdd5e4', 110, 1000, glow='#ffe9d0', low=(-6, .5), curve=.85); st = mat('stone', '#8a8794', .9, var=.3, scale=.1); rf = mat('roof', '#e8eef8', .9); win = mat('win', '#ffcf86', emit=2.4); g_ = mat('land', '#dfe7f4', .95); m = mat('pine', '#5a6a78', .95)
+    h = lambda x, y: -14 + max(0, hypot(x, y) - 170) * .05 + max(0, hypot(x, y) - 400) * .46 * abs(fbm(x, y, .004, 6, 3)) + 5 * fbm(x, y, .02, 4); ground(h, g_)
+    for i in range(520): a = random.uniform(-pi, pi); d = random.uniform(75, 420); x, y = d * cos(a), d * sin(a); w = random.uniform(8, 13); house(x, y, h(x, y), w, w * random.uniform(1, 1.6), random.uniform(7, 13), st, rf, win, random.uniform(0, 6), .22)
+    for i in range(26): a = random.uniform(-pi, pi); d = random.uniform(130, 400); x, y = d * cos(a), d * sin(a); tower(x, y, h(x, y), random.uniform(4, 7), random.uniform(30, 56), st, rf, win, 3.0, 16, .25)
+    cx, cy = 300 * cos(-1.25), 300 * sin(-1.25)
+    for a, r, q in ((0, 0, 104), (.4, 22, 66), (2.0, 24, 74), (3.6, 24, 62), (5.0, 25, 70)): tower(cx + cos(a) * r, cy + sin(a) * r, h(cx, cy), 11 if r == 0 else 7, q, st, rf, win, 3.0, 18, .3)
+    p = pine(m)
+    for i in range(500): a = random.uniform(-pi, pi); d = 240 + 300 * random.random(); x, y = d * cos(a), d * sin(a); put(p, (x, y, h(x, y) - .4), random.uniform(0, 6), random.uniform(1.2, 2.4), 0)
+    sunlamp('#fff0dc', 3.2, 4, sun); sunlamp('#a8bcec', .9, 14, (.4, .6, .7))
 
 
 def camp():
