@@ -6,7 +6,7 @@ export const now = () => (G.run ? (G.run.tl ??= zero()) : zero()), reset = () =>
 export const add = (k, n = 1) => { if (G.run && !G.run.arena) now()[k] += n; };
 export function tick(raw) { const h = G.hero; if (G.mode !== 'play' || G.cut || !G.run || G.run.arena || h.dead) return; const T = now(); T.t += raw; if (h.hits > T.combo) T.combo = h.hits; if (h.rank > T.best) T.best = h.rank; }
 // 100점에서 시작해 맞고 쓰러진 만큼 깎고, 솜씨를 부린 만큼 더한다
-export function grade(T = now()) { const hp = max(100, G.hero?.max ?? 100), s = 74 - min(34, (T.dmg / hp) * 7) - min(40, T.dead * 13) + min(12, T.parry * 1.1) + min(8, T.exec * 0.6) + min(5, T.evade * 0.6) + min(6, T.combo * 0.12) + T.best * 1.6; let g = 0; while (g < 4 && s >= NEED[g + 1]) g++; return { s: round(min(100, max(0, s))), g }; }
+export function grade(T = now()) { const hp = max(100, G.hero?.max ?? 100), s = 70 - min(34, (T.dmg / hp) * 7) - min(40, T.dead * 13) + min(12, T.parry * 1.1) + min(8, T.exec * 0.6) + min(5, T.evade * 0.6) + min(6, T.combo * 0.12) + T.best * 1.6; let g = 0; while (g < 4 && s >= NEED[g + 1]) g++; return { s: round(min(100, max(0, s))), g }; }
 export const clock = t => `${floor(t / 60)}분 ${round(t % 60) % 60}초`;
 // 성적표를 띄우고, 누를 때까지 기다린다
 export const show = (store, ch, name) => new Promise(ok => {
