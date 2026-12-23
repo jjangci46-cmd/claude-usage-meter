@@ -107,7 +107,7 @@ class Level:
 
 FIG = {}
 def figures():
-    for n in ('soldier', 'knight', 'rifle'): f = cast.CAST[n][0](); d = cast.clean(f.m.join()); FIG[n] = (forge.simplify(d, 9000 if n == 'knight' else 1500), f.r)
+    for n in ('soldier', 'knight', 'rifle'): f = cast.CAST[n][0](); d = cast.clean(f.m.join()); FIG[n] = (forge.simplify(d, 21000 if n == 'knight' else 1500), f.r)
 
 
 def build():
@@ -135,7 +135,7 @@ def build():
     for i, r0 in enumerate(np.arange(0, 20.2, .8)): pass
     rs = np.linspace(0, 20.6, 27); th = np.linspace(0, 2 * pi, 97); v = np.array([(sin(t) * r, .02 * sin(r * 2) * cos(t * 5), 86 + cos(t) * r) for r in rs for t in th]); G = grid(27, 97); G = G if np.cross(v[G[200][1]] - v[G[200][0]], v[G[200][2]] - v[G[200][0]])[1] > 0 else G[:, ::-1]; ring = np.array([(1.0, .62, .55) if abs(r - 9.5) < .5 or abs(r - 15.5) < .5 else (.92, .9, .92) for r in rs for t in th]) * (.88 + .2 * R.rand(len(v)))[:, None]; s.m.add(v, G, COB, v[:, [0, 2]], col=ring, smooth=True)
     for i in range(3): r = 3.6 - i * .55; v, f, u = lathe([(r, i * .32), (r, i * .32 + .30), (r - .06, i * .32 + .34), (.01, i * .32 + .34)], 8 if i == 2 else 28); s.add(v, f, STONE, u, tuple(C), crease=30)
-    s.box((2.7, 2.6, 2.7), (0, 2.3, 86), TRIMS, 0, .10); s.box((3.1, .3, 3.1), (0, 3.65, 86), STONE, 0, .06); s.paste(s.body('knight', 0, 0, 0, P('k_idle', KM, 0)), (0, 3.8, 86), 180, 4.6, M('#77747c', .72, 0, 'rock', tile=.35)); s.solid.append((0, 86, 3.4, 3.4, 0)); s.solid.append((0, 86, 3.4, 3.4, 45))
+    s.box((2.7, 2.6, 2.7), (0, 2.3, 86), TRIMS, 0, .10); s.box((3.1, .3, 3.1), (0, 3.65, 86), STONE, 0, .06); s.paste(s.body('knight', 0, 0, 0, P('k_idle', KM, 0)), (0, 3.8, 86), 180, 4.6, M('#8a8690', .92, 0, 'rock', tile=.22)); s.solid.append((0, 86, 3.4, 3.4, 0)); s.solid.append((0, 86, 3.4, 3.4, 45))
     gaps = [(180, 19), (0, 17)]; N = 40                                                             # 광장을 두른 집들 (입구 두 곳은 비운다)
     a = 24.0
     while a < 336:
@@ -238,7 +238,7 @@ def unseen(d, eyes, n=72, seed=3):
     import trimesh; from trimesh.ray.ray_pyembree import RayMeshIntersector
     v, f = d['v'], d['f']; tm = trimesh.Trimesh(v, f, process=False); T = RayMeshIntersector(tm); fn = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]]); fn /= np.maximum(np.linalg.norm(fn, axis=1), 1e-12)[:, None]; seen = np.zeros(len(f), bool); r = np.random.RandomState(seed)
     for k in range(n):
-        i = np.flatnonzero(~seen); w = r.dirichlet((1, 1, 1), len(i)); P = (v[f[i]] * w[..., None]).sum(1) + fn[i] * .015; c = eyes[r.randint(len(eyes), size=len(i))]; D = c - P; L = np.linalg.norm(D, axis=1); ok = ((D * fn[i]).sum(1) > 0) & (L < 150); i, P, D, L = i[ok], P[ok], D[ok] / L[ok, None], L[ok]; h = T.intersects_first(P, D); far = np.full(len(i), 1e9); g = h >= 0; q = fn[h[g]]; far[g] = ((v[f[h[g], 0]] - P[g]) * q).sum(1) / np.where(np.abs((D[g] * q).sum(1)) < 1e-6, 1e-6, (D[g] * q).sum(1)); seen[i[far > L]] = True
+        i = np.flatnonzero(~seen); w = r.dirichlet((1, 1, 1), len(i)); P = (v[f[i]] * w[..., None]).sum(1); c = eyes[r.randint(len(eyes), size=len(i))]; P = P + fn[i] * (np.where(((c - P) * fn[i]).sum(1) > 0, 1, -1) * .015)[:, None]; D = c - P; L = np.linalg.norm(D, axis=1); ok = L < 150; i, P, D, L = i[ok], P[ok], D[ok] / L[ok, None], L[ok]; h = T.intersects_first(P, D); far = np.full(len(i), 1e9); g = h >= 0; q = fn[h[g]]; far[g] = ((v[f[h[g], 0]] - P[g]) * q).sum(1) / np.where(np.abs((D[g] * q).sum(1)) < 1e-6, 1e-6, (D[g] * q).sum(1)); seen[i[far > L]] = True
     return cast.clean({**d, 'f': f[seen]})
 
 

@@ -36,3 +36,4 @@ button { font: inherit; color: var(--ink); cursor: pointer; border: 0; backgroun
 #load { position: fixed; inset: 0; z-index: 9; display: grid; place-content: center; justify-items: center; gap: 18px; text-align: center; background: radial-gradient(circle at 50% 46%, #3a1410, #0a0508 62%); transition: opacity .9s, visibility .9s; } #load.off { opacity: 0; visibility: hidden; } #load .bar { width: min(360px, 60vw); height: 5px; background: #0008; } #load .bar u { background: linear-gradient(90deg, #c8402a, #ffc06a); transform: scaleX(0); }
 @media (max-width: 900px) { .keys { grid-template-columns: auto 1fr; } }
 @media (prefers-reduced-motion: reduce) { #pop.on, #card.on { animation-timing-function: linear; } }
+.cine #hint, .cine #toast { opacity: 0 !important; }

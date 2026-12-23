@@ -32,10 +32,10 @@ export class Hero extends Fighter {
       else if (can && this.mem > 0 && this.gun && In.take('memory')) this.burn();
       else if (can && this.hasClaw && In.peek('claw') && this.claws > 0) { In.take('claw'); this.claw(); }
       else if (can && In.take('potion')) this.drink();
-      else if (aim && can) { if (this.st !== 'aim') this.go('aim'); if (In.take('atk') || (In.held.atk && this.gcd < -0.05)) this.shoot(); }
+      else if (aim && can) { if (this.st !== 'aim') { this.go('aim'); const f = this.lock?.giant ? null : this.pickFoe(26, 0.5, cam.yaw); if (f && !f.giant) cam.assist = { f, t: 0.24 }; } if (In.take('atk') || (In.held.atk && this.gcd < -0.05)) this.shoot(); }
       else if (can && In.take('guard')) { const fast = G.time - this.lastQ < 0.42; this.lastQ = G.time; this.pw = fast ? 0.11 : 0.21; this.go('guard'); }
       else if (can && In.take('atk')) { if (!this.tryExec()) { if (this.st === 'dodge' && this.perfect > 0) this.attack('lunge', this.pickFoe(9, 3.2)); else if (this.st === 'free' && this.spd > 6.4) this.attack('lunge', this.pickFoe(8, 1.0)); else { const n = this.comboT > 0 ? this.combo : 0; const f = this.pickFoe(); this.attack(COMBO[n], f); this.combo = (n + 1) % 4; } } }
-      else if (this.st === 'atk' && this.t > this.A.next && In.held.atk && !this.A.big) { this.go('charge'); this.play('charge', { fade: 0.1, force: true, sp: 1.25 }); Snd.sfx('claw', 1, 0.35); }
+      else if (this.st === 'atk' && this.t > this.A.next && In.held.atk && In.long.atk > 0.26 && !this.A.big) { this.go('charge'); this.play('charge', { fade: 0.1, force: true, sp: 1.25 }); Snd.sfx('claw', 1, 0.35); }
     }
     this.perfect = max(0, (this.perfect ?? 0) - dt); if (this.combat > 0) this.combat -= dt;
 

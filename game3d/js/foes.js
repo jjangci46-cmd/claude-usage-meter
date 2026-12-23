@@ -3,13 +3,13 @@ import { sin, cos, clamp, lerp, damp, turn, wrap, hypot, d2, yawTo, fwd, add, su
 import { Fighter } from './fighter.js'; import { MASK } from './anim.js'; import { G, hitstop, slowmo } from './game.js'; import { Snd } from './sound.js';
 const GOLD = [7, 5.2, 2.2], RED = [9, 0.9, 0.35];
 export const KIND = {
-  soldier: { hp: 58, po: 55, idle: 'f_idle', run: 4.3, near: 2.5, ring: 3.9, atk: [['f_chop', 14, 3], ['f_slash', 10, 3], ['f_lunge', 20, 2, 'red']], blade: [0.2, 0.92] },
-  rifle: { hp: 42, po: 40, idle: 'r_idle', run: 4.0, near: 2.1, ring: 10.5, atk: [['r_butt', 10, 1]], blade: [0.1, 0.4] },
-  shield: { hp: 66, po: 85, idle: 's_idle', run: 3.6, near: 2.6, ring: 3.6, atk: [['s_thrust', 14, 3], ['s_bash', 12, 2, 'red']], blade: [0.7, 1.4] },
-  knight: { hp: 330, po: 190, idle: 'k_idle', run: 4.2, near: 3.4, ring: 4.6, k: 1.2, r: 0.62, heavy: 1, atk: [['k_sweep', 20, 4], ['k_slam', 30, 3], ['k_charge', 26, 2, 'red']], blade: [0.35, 1.6] },
+  soldier: { hp: 86, po: 58, idle: 'f_idle', run: 4.3, near: 2.5, ring: 3.9, atk: [['f_chop', 14, 3], ['f_slash', 10, 3], ['f_lunge', 20, 2, 'red']], blade: [0.2, 0.92] },
+  rifle: { hp: 56, po: 42, idle: 'r_idle', run: 4.0, near: 2.1, ring: 10.5, atk: [['r_butt', 10, 1]], blade: [0.1, 0.4] },
+  shield: { hp: 96, po: 90, idle: 's_idle', run: 3.6, near: 2.6, ring: 3.6, atk: [['s_thrust', 14, 3], ['s_bash', 12, 2, 'red']], blade: [0.7, 1.4] },
+  knight: { hp: 560, po: 250, idle: 'k_idle', run: 4.2, near: 3.4, ring: 4.6, k: 1.2, r: 0.62, heavy: 1, atk: [['k_sweep', 20, 4], ['k_slam', 30, 3], ['k_charge', 26, 2, 'red']], blade: [0.35, 1.6] },
 };
 export class Foe extends Fighter {
-  constructor(kind, p, yaw, o = {}) { const K = KIND[kind]; super(kind, p, yaw, { k: K.k ?? 1, r: K.r ?? 0.42 }); this.K = K; this.max = this.hp = K.hp; this.poMax = K.po; this.po = 0; this.st = 'idle'; this.sT = 0; this.cd = rnd(0.5, 2.0); this.slot = rnd(TAU); this.side = pick([-1, 1]); this.awake = o.awake ?? true; this.execs = kind === 'knight' ? 2 : 1; this.aimT = 0; this.rim = 1.25; this.play(K.idle, { at: rnd(1) }); this.animate(0.01); Object.assign(this, o); }
+  constructor(kind, p, yaw, o = {}) { const K = KIND[kind]; super(kind, p, yaw, { k: K.k ?? 1, r: K.r ?? 0.42 }); this.K = K; this.max = this.hp = K.hp; this.poMax = K.po; this.po = 0; this.st = 'idle'; this.sT = 0; this.cd = rnd(0.3, 1.3); this.combo = 0; this.slot = rnd(TAU); this.side = pick([-1, 1]); this.awake = o.awake ?? true; this.execs = kind === 'knight' ? 2 : 1; this.aimT = 0; this.rim = 1.25; this.play(K.idle, { at: rnd(1) }); this.animate(0.01); Object.assign(this, o); }
   go(st) { this.st = st; this.sT = 0; }
   get armor() { return this.K.heavy && !this.broken; }
   update(dt) {
@@ -28,10 +28,11 @@ export class Foe extends Fighter {
         break; }
       case 'atk': this.atkStep(dt, d, to); this.animate(dt); this.physics(dt, W); return;
       case 'aim': this.aimStep(dt, d, to); this.animate(dt); this.physics(dt, W); return;
-      case 'hit': if (this.done || this.sT > 0.62) { this.go('idle'); this.cd = min(this.cd, rnd(0.2, 0.9)); } this.animate(dt); this.physics(dt, W); return;
+      case 'hit': if (this.done || this.sT > 0.62) { this.go('idle'); this.cd = min(this.cd, rnd(0.1, 0.6)); } this.animate(dt); this.physics(dt, W); return;
       case 'down': if (this.done) this.go('idle'); this.animate(dt); this.physics(dt, W); return;
       case 'broken': this.tint = [0.10 + 0.08 * sin(G.time * 12), 0.05, 0.0]; if (this.sT > (this.K.heavy ? 5 : 4.2)) { this.broken = false; this.po = 0; this.go('idle'); } this.animate(dt); this.physics(dt, W); return;
     }
+    if (this.st !== 'idle' && this.st !== 'enter') { this.animate(dt); this.physics(dt, W); return; }
     this.move(dt, sp, dir, face); this.animate(dt); this.physics(dt, W);
     for (const f of G.foes) if (f !== this && !f.dead && !f.giant) { const q = d2(this.p, f.p), r = this.r + f.r + 0.35; if (q < r && q > 0.01) { const k = ((r - q) / q) * 0.35; this.p[0] += (this.p[0] - f.p[0]) * k; this.p[2] += (this.p[2] - f.p[2]) * k; } }
   }
@@ -48,7 +49,7 @@ export class Foe extends Fighter {
     if (c.name === 'k_slam' && this.crossed(1.13, 'boom')) { const p = add(this.p, fwd(this.yaw), 2.2); p[1] = G.W.y(p[0], p[2]); fx.crack(p, 2.6); fx.ring(p, 5, [6, 1.6, 0.4], 0.5); fx.puff(p, 14, { v: 3 }); fx.spark(p, 26, [0, 1, 0], { v: 9 }); fx.shake(0.55); Snd.at('stomp', p, 1, 1.2); if (!this.struck.boom && d2(p, H.p) < 3.3) { this.struck.boom = 1; this.struck[0] = 1; this.deal(H, 26, { big: true, red: true }); } }
     const t0 = h[n], reach = this.K.near + (c.name === 'f_lunge' || c.name === 's_thrust' ? 0.35 : 0) + (this.K.heavy ? 0.5 : 0); if (this.t > t0[0] && this.t < t0[1] && !this.struck[n]) { if (d < reach + 0.35 && abs(wrap(to - this.yaw)) < (c.name === 'k_sweep' ? 1.5 : 0.85)) { const r = this.deal(H, this.A[1], { big: this.K.heavy || c.name === 's_bash' || c.name === 'f_lunge', red: this.red, po: this.A[1] * (this.K.heavy ? 2.4 : 1.7) }); if (r !== 'miss') this.struck[n] = 1; if (r === 'parry') { this.parried(); return; } } }
     const on = this.t > h[0][0] - 0.06 && this.t < h[0][1] + 0.03 || (h[1] && this.t > h[1][0] - 0.06 && this.t < h[1][1] + 0.03); fx.trail(this, this.point('wpnR', [this.K.blade[0], 0, 0]), this.point('wpnR', [this.K.blade[1] * (this.K.heavy ? 1 : 1.02), 0, 0]), on, this.red ? [5, 0.6, 0.25] : [2.6, 1.7, 0.9], 0.13);
-    if (this.done) { this.token = false; this.go('idle'); this.cd = rnd(...(this.K.heavy ? [0.7, 1.6] : [1.5, 3.4])) * [1.5, 1, 0.65][G.diff]; }
+    if (this.done) { this.token = false; this.go('idle'); this.cd = rnd(...(this.K.heavy ? [0.5, 1.3] : [1.1, 2.6])) * [1.5, 1, 0.65][G.diff]; }
   }
   deal(H, dmg, o) { return H.hurt(dmg, { ...o, from: this.p, foe: this }); }
   parried() { this.token = false; const H = G.hero, heavy = this.K.heavy; this.addPo(heavy ? 46 : 60); if (this.broken) return; this.go('hit'); this.play('parried', { force: true, fade: 0.04, sp: heavy ? 1.15 : 1 }); this.v = scl(fwd(yawTo(H.p, this.p)), heavy ? 2.5 : 5); this.cd = rnd(1, 2); if (G.parryCb) G.parryCb(this); }
@@ -61,7 +62,9 @@ export class Foe extends Fighter {
     if (this.broken) dmg *= 1.4; this.hp -= dmg; this.flinch(o.from, o.big ? 1.5 : 1); this.v = scl(fwd(yawTo(o.from, this.p)), (o.k ?? 2) * (this.K.heavy ? 0.35 : 1)); G.ui.bar(this);
     if (this.red && this.st === 'atk' && this.t < this.clip.hit[0] && (o.gun || o.big)) { this.addPo(this.K.heavy ? 38 : 60); if (!this.broken) { this.go('hit'); this.play('parried', { force: true, fade: 0.04 }); } this.token = false; G.ui.pop('공격 끊기'); G.fx.flash(this.chest(), 1, RED); Snd.at('break', this.p, 1, 0.7); }
     if (this.hp <= 0) { if (this.K.heavy && this.execs > 0) { this.hp = 1; this.snap(); return 'hit'; } this.kill(o); return 'hit'; } this.addPo(o.po ?? 6); if (this.broken) return 'hit';
-    if (!this.armor && !(this.st === 'atk' && this.red && !o.big)) { this.token = false; this.lay = []; if (this.aiming) this.aiming = false; if (o.big && this.kind !== 'shield') { this.go('down'); this.play('down', { force: true, fade: 0.05 }); } else { this.go('hit'); this.play(this.hs ? 'hitA' : 'hitB', { force: true, fade: 0.04, sp: 1.1 }); this.hs = !this.hs; } }
+    const set = this.st === 'atk' && this.t > (this.clip.warn ?? 0.3) - 0.08 && !o.big && !o.gun && !o.fire; if (G.time - (this.hitAt ?? -9) > 1.6) this.combo = 0; this.hitAt = G.time; if (!o.gun && !o.big) this.combo++;
+    if (!this.armor && !set && this.combo > 3 && this.kind !== 'rifle' && !o.big) { this.combo = 0; this.force = null; this.token = true; this.yaw = yawTo(this.p, o.from); this.attack(1.5); this.t = max(0, (this.clip.warn ?? 0.3) - 0.10); G.fx.spark(this.chest(1.3), 10, [0, 1, 0], { v: 4, c: [4, 3, 1.4] }); return 'hit'; }
+    if (!this.armor && !set && !(this.st === 'atk' && this.red && !o.big)) { this.token = false; this.lay = []; if (this.aiming) this.aiming = false; if (o.big && this.kind !== 'shield') { this.go('down'); this.play('down', { force: true, fade: 0.05 }); } else { this.go('hit'); this.play(this.hs ? 'hitA' : 'hitB', { force: true, fade: 0.04, sp: 1.1 }); this.hs = !this.hs; } }
     return 'hit';
   }
   stabbed() { this.lay = []; this.play('impaled', { fade: 0.04, force: true }); this.fl = 1; this.flinch(G.hero.p, 1.2); }
