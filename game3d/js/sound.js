@@ -9,12 +9,12 @@ export const Snd = {
   init() {
     if (this.ctx) { if (this.ctx.state === 'suspended' && !this.held) this.ctx.resume(); return; } const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     try {
-      const c = (this.ctx = new AC()), g = v => { const n = c.createGain(); n.gain.value = v; return n; }; this.master = g(this.vol); const k = c.createDynamicsCompressor(); k.threshold.value = -10; k.ratio.value = 8; k.attack.value = 0.003; k.release.value = 0.16; this.master.connect(k).connect(c.destination); this.music = g(this.mus * 0.95); this.music.connect(this.master); this.duck = g(1); this.duck.connect(this.music); this.fx = g(0.85); this.fx.connect(this.master);
+      const c = (this.ctx = new AC()), g = v => { const n = c.createGain(); n.gain.value = v; return n; }; this.master = g(this.vol); const k = c.createDynamicsCompressor(); k.threshold.value = -10; k.ratio.value = 8; k.attack.value = 0.003; k.release.value = 0.16; this.master.connect(k).connect(c.destination); this.music = g(this.mus * 0.78); this.music.connect(this.master); this.duck = g(1); this.duck.connect(this.music); this.fx = g(0.85); this.fx.connect(this.master);
       const len = c.sampleRate * 2, nb = (this.nbuf = c.createBuffer(1, len, c.sampleRate)), d = nb.getChannelData(0); let a = 0; for (let i = 0; i < len; i++) { a = a * 0.985 + (Math.random() * 2 - 1) * 0.15; d[i] = a; } this.load(); if (this.name) { const n = this.name; this.name = null; this.play(n); } if (this.air0) this.air(this.air0);
     } catch { this.ctx = null; }
   },
   async load() { try { const [I, b] = await Promise.all([fetch('data/sfx.json').then(r => r.json()), this.pre ?? bytes('data/sfx.mp3')]), B = await this.ctx.decodeAudioData(b.buffer.slice(0)), d = B.getChannelData(0); let k = 0; for (let i = 0; i < B.sampleRate * 0.3; i++) if (Math.abs(d[i]) > 0.25) { k = i / B.sampleRate - 0.1; break; } this.off = k; this.I = I; this.B = B; } catch (e) { console.warn('효과음을 읽지 못했다', e); } },
-  setVol(v) { this.vol = v; if (this.ctx) this.master.gain.setTargetAtTime(v, this.ctx.currentTime, 0.03); }, setMus(v) { this.mus = v; if (this.ctx) this.music.gain.setTargetAtTime(v * 0.95, this.ctx.currentTime, 0.05); },
+  setVol(v) { this.vol = v; if (this.ctx) this.master.gain.setTargetAtTime(v, this.ctx.currentTime, 0.03); }, setMus(v) { this.mus = v; if (this.ctx) this.music.gain.setTargetAtTime(v * 0.78, this.ctx.currentTime, 0.05); },
   pause(on) { this.held = on; if (this.ctx) on ? this.ctx.suspend() : this.ctx.resume(); },
   // ── 음악 ──
   async play(name) {
