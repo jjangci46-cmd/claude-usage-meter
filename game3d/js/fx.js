@@ -7,7 +7,7 @@ export class Fx {
   constructor(R, W) {
     this.R = R; this.W = W; this.ambient = 'ash'; this.n = 0; const f = () => new Float32Array(N); this.p = { x: f(), y: f(), z: f(), vx: f(), vy: f(), vz: f(), t: f(), l: f(), s: f(), s1: f(), r: f(), g: f(), b: f(), a: f(), gr: f(), dr: f(), k: f(), st: f(), ro: f(), rv: f(), fl: f(), sd: f() };
     this.trails = []; this.marks = []; this.bolts = []; this.lights = [0, 1, 2, 3].map(() => ({ p: [0, 0, 0], c: [1, 0.6, 0.3], r: 7, k: 0, d: 6, pri: -5, lv: 1 })); R.lights.push(...this.lights); this.li = 0; this.sh = 0; this.kick = [0, 0]; this.fov = 0;
-    this.fire = W.fires.map(([x, y, z, k, l, big, ci], i) => { const o = { x, y, z, k, big, C: FC[ci ?? 0], lamp: ci >= 4, sd: i * 0.37 % 1, L: { p: [x, y + 0.4 + k * 0.4, z], c: FC[ci ?? 0][3], r: 6 + 7 * k + (ci >= 4 ? 2.5 : 0), k: 0, b: 7 * l * (0.7 + k), pri: 0, lv: 1 } }; R.lights.push(o.L); return o; });
+    this.fire = W.fires.map(([x, y, z, k, l, big, ci], i) => { if (k === 0.8 && l === 0.8) y -= 0.34; const o = { x, y, z, k, big, C: FC[ci ?? 0], lamp: ci >= 4, sd: i * 0.37 % 1, L: { p: [x, y + 0.4 + k * 0.4, z], c: FC[ci ?? 0][3], r: 6 + 7 * k + (ci >= 4 ? 2.5 : 0), k: 0, b: 7 * l * (0.7 + k), pri: 0, lv: 1 } }; R.lights.push(o.L); return o; });
     this.amb = Array.from({ length: 110 }, () => [rnd(-14, 14), rnd(0, 9), rnd(-14, 14), rnd(1), rnd(0.5, 1.4)]);
   }
   add(o) { // k 그림, s 크기→s1, 색 rgb, a 가림(0이면 빛), gr 중력, dr 저항, st 늘림
