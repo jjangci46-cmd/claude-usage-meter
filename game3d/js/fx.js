@@ -38,7 +38,7 @@ export class Fx {
     for (const f of this.fire) {
       const dx = f.x - eye[0], dz = f.z - eye[2], d = hypot(dx, dz), front = dx * R.fwd[0] + dz * R.fwd[2]; f.L.k = d < 46 ? f.L.b * (0.82 + 0.18 * sin(time * 11 + f.sd * 40) * sin(time * 7.3 + f.sd * 9)) : 0; if (d > 95 || (front < -2 && d > 8)) continue; const k = f.k, C = f.C; if (f.lamp) { R.put(0, f.x, f.y + 0.15, f.z, 0.55 + k * 2, C[1][0] * 1.3, C[1][1] * 1.3, C[1][2] * 1.3, 0); continue; } const n = f.big ? 4 : d > 40 ? 1 : 3;
       if (f.big) for (let i = 0; i < (d > 60 ? 2 : 4); i++) { const u = (time * 0.10 + f.sd + i / 4) % 1; R.put(2, f.x + sin(f.sd * 9 + u * 3) * k * 0.6 + u * 3.5, f.y + k * 1.2 + u * k * 5.5, f.z + u * 1.5, k * (0.6 + u * 1.7), 0.05 + 0.09 * (1 - u), 0.03 + 0.03 * (1 - u), 0.03, 0.62 * sin(u * Math.PI), 0, 0, 0, u * 2 + f.sd * 6, 0, f.sd + i * 0.21); }
-      for (let i = 0; i < n; i++) { const a = f.sd * 20 + i * 2.4, w = k * (0.62 + 0.25 * sin(a * 3)), h = k * (1.15 + 0.4 * sin(a * 1.7)) * 1.12; R.put(3, f.x + sin(a) * k * 0.34, f.y - k * 0.10 + h * 0.80, f.z + cos(a) * k * 0.34, w * 0.80, ...C[0], 0.42, 0, h * 1.7, 0, 0, 0, (f.sd * 7 + i * 0.317) % 1); }
+      for (let i = 0; i < n; i++) { const a = f.sd * 20 + i * 2.4, w = k * (0.62 + 0.25 * sin(a * 3)), h = k * (1.15 + 0.4 * sin(a * 1.7)) * 1.12; R.put(3, f.x + sin(a) * k * 0.34, f.y - k * 0.14 + h * 1.4, f.z + cos(a) * k * 0.34, w * 0.80, ...C[0], 0.42, 0, h * 1.4, 0, 0, 0, (f.sd * 7 + i * 0.317) % 1); }
       R.put(0, f.x, f.y + k * 0.9, f.z, k * 2.8, ...C[1], 0); if (d < 40 && Math.random() < 0.10 * q) this.ember([f.x, f.y + k, f.z], 1, { s: 0.022, l: 1.6, up: 2.4, c: C[2] });
     }
     // 장마다 다른 떠다니는 것: 재, 나뭇잎과 반딧불, 눈, 불씨, 꽃잎
