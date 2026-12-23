@@ -36,7 +36,7 @@ export class Duelist extends Foe {
   burst(p) { const n = this.stage > 1 ? 10 : 7; for (let i = 0; i < n; i++) { const a = (i / n) * TAU; spikes(add(p, [sin(a), 0, cos(a)], 4.6), 1.0, { warn: 0.5, d: 14, n: 3, c: [6, 1.4, 0.4], glow: [0.8, 0.16, 0.04] }); } }
   update(dt) {
     if (this.dead) { this.fly = false; super.update(dt); return; } const H = G.hero, d = d2(this.p, H.p), to = yawTo(this.p, H.p); this.aura(dt); if (this.st === 'duel') { this.sT += dt; this.cd -= dt; if (!this.broken) this.tint = null; if (G.cut) { this.go('idle'); this.fly = false; } else this.duel(dt, d, to); this.rest(dt); return; }
-    if (this.st === 'slip') { this.sT += dt; const u = this.sT / 0.36, s = 12 * (1 - u * 0.6); if (u < 1) { this.p[0] += sin(this.sy) * s * dt; this.p[2] += cos(this.sy) * s * dt; this.gh = (this.gh ?? 0) - dt; if (this.gh <= 0) { this.gh = 0.05; G.ghost(this, [0.5, 0.05, 0.12]); } } else { this.go('idle'); this.cd = Math.random() < 0.6 ? 0 : rnd(0.2, 0.7); } this.rest(dt); return; }
+    if (this.st === 'slip') { this.sT += dt; const u = this.sT / 0.36, s = 12 * (1 - u * 0.6); if (u < 1) { this.p[0] += sin(this.sy) * s * dt; this.p[2] += cos(this.sy) * s * dt; this.gh = (this.gh ?? 0) - dt; if (this.gh <= 0) { this.gh = 0.05; G.ghost(this, [0.5, 0.05, 0.12]); } } else { this.go('idle'); this.cd = this.quick || Math.random() < 0.6 ? 0 : rnd(0.2, 0.7); this.quick = false; } this.rest(dt); return; }
     if (this.st === 'line') { this.lineStep(dt, d, to); this.rest(dt); return; } if (this.st === 'throwW') { this.waveStep(dt, d, to); this.rest(dt); return; } if (this.st === 'kneel') { this.rest(dt); return; } if (this.st === 'cast2') { this.castBig(dt, d, to); this.rest(dt); return; }
     super.update(dt);
   }
@@ -52,13 +52,16 @@ export class Duelist extends Foe {
   }
   hurt(dmg, o = {}) {
     if (this.st === 'kneel' || (this.st === 'slip' && this.sT < 0.3)) return 'miss'; const pre = (this.st === 'duel' && !this.loose) || (this.st === 'line' && !this.did); if (this.red && pre && (o.gun || o.brk) && !o.dot) { this.red = false; this.fly = false; this.token = false; this.hp -= dmg; this.addPo(46); G.ui.pop('공격 끊기'); G.fx.flash(this.chest(), 1.2, RED); Snd.at('break', this.p, 1, 0.8); if (this.hp <= 0) { this.lastStand?.(o); return 'hit'; } if (!this.broken) { this.lay = []; this.go('hit'); this.hT = 1; this.play('parried', { force: true, fade: 0.04 }); } return 'hit'; }
-    const s = this.st, r = super.hurt(dmg, o); if (['line', 'throwW', 'cast2'].includes(s) && this.st === 'hit') this.red = false; if (this.st !== 'duel') this.fly = this.air; if (this.stage === 1 && this.hp < this.max * 0.55 && !this.dead) { this.stage = 2; this.onPhase?.(); } return r;
+    const s = this.st, r = super.hurt(dmg, o); if (['line', 'throwW', 'cast2'].includes(s) && this.st === 'hit') this.red = false; if (this.st !== 'duel') this.fly = this.air;
+    // 어떤 연계기라도 끝없이 이어지지는 않는다. 몇 대 맞으면 몸을 빼고 곧바로 되받는다
+    if (r === 'hit' && this.st === 'hit' && !this.broken && !this.dead && !o.dot && !this.teach && this.chain >= [9, 6, 5][G.diff]) { this.evade(); this.quick = true; G.fx.ring(this.p, 3.4, this.trailC.map(v => v * 0.5), 0.3); G.fx.flash(this.chest(), 1.4, this.trailC, 0.16); }
+    if (this.stage === 1 && this.hp < this.max * 0.55 && !this.dead) { this.stage = 2; this.onPhase?.(); } return r;
   }
   snap() { super.snap(); this.fly = false; this.red = false; }
   freeze() {} launch() { this.go('hit'); this.hT = 0.8; this.play('stag', { force: true, fade: 0.05 }); }
 }
 export class Ian extends Duelist {
-  constructor(p, yaw, o = {}) { super('ian', p, yaw, { K: { mesh: 'ian', hp: o.hp ?? [1050, 1500, 1800][G.diff], po: 210, idle: 'idle', run: 5.6, near: 2.7, ring: 4.4, wise: 0, soul: 160, blade: [0.2, 1.08], atk: [['atk1', 12, 1]], boss: 1 }, boss: true, L: IAN, ...o }); this.trailC = [5.4, 0.5, 1.5]; }
+  constructor(p, yaw, o = {}) { super('ian', p, yaw, { K: { mesh: 'ian', hp: o.hp ?? [1100, 1750, 2150][G.diff], po: 210, idle: 'idle', run: 5.6, near: 2.7, ring: 4.4, wise: 0, soul: 160, blade: [0.2, 1.08], atk: [['atk1', 12, 1]], boss: 1 }, boss: true, L: IAN, ...o }); this.trailC = [5.4, 0.5, 1.5]; }
   guard(t) { super.guard(t); this.stance = true; G.fx.flash(this.chest(1.2), 1.6, [6, 0.8, 2], 0.3); Snd.at('glint', this.p, 1, 1.4); } // 되받아치는 자세
   look() { return G.cut ? this.md : [0.8, 0, 0]; }
   bounce() { if (this.st !== 'guard') return false; this.counter = false; this.go('idle'); this.Q = [['dash', 0.16, 20, { far: 1, r: 3.2, a: 2.4 }]]; this.begin(); hitstop(0.1); G.fx.flash(this.chest(1.3), 2, [8, 1, 2.4]); Snd.at('parry', this.p, 1, 1); G.ui.pop('받아치기'); return true; }
