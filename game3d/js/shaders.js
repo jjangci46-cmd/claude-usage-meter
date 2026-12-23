@@ -8,7 +8,7 @@ vec2 dir2uv(vec3 d){return vec2(atan(d.x,d.z)/(2.*PI)+.5, acos(clamp(d.y,-1.,1.)
 vec3 sky(vec3 d,float lod){vec3 c=textureLod(uSky,dir2uv(d),lod).rgb;return c*c*4.;}
 float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 // 카메라와 주인공 사이를 가리는 것은 성기게 비워 언제나 주인공이 보이게 한다
-uniform vec4 uSee; bool veil(vec3 p,vec3 n,float m){ if(uSee.w<=0.||n.y>.72)return false; vec3 a=uSee.xyz-uCam,v=p-uCam; float L=length(a); vec3 d=a/L; float t=dot(v,d); if(t<.05||t>L-m)return false; float R=uSee.w*(.42+.58*t/L),r=length(v-d*t); return r<R&&hash(floor(gl_FragCoord.xy)*.71)>smoothstep(.62,1.,r/R)*.95+.05; }
+uniform vec4 uSee; uniform float uVe; bool veil(vec3 p,vec3 n,float m){ if(uSee.w<=0.||n.y>.72)return false; vec3 a=uSee.xyz-uCam,v=p-uCam; float L=length(a); vec3 d=a/L; float t=dot(v,d); if(t<.05||t>L-m+uVe)return false; float R=uSee.w*(.42+.58*t/L),r=length(v-d*t); return r<R&&hash(floor(gl_FragCoord.xy)*.71)>smoothstep(.62,1.,r/R)*.95+.05; }
 float shadow(vec3 P,vec3 N){
   vec3 q=P+N*.035; vec3 a=(uM0*vec4(q,1.)).xyz*.5+.5,b=(uM1*vec4(q,1.)).xyz*.5+.5; float s=1.;
   if(all(greaterThan(a,vec3(0.)))&&all(lessThan(a,vec3(1.)))){ s=0.; for(int i=0;i<4;i++){vec2 o=vec2(i&1,i>>1)-.5; s+=texture(uSh0,vec3(a.xy+o*uShPx.x*1.6,a.z-.0009));} s*=.25; }
@@ -165,7 +165,7 @@ void main(){vec3 d=normalize(vD); vec3 c=sky(vec3(d.x,max(d.y,-.12),d.z),0.); if
 
 // 입자: 네모 한 장을 여러 번. iA 위치+크기, iB 색(이미 곱한 투명도), iC 늘림 방향+회전, iD 그림 번호·바닥 붙임
 export const PART_V = `in vec4 iA,iB,iC,iD; uniform mat4 uVP; uniform vec3 uCam,uR,uU; out vec2 q; out vec4 vC; flat out float vK; out vec3 vP; out float vS;
-void main(){ vec2 c=vec2(gl_VertexID&1,gl_VertexID>>1)*2.-1.; q=c; vC=iB; vK=iD.x; vec3 P; float l=length(iC.xyz);
+void main(){ vec2 c=vec2(gl_VertexID&1,gl_VertexID>>1)*2.-1.; q=c; vC=iB; vK=iD.x; if(vK>1.5&&vK<3.5)vC*=smoothstep(vK>2.5?1.3:.5,vK>2.5?3.6:1.9,distance(uCam,iA.xyz)); vec3 P; float l=length(iC.xyz);
   if(iD.y>.5){ float s=sin(iC.w),k=cos(iC.w); vec2 r=vec2(c.x*k-c.y*s,c.x*s+c.y*k); P=iA.xyz+vec3(r.x,0.,r.y)*iA.w; }
   else if(l>.001){ vec3 d=iC.xyz/l; vec3 s=normalize(cross(d,uCam-iA.xyz)); P=iA.xyz+s*c.x*iA.w+d*(c.y*.5-.5)*l; }
   else { float s=sin(iC.w),k=cos(iC.w); vec2 r=vec2(c.x*k-c.y*s,c.x*s+c.y*k); P=iA.xyz+(uR*r.x+uU*r.y)*iA.w; }
@@ -176,7 +176,7 @@ void main(){ float r=length(q),a; vec4 c=vC; int k=int(vK+.5);
   if(k==0)a=exp(-r*r*4.)*smoothstep(1.,.7,r);                                   // 부드러운 빛
   else if(k==1)a=smoothstep(1.,0.,abs(q.x))*smoothstep(-1.,.9,q.y)*smoothstep(1.,.92,q.y); // 불똥 꼬리
   else if(k==2){a=smoothstep(1.,.15,r)*smoothstep(.12,.62,n(q*.21+vS)*1.25-r*.28); }        // 연기
-  else if(k==3){ float y=q.y*.5+.5,tm=uTime*(1.15+fract(vS*7.)*.4)+vS*9.; float sw=(n(vec2(vS*3.,y*.35-tm*.55))-.36)*1.5*y; float x=q.x+sw; float w=mix(.62,.10,pow(y,.85))*smoothstep(0.,.10,y+.02); float e=n(vec2(x*.20+vS*2.,y*.26-tm*.62))*.62+n(vec2(x*.42-vS,y*.52-tm*1.05))*.38; float f=1.-abs(x)/max(w*1.5,.01); f=f*.9+(e-.36)*1.9-y*.42; f*=smoothstep(1.,.86,abs(q.x)); float a1=smoothstep(.0,.07,f),a2=smoothstep(.26,.36,f),a3=smoothstep(.58,.70,f+(1.-y)*.10); vec3 h=mix(vec3(.62,.045,.006),vec3(1.05,.24,.025),a2); h=mix(h,vec3(1.25,.62,.13),a3); if(c.b>c.r*1.6)h=h.bgr; else if(c.g>c.r*1.4)h=h.grb; else if(c.b>c.g*1.9)h=vec3(h.r*.72,h.g*.5+h.b*.4,h.r*.95); else if(c.r>c.g*2.2)h=vec3(h.r,h.g*.28,h.g*.34); a=a1*smoothstep(0.,.05,y); o=vec4(h*c.rgb*a,a*max(c.a,.30)); return; } // 불꽃
+  else if(k==3){ float y=q.y*.5+.5,tm=uTime*(1.15+fract(vS*7.)*.4)+vS*9.; float sw=(n(vec2(vS*3.,y*.35-tm*.55))-.36)*1.5*y; float x=q.x+sw; float w=mix(.62,.10,pow(y,.85))*smoothstep(0.,.10,y+.02); float e=n(vec2(x*.20+vS*2.,y*.26-tm*.62))*.62+n(vec2(x*.42-vS,y*.52-tm*1.05))*.38; float f=1.-abs(x)/max(w*1.5,.01); f=f*.9+(e-.36)*1.9-y*.42; f*=smoothstep(1.,.86,abs(q.x)); float a1=smoothstep(.0,.07,f),a2=smoothstep(.26,.36,f),a3=smoothstep(.58,.70,f+(1.-y)*.10); vec3 h=mix(vec3(.62,.045,.006),vec3(1.05,.24,.025),a2); h=mix(h,vec3(1.25,.62,.13),a3); if(c.b>c.r*1.6)h=h.bgr; else if(c.g>c.r*1.4)h=h.grb; else if(c.b>c.g*1.9)h=vec3(h.r*.72,h.g*.5+h.b*.4,h.r*.95); else if(c.r>c.g*2.2)h=vec3(h.r,h.g*.28,h.g*.34); a=a1*smoothstep(0.,.10,y-.22*q.x*q.x); o=vec4(h*c.rgb*a,a*max(c.a,.30)); return; } // 불꽃
   else if(k==4){a=smoothstep(.08,0.,abs(r-.88))+.05*smoothstep(1.,.2,r)*step(r,.9);}         // 충격 고리
   else if(k==5){ float g=n(q*.16+vS); a=smoothstep(.06,0.,abs(g-.33))*smoothstep(1.,.5,r)*1.3; }  // 땅 갈라짐
   else if(k==6){a=smoothstep(1.,.1,r)*.75;}
