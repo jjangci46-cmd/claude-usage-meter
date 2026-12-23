@@ -4,12 +4,17 @@ import { Fighter } from './fighter.js'; import { MASK, Skel } from './anim.js'; 
 // d 피해, po 자세 피해, r 닿는 거리, a 각도, k 밀치기, s 멈칫, re 맞은 쪽 반응
 const ATK = {
   atk1: { d: 15, po: 8, r: 2.7, a: 1.3, k: 2.0, s: 0.05, re: 'L', dir: [1, -0.7] }, atk2: { d: 15, po: 8, r: 2.7, a: 1.35, k: 2.2, s: 0.05, re: 'R', dir: [-1, 0.7] }, atk3: { d: 20, po: 12, r: 2.9, a: 2.4, k: 2.8, s: 0.06, re: 'L', dir: [1, 0] }, atk4: { d: 38, po: 26, r: 3.0, a: 1.2, k: 7, s: 0.12, re: 'down', big: 1, brk: 1, dir: [0, -1] },
+  g1: { d: 23, po: 17, r: 3.3, a: 1.9, k: 3.2, s: 0.08, re: 'L', dir: [1, 0] }, g2: { d: 24, po: 18, r: 3.3, a: 1.9, k: 3.4, s: 0.08, re: 'R', dir: [-1, 0] }, g3: { d: 48, po: 38, r: 3.4, a: 1.5, k: 8, s: 0.14, re: 'down', big: 1, brk: 1, dir: [0, -1] },
+  w1: { d: 12, po: 6, r: 2.7, a: 1.3, k: 1.2, s: 0.035, re: 'L', dir: [1, -0.7] }, w2: { d: 12, po: 6, r: 2.7, a: 1.35, k: 1.2, s: 0.035, re: 'R', dir: [-1, 0.7] }, w3: { d: 11, po: 6, r: 3.0, a: 0.75, k: 1.4, s: 0.035, re: 'A', dir: [0.15, 0] }, w4: { d: 15, po: 10, r: 2.9, a: 3.2, k: 1.4, s: 0.045, re: 'L', dir: [1, -0.1] }, w5: { d: 17, po: 13, r: 2.9, a: 1.5, k: 3, s: 0.07, re: 'L', re2: 'stag', big: 1, brk: 1, dir: [-0.8, 0.8] },
+  s1: { d: 19, po: 9, r: 3.4, a: 0.75, k: 2.2, s: 0.05, re: 'A', dir: [0.15, 0] }, s2: { d: 21, po: 11, r: 3.1, a: 3.2, k: 2, s: 0.05, re: 'R', dir: [1, 0.25] }, s3: { d: 21, po: 12, r: 2.9, a: 1.4, k: 1, s: 0.06, re: 'R', dir: [-0.5, 1] }, s4: { d: 23, po: 16, r: 3.2, a: 3.2, k: 5, s: 0.09, re: 'L', re2: 'down', big: 1, brk: 1, dir: [0.2, -1] },
   h1: { d: 34, po: 30, r: 3.1, a: 1.7, k: 6, s: 0.11, re: 'stag', big: 1, brk: 1, dir: [-1, 0] }, heavy: { d: 28, po: 24, r: 2.9, a: 1.3, k: 1, s: 0.10, re: 'up', big: 1, brk: 1, dir: [0.2, 1] }, whirl: { d: 17, po: 13, r: 3.2, a: 3.2, k: 3, s: 0.06, re: 'stag', big: 1, brk: 1, dir: [1, 0] },
   lunge: { d: 26, po: 18, r: 3.1, a: 0.9, k: 5, s: 0.08, re: 'stag', dir: [0.2, 0] }, dash: { d: 24, po: 14, r: 2.9, a: 2.2, k: 2, s: 0.07, re: 'R', dir: [-1, 0.2] }, plunge: { d: 38, po: 34, r: 3.6, a: 3.2, k: 7, s: 0.12, re: 'down', big: 1, brk: 1, dir: [0, -1] },
   air1: { d: 14, po: 7, r: 2.8, a: 1.6, k: 0.6, s: 0.05, re: 'air', dir: [1, -0.6] }, air2: { d: 14, po: 7, r: 2.8, a: 1.6, k: 0.6, s: 0.05, re: 'air', dir: [-1, 0.6] }, air3: { d: 20, po: 10, r: 3.0, a: 3.2, k: 1, s: 0.07, re: 'air', dir: [1, 0] }, slam: { d: 40, po: 30, r: 3.2, a: 3.2, k: 4, s: 0.13, re: 'slam', big: 1, brk: 1, dir: [0, -1] },
 };
 const PAIN = [0.7, 0.8, 0], SAD = [0, 0.8, 0], FIERCE = [1, 0, 0], HARD = [0.5, 0, 0], CRES = { d: 13, po: 7, k: 2, s: 0.02, re: 'L', dir: [1, 0.1] };
-const LIGHT = ['atk1', 'atk2', 'atk3', 'atk4'], HOT = [6.5, 2.6, 0.7];
+// 검마다 다른 연속 베기. g 무거운 대검, w 늑대처럼 빠르게, s 바람처럼 돌며
+const LIGHT = { knight: ['atk1', 'atk2', 'atk3', 'atk4'], black: ['g1', 'g2', 'g3'], bell: ['g1', 'atk2', 's2', 'atk4'], wolf: ['w1', 'w2', 'w3', 'w4', 'w5'], storm: ['s1', 's2', 's3', 's4'], frost: ['w1', 's3', 's2', 's4'], sun: ['atk1', 'g2', 'w3', 'g3'] }, SLAM = { atk4: 0.36, g3: 0.38, s4: 0.41 };
+const HOT = [6.5, 2.6, 0.7];
 // 처형: [꿰뚫는 때, 끝내는 때, 풀리는 때]
 const EXEC = {
   stab: { clip: 'exec', T: [0.19, 0.78, 1.08] }, back: { clip: 'exec2', T: [0.18, 0.70, 1.22], root: true },
@@ -44,15 +49,16 @@ export class Hero extends Fighter {
     const A = ATK[name]; this.go('atk'); this.A = A; this.sid = (this.sid ?? 0) + 1; this.an = name; this.hitSet = new Set(); this.win = 0; this.charge = 0; this.crit = o.crit ?? 0; const q = this.S.sp * (name[0] === 'h' && name !== 'heavy' ? 1.08 : 1.12); this.play(name === 'lunge' || name === 'heavy' || name === 'plunge' ? name : name, { fade: o.fade ?? 0.07, force: true, sp: this.rage > 0 ? q * 1.16 : q }); this.tg = foe ?? null; this.face = this.face2(foe); this.warp = 1; this.swung = 0; this.lay.forEach(l => l.id !== 'qs' && (l.on = false));
     if (foe) { const c = this.clip, h = c.hit[0], i = clamp(Math.round(h * 30) + 1, 0, c.n - 1), travel = max(0.25, (c.h[i * 3 + 2] - c.h[2]) / 1000), want = d2(this.p, foe.p) - foe.r - (name === 'dash' ? -0.4 : 1.25); this.warp = clamp(want / travel, 0, name === 'lunge' ? 5.5 : name === 'dash' ? 1.8 : 4.2); }
   }
+  moves() { return LIGHT[G.inv?.sword] ?? LIGHT.knight; }
   light() {
     if (this.air) { this.airAtk(); return; } const fl = this.follow; if (fl && fl.air && !fl.dead && !fl.flyer && G.time < (this.followT ?? 0) && d2(this.p, fl.p) < 5) { this.rise(fl, 8.2); In.buf.atk = 0.3; return; } if (this.tryExec()) return; if (this.st === 'dodge' || this.st === 'free' && this.sT < 0.12 && this.was === 'dodge') { this.attack('dash', this.pickFoe(7, 3.2), { crit: this.perfect > 0 ? 1 : 0 }); this.chain = 'D'; this.step = 1; return; }
     if (this.rip > 0) { this.rip = 0; this.attack('lunge', this.pickFoe(6, 2.2), { crit: 1 }); this.chain = 'L'; this.step = 1; return; } if (this.st === 'free' && this.spd > 6.2) { this.attack('lunge', this.pickFoe(8, 1.0)); this.chain = 'L'; this.step = 1; return; }
-    if (this.comboT <= 0 && this.st !== 'atk') { this.step = 0; this.chain = ''; } const n = this.step % 4; this.attack(LIGHT[n], this.pickFoe()); this.chain = n === 0 ? 'L' : this.chain + 'L'; this.step = (n + 1) % 4; if (n === 3) this.chain = '';
+    if (this.comboT <= 0 && this.st !== 'atk') { this.step = 0; this.chain = ''; } const C = this.moves(), N = C.length, n = this.step % N; this.attack(C[n], this.pickFoe()); this.chain = n === 0 ? 'L' : this.chain + 'L'; this.step = (n + 1) % N; if (n === N - 1) this.chain = '';
   }
   heavyIn() {
     if (this.air) { this.airSlam(); return; } if (this.tryExec()) return; const f = this.pickFoe(6.5, 1.6); if (this.st === 'free' && this.spd > 6.2) { this.leap(f); return; }
     if (this.st === 'dodge') { this.attack('heavy', f); this.chain = ''; return; } if (this.comboT <= 0 && this.st !== 'atk') this.chain = ''; const c = this.chain; this.chain = ''; this.step = 0;
-    if (c === 'L' || c === 'D') this.attack('heavy', f); else if (c === 'LL') this.attack('whirl', f); else if (c === 'LLL') this.attack('atk4', f); else if (c === 'H') { this.attack('whirl', f); this.chain = 'HH'; } else if (c === 'HH') this.attack('atk4', f); else { this.attack('h1', f); this.chain = 'H'; this.canHold = true; }
+    if (c === 'L' || c === 'D') this.attack('heavy', f); else if (c === 'LL') this.attack('whirl', f); else if (/^L{3,}$/.test(c)) this.attack(this.moves().at(-1), f); else if (c === 'H') { this.attack('whirl', f); this.chain = 'HH'; } else if (c === 'HH') this.attack('atk4', f); else { this.attack('h1', f); this.chain = 'H'; this.canHold = true; }
   }
   // ── 공중 ──
   rise(f, vy = 7.4) { this.air = true; this.vy = vy; this.go('air'); this.airN = 0; this.airF = f; this.play('jump', { fade: 0.06, force: true }); Snd.sfx('jump'); G.fx.puff(this.p, 6, { s: 0.2, s1: 0.9, l: 0.4 }); }
@@ -102,7 +108,7 @@ export class Hero extends Fighter {
     this.spine = abs(this.lean) + abs(this.pit) > 0.01 ? qmul(qaxis([0, 0, 1], -this.lean), qaxis([1, 0, 0], this.pit)) : null;
     this.animate(dt); if (this.st !== 'climb') { if (this.air) { const y = this.p[1]; this.fly = true; this.physics(dt, W); this.p[1] = y; this.fly = false; } else this.physics(dt, W); }
     for (const f of G.foes) if (!f.dead && !f.giant && !f.hide && !f.flyer && !this.air && !['exec', 'dodge', 'skill'].includes(this.st) && this.an !== 'dash') { const d = d2(this.p, f.p), r = this.r + f.r; if (d < r && d > 0.01) { const k = (r - d) / d; this.p[0] += (this.p[0] - f.p[0]) * k * 0.6; this.p[2] += (this.p[2] - f.p[2]) * k * 0.6; } }
-    const c = this.clip, on = ['atk', 'exec', 'air', 'skill'].includes(this.st) && c.hit && this.inHit(0.05); fx.trail('hero', this.point('wpnR', [0.24, 0, 0]), this.tip(), on, this.rage > 0 || this.charge > 0.5 || (this.A?.big && this.st === 'atk') ? HOT : this.S.w.c, 0.21, this.A?.big ? 1.2 : 1);
+    const c = this.clip, on = ['atk', 'exec', 'air', 'skill'].includes(this.st) && c.hit && this.inHit(0.05); fx.trail('hero', this.point('wpnR', [0.24, 0, 0]), this.tip(), on, this.rage > 0 || this.charge > 0.5 || (this.A?.big && this.st === 'atk') ? HOT : this.S.w.c, 0.21, this.A?.big || (this.an ?? '')[0] === 'g' ? 1.25 : 1);
   }
   inHit(e = 0) { const c = this.clip, t = this.t; return !!((c.hit && t > c.hit[0] - e && t < c.hit[1] + e) || (c.hit2 && t > c.hit2[0] - e && t < c.hit2[1] + e)) || c.name === 'whirlL'; }
   get nextT() { return this.clip.next ?? 0.5; }
@@ -137,9 +143,9 @@ export class Hero extends Fighter {
   }
   drink() { if (this.flask <= 0 || this.hp >= this.max || this.drinkT > 0) { Snd.sfx('click'); return; } this.flask--; this.drunk = false; this.drinkT = 0.8; }
   strike() {
-    const c = this.clip, A = this.A, fx = G.fx; const W = [c.hit, c.hit2].filter(Boolean); for (let i = 0; i < W.length; i++) if (this.t > W[i][0] - 0.06 && this.swung <= i && !(this.an === 'h1' && this.canHold)) { this.swung = i + 1; if (this.echoT > 0 && !this.air) this.after(A); if (this.rage > 0 && !this.air) G.waves.push({ p: add(add(this.p, fwd(this.yaw), 0.9), [0, 1.05, 0]), y: this.yaw, v: 19, t: 0, life: 0.42, hit: new Set(), c: [6.5, 2.2, 0.5], r: A.big ? 1.7 : 1.2, tilt: A.dir[1] * 0.8 * (A.dir[0] || 1), A: CRES }); if (i) this.hitSet = new Set(); Snd.at(A.big ? 'heavy' : 'swing', this.p, this.step); }
+    const c = this.clip, A = this.A, fx = G.fx; const W = [c.hit, c.hit2].filter(Boolean); for (let i = 0; i < W.length; i++) if (this.t > W[i][0] - 0.06 && this.swung <= i && !(this.an === 'h1' && this.canHold)) { this.swung = i + 1; if (this.echoT > 0 && !this.air) this.after(A); if (this.rage > 0 && !this.air) G.waves.push({ p: add(add(this.p, fwd(this.yaw), 0.9), [0, 1.05, 0]), y: this.yaw, v: 19, t: 0, life: 0.42, hit: new Set(), c: [6.5, 2.2, 0.5], r: A.big ? 1.7 : 1.2, tilt: A.dir[1] * 0.8 * (A.dir[0] || 1), A: CRES }); if (i) { this.hitSet = new Set(); if (A.re2) this.A = { ...A, re: A.re2 }; } Snd.at(A.big || this.an[0] === 'g' ? 'heavy' : 'swing', this.p, this.step); }
     if (this.an === 'h1' && this.charge > 0.5 && !this.hist.art && this.t > c.hit[0] + 0.03) { this.hist.art = 1; G.onMove?.('art'); const id = G.inv.sword; G.ui.skillName(ART[id]); ARTS[id]?.(this); }
-    if (this.an === 'atk4' && this.crossed(0.36)) { const t = this.point('wpnR', [0.9, 0, 0]); t[1] = G.W.y(t[0], t[2]); fx.crack(t, 1.9); fx.ring(t, 3.2, [4, 1.8, 0.6]); fx.puff(t, 11); fx.spark(t, 18, [0, 1, 0], { v: 8 }); fx.shake(0.36); Snd.at('crush', t); }
+    if (SLAM[this.an] && this.crossed(SLAM[this.an])) { const t = this.point('wpnR', [0.9, 0, 0]); t[1] = G.W.y(t[0], t[2]); fx.crack(t, 1.9); fx.ring(t, 3.2, [4, 1.8, 0.6]); fx.puff(t, 11); fx.spark(t, 18, [0, 1, 0], { v: 8 }); fx.shake(0.36); Snd.at('crush', t); }
     if (!this.inHit()) return; const r = A.r + (this.charge > 0.5 ? 0.5 : 0);
     for (const f of G.foes) { if (f.dead || f.hide || this.hitSet.has(f)) continue; if (f.giant) { const h = f.near(this.p, A.r + 0.4, this.yaw, A.a); if (h) { this.hitSet.add(f); this.land(f, h); } continue; } if (abs(f.p[1] - this.p[1]) > 2.4 + (f.tall ?? 0)) continue; const d = d2(this.p, f.p) - f.r; if (d > r - 0.3 || (abs(wrap(yawTo(this.p, f.p) - this.yaw)) > A.a && d > 0.6)) continue; this.hitSet.add(f); this.land(f); }
   }
@@ -164,7 +170,7 @@ export class Hero extends Fighter {
   // 검마다 다른 힘
   elem(f, t, dmg, A) {
     const w = this.S.w, fx = G.fx; if (w.bell && ++this.bellN >= w.bell) { this.bellN = 0; Snd.sfx('bell', 1.4, 0.7); fx.ring(this.p, 5.5, [5, 4, 1.6], 0.5); for (const q of G.foes) if (!q.dead && !q.giant && d2(q.p, this.p) < 5) q.stun?.(0.9); } else if (w.bell) this.bellN ??= 0;
-    if (w.frost && !f.giant) { f.cold = (f.cold ?? 0) + (A.big ? 2 : 1); fx.ember(t, 4, { c: [1, 2.6, 4], v: 0.8 }); if (f.cold >= 7) { f.cold = 0; f.freeze?.(1.6); } } if (w.bleed && this.an === 'atk4') f.bleed = 4; if (w.bolt && A.big) { const L = G.foes.filter(q => q !== f && !q.dead && !q.hide && d2(q.p, f.p) < 7).slice(0, 2); for (const q of L) { fx.bolt(t, q.chest(1.1), [1.6, 2.6, 6]); q.hurt(dmg * 0.4, { po: 10, from: f.p, k: 1, fire: true }); G.ui.num(q.chest(1.4), dmg * 0.4, 'bolt'); } if (L.length) Snd.at('zap', t); }
+    if (w.frost && !f.giant) { f.cold = (f.cold ?? 0) + (A.big ? 2 : 1); fx.ember(t, 4, { c: [1, 2.6, 4], v: 0.8 }); if (f.cold >= 7) { f.cold = 0; f.freeze?.(1.6); } } if (w.bleed && (this.an === 'w4' || this.an === 'w5')) f.bleed = 4; if (w.bolt && A.big) { const L = G.foes.filter(q => q !== f && !q.dead && !q.hide && d2(q.p, f.p) < 7).slice(0, 2); for (const q of L) { fx.bolt(t, q.chest(1.1), [1.6, 2.6, 6]); q.hurt(dmg * 0.4, { po: 10, from: f.p, k: 1, fire: true }); G.ui.num(q.chest(1.4), dmg * 0.4, 'bolt'); } if (L.length) Snd.at('zap', t); }
   }
   // ── 총 ──
   aimAt(o, d, wide = 0) { const W = G.W; let best = 60, tg = null, head = false, spot = null; for (const f of G.foes) { if (f.dead || f.hide) continue; if (f.giant) { const h = f.ray(o, d); if (h && h.t < best) { best = h.t; tg = f; spot = h; head = false; } continue; } const H = f.at(f.headBone ?? 'head'); H[1] += 0.08 * f.k; const hh = f.hh ?? 1, seg = [[H, 0.20 * f.k, 1], [f.chest(1.15 * hh), 0.42 * f.k, 0], [f.chest(0.6 * hh), 0.38 * f.k, 0]]; for (const [c, r, hd] of seg) { const v = sub(c, o), t = dot(v, d); if (t < 0.8 || t > best) continue; if (len(sub(v, scl(d, t))) < r + 0.05 + t * 0.004 + wide) { best = t; tg = f; head = !!hd; spot = null; break; } } } return { best, tg, head, spot }; }
