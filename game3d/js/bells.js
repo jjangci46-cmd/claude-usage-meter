@@ -46,6 +46,6 @@ export async function play(end) {
   // 끝: 남은 창문까지 물결처럼 켜진다
   hud.className = ''; const score = lit, u = score / P.length, N = P.length; cut(true); all = u > 0.45; void all; void slowmo; shot([{ eye: home.eye, at: home.at, to: { eye: [0, 5.2, -9.6], at: [0, 4.9, 12] }, t: 7, fov: 0.92 }]); Snd.sfx('bell', 0.8, 1.2); if (u > 0.45) { let k = 0; (async () => { while (lit < N && k++ < 70) { light(Math.ceil(N / 60)); await wait(0.07); } })().catch(() => {}); } await until2(6.2); hold([0.95, 1.18, 0.75], [0, 1.27, -0.85], 0.56); await until2(0.6);
   if (u > 0.45) { await say('mirel', '기사님, 들려요? 이게 종 천 개예요!'); await say('mirel', '…할아버지. 나, 다 쳤어요.'); T.skip = false; G.fadeTo = 1; await wait(1.4); await narr(['사람들은 저마다 창가에 불을 켰다.\n그림자는 갈 곳을 잃었다.', '왕좌의 방까지, 그 빛이 닿았다.']); } else { await say('mirel', '…조금밖에 못 켰어요. 그래도, 켜졌어요.'); T.skip = false; G.fadeTo = 1; await wait(1.4); await narr(['불 켜진 창문은 많지 않았다.\n그러나 밤은 그 몇 개를 끝내 끄지 못했다.']); }
-  if (u > 0.45) feat('chime'); if (!miss) feat('clear'); off(); end.lit = score; G.sideDone(['천 개의 종', `불 켜진 창 ${score} / ${N}\n맑은 종소리 ${sweet}   좋은 종소리 ${good}   놓친 그림자 ${miss}   가장 길게 이어 치기 ${top}`]);
+  if (u > 0.45) feat('chime'); if (!miss) feat('clear'); off(); end.score = score; G.sideDone(['천 개의 종', `불 켜진 창 ${score} / ${N}\n맑은 종소리 ${sweet}   좋은 종소리 ${good}   놓친 그림자 ${miss}   가장 길게 이어 치기 ${top}`]);
 }
 void add;

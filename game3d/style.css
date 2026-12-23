@@ -92,3 +92,4 @@ body.bells #me, body.bells #arms, body.bells #soul, body.bells #sw { display: no
 /* 장 고르기는 넓게 석 줄로 */
 .list.three { grid-template-columns: repeat(3, 1fr); } #sheet.dark:has(.three) > div { width: min(1080px, 100%); } @media (max-width: 900px) { .list.three { grid-template-columns: 1fr 1fr; } }
 textarea.code { width: 100%; padding: 12px 14px; font: 14px/1.5 ui-monospace, Consolas, monospace; color: #f3e6d2; background: #0b070ccc; border: 1px solid #ffffff2a; border-radius: 9px; resize: vertical; word-break: break-all; } textarea.code:focus { outline: 2px solid #ffb86a; }
+#far { position: fixed; left: 34px; top: 24px; text-shadow: 0 1px 10px #000; } #far b { display: block; font-size: 40px; line-height: 1.1; color: #ffe2b0; } #far span { font-size: 18px; color: #f0d9bd; white-space: pre; }
