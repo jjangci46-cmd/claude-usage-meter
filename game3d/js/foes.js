@@ -15,7 +15,7 @@ export const KIND = {
   brute: { mesh: 'brute', hp: 360, po: 170, idle: 'k_idle', run: 3.6, near: 3.1, ring: 4.2, wise: 0, soul: 34, k: 1.22, r: 0.62, heavy: 1, atk: [['k_slam', 28, 4], ['k_sweep', 20, 3], ['k_combo', 18, 1.5]], blade: [0.5, 1.25] },
   knight: { hp: 640, po: 250, idle: 'k_idle', run: 4.2, near: 3.4, ring: 4.6, wise: 0, soul: 120, k: 1.2, r: 0.62, heavy: 1, boss: 1, atk: [['k_sweep', 20, 3], ['k_slam', 30, 3], ['k_combo', 20, 3], ['k_charge', 26, 2, 'red']], blade: [0.35, 1.6] },
 };
-export const lvHp = () => 1 + 0.30 * ((G.lv ?? G.ch ?? 1) - 1), lvDmg = () => 1.32 + 0.16 * ((G.lv ?? G.ch ?? 1) - 1);
+export const lvHp = () => 1 + 0.30 * ((G.lv ?? G.ch ?? 1) - 1), lvDmg = () => (G.ch === 1 && !G.lv && !G.run?.arena ? 1.12 : 1.32 + 0.16 * ((G.lv ?? G.ch ?? 1) - 1)); // 첫 장은 배우는 곳이라 조금 덜 아프다
 export class Foe extends Fighter {
   constructor(kind, p, yaw, o = {}) { const K = o.K ?? KIND[kind]; super(K.mesh ?? kind, p, yaw, { k: K.k ?? 1, r: K.r ?? 0.42 }); this.edge = kind === 'elite' || o.cls ? null : [0.11, 0.038, 0.024]; this.type = kind; this.K = K; this.max = this.hp = K.hp * (o.boss ? 1 : lvHp()); this.poMax = K.po * (1 + 0.08 * ((G.ch ?? 1) - 1)); this.po = 0; this.st = 'idle'; this.sT = 0; this.cd = rnd(0.3, 1.3); this.chain = 0; this.slot = rnd(TAU); this.side = pick([-1, 1]); this.awake = o.awake ?? true; this.execs = kind === 'knight' ? 2 : 1; this.rim = 1.25; this.vy = 0; if (this.has(K.idle)) this.play(K.idle, { at: rnd(1) }); this.animate(0.01); Object.assign(this, o); }
   go(st) { this.st = st; this.sT = 0; }
