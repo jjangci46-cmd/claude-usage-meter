@@ -57,5 +57,5 @@ async function field(again) {
   const c = await choose([{ t: '놓아준다. “사람을 먼저 보고.”', lock: !mem('lesson'), why: '가르침의 기억이 타 버렸다' }, { t: '로엔에게 맡긴다. 전쟁이니까.' }]);
   if (c === 0) { setFlag('mercy'); hold([FX + 1.5, 1.55, 22.4], [FX, 1.45, 20], 0.6); await say('ren', '집이 어디지? …거기로 가. 다시는 이쪽을 보지 말고.'); shot([{ eye: [FX - 3.4, 1.6, 16.2], at: [FX, 1.3, 26], t: 1e9, fov: 0.85 }]); cap.forEach((n, i) => { n.play('rise', { fade: 0.2 }); n.rest = 'run'; setTimeout(() => { n.to = [FX + 6 + i * 2.2, 0, 47]; n.sv = 4.2; }, 900 + i * 160); }); await until2(3); r.watch = true; hold([FX + 0.4, 1.6, 17.6], [r.p[0], 1.5, r.p[2]], 0.6); await say('roen', '후회할 거다. …아니, 안 할 얼굴이군.'); T.skip = false; }
   else { if (!mem('lesson')) await say('ren', '(이럴 때 누군가 해 준 말이 있었던 것 같은데. 떠오르지 않는다.)'); G.fadeTo = 1; await until2(1.3); T.skip = false; await narr(['로엔은 고개를 끄덕였다.\n그날 밤, 렌은 다리 옆에서 새로 판 무덤 열둘을 보았다.']); }
-  gift('sword', 'storm'); ui.hint('전함의 닻사슬로 만든 검이다', 4); await wait(2.6); G.fadeTo = 1; await wait(1.3); cut(false); await G.nextChapter();
+  gift('sword', 'storm'); ui.hint('전함의 닻사슬로 만든 검이다. 찌르고, 돌고, 솟구친다', 5); await wait(2.6); G.fadeTo = 1; await wait(1.3); cut(false); await G.nextChapter();
 }

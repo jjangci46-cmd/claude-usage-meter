@@ -25,7 +25,7 @@ export class Mate extends Fighter {
   }
   hurt(dmg, o = {}) {
     if (this.dead || G.cut || (this.st === 'hit' && this.sT < 0.35)) return 'miss'; if (this.st === 'idle' && Math.random() < 0.28) { this.go('hit'); this.lay = []; this.play('f_block', { force: true, fade: 0.04 }); this.yaw = yawTo(this.p, o.from ?? this.p); Snd.at('guard', this.p, 1, 0.8); G.fx.spark(this.chest(1.2), 12, [0, 1, 0], { v: 5 }); return 'block'; }
-    this.hp -= dmg * 0.95; this.fl = 1; this.flinch(o.from ?? this.p, 1.1); this.v = scl(fwd(yawTo(o.from ?? this.p, this.p)), 2.4); this.lay = []; if (this.hp <= 0) { this.fall(); return 'hit'; } this.go('hit'); this.play(Math.random() < 0.5 ? 'hitL' : 'hitR', { force: true, fade: 0.04 }); Snd.at('hit', this.p, 1, 0.7); return 'hit';
+    this.hp -= dmg * 0.95; this.fl = 1; this.flinch(o.from ?? this.p, 1.1); this.v = scl(fwd(yawTo(o.from ?? this.p, this.p)), 2.4); this.lay = []; if (this.hp <= 0) { if (!this.keep) { this.fall(); return 'hit'; } this.hp = this.max * 0.15; } this.go('hit'); this.play(Math.random() < 0.5 ? 'hitL' : 'hitR', { force: true, fade: 0.04 }); Snd.at('hit', this.p, 1, 0.7); return 'hit';
   }
   fall() { this.hp = 0; this.dead = true; this.goneT = 0; this.lay = []; this.hipYaw = 0; this.play('die', { force: true, fade: 0.06 }); Snd.at('die', this.p); G.fx.ember(this.chest(), 12, { c: [1.4, 3.4, 2.6] }); G.mates = G.mates.filter(m => m !== this); this.onFall?.(this); }
   heal(n) { this.hp = min(this.max, this.hp + n); }
