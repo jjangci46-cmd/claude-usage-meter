@@ -19,12 +19,13 @@ export class Hero extends Fighter {
   look() { if (G.cut || this.st === 'cut') return this.md; const s = this.st; return s === 'hurt' || s === 'down' ? PAIN : this.dead ? SAD : ['atk', 'air', 'skill', 'exec', 'aim', 'parry', 'burn', 'claw', 'fly'].includes(s) || this.rage > 0 ? FIERCE : this.combat > 0 ? HARD : this.md; }
   gain(n) { this.mp = min(this.mpMax, this.mp + n * this.S.mpk); }
   // ── 기세 ── 여러 기술을 섞을수록 오르고, 같은 것만 되풀이하면 거의 오르지 않는다. 오른 만큼 영혼과 분노가 더 들어온다
-  flair(n, id = this.an) { const L = (this.seen ??= []), c = L.filter(q => q === id).length; L.push(id); if (L.length > 8) L.shift(); const a = this.rank; this.sty = min(699, (this.sty ?? 0) + n * [1, 0.72, 0.46, 0.26, 0.12, 0.05][min(5, c)]); this.styT = 2.4; if (this.rank > a && this.rank >= 3) Snd.sfx('glint', 1, 0.5 + this.rank * 0.12); }
+  flair(n, id = this.an) { G.onMove?.(id); const L = (this.seen ??= []), c = L.filter(q => q === id).length; L.push(id); if (L.length > 8) L.shift(); const a = this.rank; this.sty = min(699, (this.sty ?? 0) + n * [1, 0.72, 0.46, 0.26, 0.12, 0.05][min(5, c)]); this.styT = 2.4; if (this.rank > a && this.rank >= 3) Snd.sfx('glint', 1, 0.5 + this.rank * 0.12); }
   get rank() { return Math.floor((this.sty ?? 0) / 100); }
   // ── 용의 분노 ── 게이지가 차면 V. 열 초 동안 날개가 돋고, 휘두를 때마다 불의 검기가 나간다
-  get canRage() { const r = G.run; return !!r && !this.ride && !r.side && (r.arena || G.ch > 1 || G.cp >= 2 || G.rageOn); }
+  get canRage() { const r = G.run; return !!r && !this.ride && (!r.side || r.side === 'dojo') && (r.arena || G.ch > 1 || G.cp >= 2 || G.rageOn); }
   heat(n) { if (this.canRage && this.rage <= 0 && !this.dead) { const a = this.rg; this.rg = min(100, this.rg + n * this.S.rageK * (1 + this.rank * 0.08)); if (a < 100 && this.rg >= 100) { Snd.sfx('glint', 1, 0.7); G.fx.ember(this.chest(), 24, { v: 1.8 }); G.rageCb?.(); } } }
   awaken() {
+    G.onMove?.('rage');
     this.rage = this.rageM = this.S.rage; this.rg = 100; this.go('skill'); this.sk = 'rage'; this.lay = []; this.tint = null; this.charge = 0; this.crit = 0; this.canHold = false; this.play('roar', { fade: 0.06, force: true, sp: 1.15 }); this.inv = 1.3; this.combat = 6; slowmo(0.35, 0.45); G.ui.skillName('용의 분노'); Snd.sfx('claw'); G.fx.ember(this.chest(), 26, { v: 2.4 }); G.cam.rage(this);
   }
   // 이야기가 시작되면 날개를 거둔다. 남은 만큼은 게이지로 돌려준다
@@ -128,7 +129,7 @@ export class Hero extends Fighter {
   drink() { if (this.flask <= 0 || this.hp >= this.max || this.drinkT > 0) { Snd.sfx('click'); return; } this.flask--; this.drunk = false; this.drinkT = 0.8; }
   strike() {
     const c = this.clip, A = this.A, fx = G.fx; const W = [c.hit, c.hit2].filter(Boolean); for (let i = 0; i < W.length; i++) if (this.t > W[i][0] - 0.06 && this.swung <= i && !(this.an === 'h1' && this.canHold)) { this.swung = i + 1; if (this.echoT > 0 && !this.air) this.after(A); if (this.rage > 0 && !this.air) G.waves.push({ p: add(add(this.p, fwd(this.yaw), 0.9), [0, 1.05, 0]), y: this.yaw, v: 19, t: 0, life: 0.42, hit: new Set(), c: [6.5, 2.2, 0.5], r: A.big ? 1.7 : 1.2, tilt: A.dir[1] * 0.8 * (A.dir[0] || 1), A: CRES }); if (i) this.hitSet = new Set(); Snd.at(A.big ? 'heavy' : 'swing', this.p, this.step); }
-    if (this.an === 'h1' && this.charge > 0.5 && !this.hist.art && this.t > c.hit[0] + 0.03) { this.hist.art = 1; const id = G.inv.sword; G.ui.skillName(ART[id]); ARTS[id]?.(this); }
+    if (this.an === 'h1' && this.charge > 0.5 && !this.hist.art && this.t > c.hit[0] + 0.03) { this.hist.art = 1; G.onMove?.('art'); const id = G.inv.sword; G.ui.skillName(ART[id]); ARTS[id]?.(this); }
     if (this.an === 'atk4' && this.crossed(0.36)) { const t = this.point('wpnR', [0.9, 0, 0]); t[1] = G.W.y(t[0], t[2]); fx.crack(t, 1.9); fx.ring(t, 3.2, [4, 1.8, 0.6]); fx.puff(t, 11); fx.spark(t, 18, [0, 1, 0], { v: 8 }); fx.shake(0.36); Snd.at('crush', t); }
     if (!this.inHit()) return; const r = A.r + (this.charge > 0.5 ? 0.5 : 0);
     for (const f of G.foes) { if (f.dead || f.hide || this.hitSet.has(f)) continue; if (f.giant) { const h = f.near(this.p, A.r + 0.4, this.yaw, A.a); if (h) { this.hitSet.add(f); this.land(f, h); } continue; } if (abs(f.p[1] - this.p[1]) > 2.4 + (f.tall ?? 0)) continue; const d = d2(this.p, f.p) - f.r; if (d > r - 0.3 || (abs(wrap(yawTo(this.p, f.p) - this.yaw)) > A.a && d > 0.6)) continue; this.hitSet.add(f); this.land(f); }
@@ -220,7 +221,7 @@ export class Hero extends Fighter {
   claw() {
     const cam = G.cam; let tg = null, bs = 1e9; for (const h of G.hooks) { if (!h.on) continue; const v = sub(h.p, this.p), d = len(v); if (d > (h.r ?? 26) || d < 3) continue; const a = abs(wrap(atan2(v[0], v[2]) - cam.yaw)); if (a > 0.95) continue; const s = d * 0.2 + a * 12 - (h.pri ?? 0); if (s < bs) { bs = s; tg = h; } }
     if (!tg) { const f = this.lock && d2(this.p, this.lock.p) < 17 && !this.lock.giant ? this.lock : this.pickFoe(16, 0.8, cam.yaw); if (f && !f.giant && !f.noHook && G.W.clear(this.p, f.p)) tg = { foe: f, p: f.chest() }; } if (!tg) { G.ui.toast('발톱이 닿을 곳이 없다'); return; }
-    this.claws--; this.clawT = 0; this.hk = tg; this.noChain = false; this.go('claw'); this.yaw = atan2(tg.p[0] - this.p[0], tg.p[2] - this.p[2]); this.play('claw', { fade: 0.05, force: true }); this.lay = []; this.inv = max(this.inv, 1.1); Snd.sfx('claw');
+    this.claws--; this.clawT = 0; this.hk = tg; this.noChain = false; this.go('claw'); G.onMove?.('claw'); this.yaw = atan2(tg.p[0] - this.p[0], tg.p[2] - this.p[2]); this.play('claw', { fade: 0.05, force: true }); this.lay = []; this.inv = max(this.inv, 1.1); Snd.sfx('claw');
   }
   clawStep() { const h = this.hk; if (h.foe) h.p = h.foe.chest(); this.yaw = atan2(h.p[0] - this.p[0], h.p[2] - this.p[2]); if (this.t > 0.14) this.reach(clamp((this.t - 0.14) / 0.12)); if (this.t > 0.27) { this.go('fly'); this.play('fly', { fade: 0.08, force: true }); this.a0 = [...this.p]; const e = h.foe ? add(h.foe.p, fwd(this.yaw), -1.25) : h.land ?? h.p; this.a1 = [...e]; this.fT = 0; this.fL = clamp(len(sub(e, this.p)) / 26, 0.22, 0.8); this.fly = true; this.ghost = true; Snd.sfx('heavy'); G.fx.fov = 0.12; h.foe?.stun?.(1.4); } }
   reach(k) { const a = this.point('handL', [0, 0, 0]), b = [lerp(a[0], this.hk.p[0], k), lerp(a[1], this.hk.p[1], k), lerp(a[2], this.hk.p[2], k)], v = sub(b, a), s = norm(cross(v, sub(G.cam.eye, a))), L = []; for (let i = 0; i <= 14; i++) { const t = i / 14, p = add(a, v, t), w = 0.10 + 0.05 * sin(t * 20 - G.time * 40); p[1] += sin(t * PI) * 0.15 + sin(t * 26 - G.time * 50) * 0.05 * (1 - t); L.push([add(p, s, w), add(p, s, -w)]); } G.R.ribbon(L, [5.5, 1.7, 0.4], 1.3, 0.1, 0.9); G.R.ribbon(L.map(([p, q]) => [add(p, s, 0.05), add(q, s, -0.05)]).reverse(), [4, 0.9, 0.2], 1, 0.1, 0.9); G.R.put(0, ...b, 0.55, 5, 1.8, 0.5, 0); }
