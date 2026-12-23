@@ -57,6 +57,7 @@ export class Duelist extends Foe {
 export class Ian extends Duelist {
   constructor(p, yaw, o = {}) { super('ian', p, yaw, { K: { mesh: 'ian', hp: o.hp ?? [1050, 1500, 1800][G.diff], po: 210, idle: 'idle', run: 5.6, near: 2.7, ring: 4.4, wise: 0, soul: 160, blade: [0.2, 1.08], atk: [['atk1', 12, 1]], boss: 1 }, boss: true, L: IAN, ...o }); this.trailC = [5.4, 0.5, 1.5]; }
   guard(t) { super.guard(t); this.stance = true; G.fx.flash(this.chest(1.2), 1.6, [6, 0.8, 2], 0.3); Snd.at('glint', this.p, 1, 1.4); } // 되받아치는 자세
+  look() { return G.cut ? this.md : [0.8, 0, 0]; }
   bounce() { if (this.st !== 'guard') return false; this.counter = false; this.go('idle'); this.Q = [['dash', 0.16, 20, { far: 1, r: 3.2, a: 2.4 }]]; this.begin(); hitstop(0.1); G.fx.flash(this.chest(1.3), 2, [8, 1, 2.4]); Snd.at('parry', this.p, 1, 1); G.ui.pop('받아치기'); return true; }
   sp2(d) { Math.random() < 0.5 && this.stage > 1 ? this.waves(2) : this.waves(1); void d; } sp3() { this.flashCut(G.diff > 0 && Math.random() < 0.4 ? 2 : 1); }
 }

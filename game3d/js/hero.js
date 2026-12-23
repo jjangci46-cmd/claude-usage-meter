@@ -8,12 +8,14 @@ const ATK = {
   lunge: { d: 26, po: 18, r: 3.1, a: 0.9, k: 5, s: 0.08, re: 'stag', dir: [0.2, 0] }, dash: { d: 24, po: 14, r: 2.9, a: 2.2, k: 2, s: 0.07, re: 'R', dir: [-1, 0.2] }, plunge: { d: 38, po: 34, r: 3.6, a: 3.2, k: 7, s: 0.12, re: 'down', big: 1, brk: 1, dir: [0, -1] },
   air1: { d: 14, po: 7, r: 2.8, a: 1.6, k: 0.6, s: 0.05, re: 'air', dir: [1, -0.6] }, air2: { d: 14, po: 7, r: 2.8, a: 1.6, k: 0.6, s: 0.05, re: 'air', dir: [-1, 0.6] }, air3: { d: 20, po: 10, r: 3.0, a: 3.2, k: 1, s: 0.07, re: 'air', dir: [1, 0] }, slam: { d: 40, po: 30, r: 3.2, a: 3.2, k: 4, s: 0.13, re: 'slam', big: 1, brk: 1, dir: [0, -1] },
 };
-const CRES = { d: 13, po: 7, k: 2, s: 0.02, re: 'L', dir: [1, 0.1] };
+const PAIN = [0.7, 0.8, 0], SAD = [0, 0.8, 0], FIERCE = [1, 0, 0], HARD = [0.5, 0, 0], CRES = { d: 13, po: 7, k: 2, s: 0.02, re: 'L', dir: [1, 0.1] };
 const LIGHT = ['atk1', 'atk2', 'atk3', 'atk4'], HOT = [6.5, 2.6, 0.7];
 export class Hero extends Fighter {
   constructor(p, yaw) { super('hero', p, yaw); this.hp = this.max = 100; this.mp = 30; this.refresh(); this.hp = this.max; this.flask = this.S.flask; this.ammo = this.ammoMax; this.po = 0; this.poMax = 100; this.mem = 5; this.claws = 2; this.clawT = 0; this.gun = false; this.hasClaw = false; this.st = 'free'; this.inv = 0; this.step = 0; this.stepT = 0; this.comboT = 0; this.chain = ''; this.pw = 0; this.lastQ = -9; this.gcd = 0; this.lock = null; this.spd = 0; this.aimA = 0; this.combat = 0; this.vy = 0; this.hits = 0; this.hitsT = 0; this.play('stand'); this.animate(0.01); this.rim = 0.95; this.rg = 0; this.rage = 0; this.wings = new Wings(); }
   refresh() { const S = (this.S = stats()), r = this.hp / this.max || 1; this.max = S.hp; this.hp = min(this.max, max(1, this.max * r)); this.mpMax = S.mp; this.mp = min(this.mp ?? 0, S.mp); this.ammoMax = S.ammo; this.ammo = min(this.ammo ?? S.ammo, S.ammo); }
   go(st) { this.st = st; this.sT = 0; }
+  // 싸울 때의 표정: 휘두를 때는 매섭게, 맞으면 찡그린다
+  look() { if (G.cut || this.st === 'cut') return this.md; const s = this.st; return s === 'hurt' || s === 'down' ? PAIN : this.dead ? SAD : ['atk', 'air', 'skill', 'exec', 'aim', 'parry', 'burn', 'claw', 'fly'].includes(s) || this.rage > 0 ? FIERCE : this.combat > 0 ? HARD : this.md; }
   gain(n) { this.mp = min(this.mpMax, this.mp + n * this.S.mpk); }
   // ── 기세 ── 여러 기술을 섞을수록 오르고, 같은 것만 되풀이하면 거의 오르지 않는다. 오른 만큼 영혼과 분노가 더 들어온다
   flair(n, id = this.an) { const L = (this.seen ??= []), c = L.filter(q => q === id).length; L.push(id); if (L.length > 8) L.shift(); const a = this.rank; this.sty = min(699, (this.sty ?? 0) + n * [1, 0.72, 0.46, 0.26, 0.12, 0.05][min(5, c)]); this.styT = 2.4; if (this.rank > a && this.rank >= 3) Snd.sfx('glint', 1, 0.5 + this.rank * 0.12); }
@@ -24,6 +26,8 @@ export class Hero extends Fighter {
   awaken() {
     this.rage = this.rageM = this.S.rage; this.rg = 100; this.go('skill'); this.sk = 'rage'; this.lay = []; this.tint = null; this.charge = 0; this.crit = 0; this.canHold = false; this.play('roar', { fade: 0.06, force: true, sp: 1.15 }); this.inv = 1.3; this.combat = 6; slowmo(0.35, 0.45); G.ui.skillName('용의 분노'); Snd.sfx('claw'); G.fx.ember(this.chest(), 26, { v: 2.4 }); G.cam.rage(this);
   }
+  // 이야기가 시작되면 날개를 거둔다. 남은 만큼은 게이지로 돌려준다
+  calm() { if (this.rage > 0) { this.rg = min(99, (this.rage / this.rageM) * 100); this.rage = 0; this.tint = null; } this.wings.o = this.wings.v = 0; this.sty = 0; }
   // 때릴 상대: 누르는 방향, 없으면 보는 방향의 가까운 적
   pickFoe(range = 6.5, wide = 1.5, dirYaw) { const m = In.move(), y = dirYaw ?? (m[0] || m[1] ? G.cam.yaw + atan2(m[0], m[1]) : this.lock ? yawTo(this.p, this.lock.p) : this.yaw); let best = null, bs = 1e9; for (const f of G.foes) { if (f.dead || f.hide) continue; const d = d2(this.p, f.p) - f.r, a = abs(wrap(yawTo(this.p, f.p) - y)); if (d > range || a > wide + (d < 2 ? 0.8 : 0)) continue; const s = d + a * 2.2 - (f === this.lock ? 2 : 0) - (f.broken ? 1.5 : 0) - (f === this.tg && this.comboT > 0 ? 0.8 : 0); if (s < bs) { bs = s; best = f; } } return best; }
   face2(foe) { const m = In.move(); return foe ? yawTo(this.p, foe.p) : m[0] || m[1] ? G.cam.yaw + atan2(m[0], m[1]) : this.lock ? yawTo(this.p, this.lock.p) : this.yaw; }

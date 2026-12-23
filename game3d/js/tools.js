@@ -1,5 +1,5 @@
 // 이야기 연출 도구: 기다리기, 대사, 등장인물, 저장, 전투 구역
-import { G, slowmo } from './game.js'; import { In } from './input.js'; import { Snd } from './sound.js'; import { Fighter } from './fighter.js'; import { Foe } from './foes.js'; import { give } from './items.js';
+import { G, slowmo } from './game.js'; import { In } from './input.js'; import { Snd } from './sound.js'; import { Fighter } from './fighter.js'; import { Foe } from './foes.js'; import { give } from './items.js'; import { FACE, moodOf } from './moods.js';
 import { add, scl, fwd, rnd, PI, TAU, d2, yawTo, damp, turn, sin, cos, abs, clamp, min, max, mix3, hypot, wrap } from './math.js';
 export const R = { run: 0, jobs: [] }; export class Stop extends Error {}
 // 기다림은 모두 게임 시간에 묶는다. 다시 시작하면 앞 이야기는 조용히 끊긴다
@@ -16,10 +16,10 @@ export class Npc extends Fighter {
   step(s, dt) { const f = fwd(this.yaw); this.play(s > 3 ? 'run' : 'walk', { fade: 0.25 }); this.sp = s / (this.clip.v * this.k); this.p = add(this.p, f, s * dt); this.feet(dt, s, 0.6); }
 }
 const speaker = who => who === 'ren' || who === 'nameless' ? G.hero : G.npcs.find(n => n.who === who && !n.hide) ?? G.foes.find(n => n.who === who);
-export async function say(who, t) { if (T.skip) return; G.ui.say(NAME[who], t, false, who); if (who === 'ashka') Snd.sfx('ember', 1, 0.7); In.buf.atk = In.buf.dodge = In.buf.ok = 0; const L = 1.1 + t.length * 0.085, s = speaker(who); await until((dt, q) => { if (s) s.talk = q < L * 0.8 ? abs(sin(q * 11)) * 0.55 * (0.6 + 0.4 * sin(q * 5)) : 0; return q > L || T.skip || (q > 0.2 && (In.take('atk') || In.take('dodge') || In.take('ok')) && !(G.ui.typing && (G.ui.typeAll(), true))); }); if (s) s.talk = 0; G.ui.unsay(); await wait(0.1); }
+export async function say(who, t) { if (T.skip) return; G.ui.say(NAME[who], t, false, who); if (who === 'ashka') Snd.sfx('ember', 1, 0.7); In.buf.atk = In.buf.dodge = In.buf.ok = 0; const L = 1.1 + t.length * 0.085, s = speaker(who), md = moodOf(t); if (s) s.md = FACE[md?.[1]] ?? FACE.calm; if (md?.[2] && s !== G.hero) G.hero.md = FACE[md[2]]; await until((dt, q) => { if (s) s.talk = q < L * 0.8 ? abs(sin(q * 11)) * 0.55 * (0.6 + 0.4 * sin(q * 5)) : 0; return q > L || T.skip || (q > 0.2 && (In.take('atk') || In.take('dodge') || In.take('ok')) && !(G.ui.typing && (G.ui.typeAll(), true))); }); if (s) s.talk = 0; G.ui.unsay(); await wait(0.1); }
 // 싸우는 중에 지나가는 한마디
 export const bark = (who, t) => { (async () => { G.ui.say(NAME[who], t, true, who); await wait(1.4 + t.length * 0.085); G.ui.unsay(); })().catch(() => {}); };
-export const cut = on => { G.cut = on; T.skip = false; G.ui.bars_(on); document.querySelector('#skip').classList.toggle('on', on); if (on) { for (const s of G.shots) s.dead = true; } else { G.hero.act = false; In.clear(); } };
+export const cut = on => { G.cut = on; T.skip = false; G.ui.bars_(on); document.querySelector('#skip').classList.toggle('on', on); if (on) { G.hero.calm?.(); for (const s of G.shots) s.dead = true; } else { G.hero.act = false; G.hero.md = null; In.clear(); } };
 export const npc = (k, p, y, c, o) => { const n = new Npc(k, p, y, c, o); n.p[1] = G.W.y(p[0], p[2]); G.npcs.push(n); return n; };
 export const foe = (k, x, z, o = {}) => { const f = new (o.cls ?? Foe)(k, [o.x0 ?? x, 0, o.z0 ?? z], o.yaw ?? (o.x0 !== undefined ? yawTo([o.x0, 0, o.z0], [x, 0, z]) : PI), o); f.p[1] = G.W.y(f.p[0], f.p[2]) + (o.up ?? 0); if (o.x0 !== undefined) { f.dest = [x, 0, z]; f.go('enter'); } G.foes.push(f); return f; };
 // 여러 마리를 한 번에: [[종류, x, z], ...]

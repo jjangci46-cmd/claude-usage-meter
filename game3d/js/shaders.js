@@ -118,9 +118,9 @@ void main(){
 export const LINE_F = COMMON + `in vec3 vP,vC; flat in vec4 vX; out vec4 o; void main(){ if(vX.w>.02||vX.w<0.)discard; o=vec4(fog(vC*vC*.05+vX.rgb*.15,vP),1.); }`;
 // 얼굴·머리·옷: 그림 한 장을 입힌 몸. aCol=눈 감기 변형+흔들림, aMat=입 벌리기 변형+살갗 구분
 export const TOON_V = `
-in vec4 aPos,aNrm; in vec2 aUV; in vec4 aCol,aMat; in uvec4 aJnt; in vec4 aWgt; uniform sampler2D uBones; uniform int uRow; uniform mat4 uVP; uniform vec4 uBox; uniform vec2 uLine; flat out vec4 vX,vA0,vA1,vF; out vec3 vP,vN,vL; out vec2 vUV; out float vK;
+in vec4 aPos,aNrm; in vec2 aUV; in vec4 aCol,aMat,aLit,iA,iB; in uvec4 aJnt; in vec4 aWgt; uniform sampler2D uBones; uniform int uRow; uniform mat4 uVP; uniform vec4 uBox; uniform vec2 uLine; flat out vec4 vX,vA0,vA1,vF; out vec3 vP,vN,vL; out vec2 vUV; out float vK;
 mat3x4 bone(uint j,int r){int x=int(j)*3;return mat3x4(texelFetch(uBones,ivec2(x,r),0),texelFetch(uBones,ivec2(x+1,r),0),texelFetch(uBones,ivec2(x+2,r),0));}
-void main(){ int r=uRow+gl_InstanceID; vec4 h=texelFetch(uBones,ivec2(93,r),0); vF=texelFetch(uBones,ivec2(94,r),0); vec3 p=aPos.xyz*uBox.w+uBox.xyz+aCol.xyz*.03*h.w+aMat.xyz*.03*vF.x,n=aNrm.xyz;
+void main(){ int r=uRow+gl_InstanceID; vec4 h=texelFetch(uBones,ivec2(93,r),0); vF=texelFetch(uBones,ivec2(94,r),0); vec3 p=aPos.xyz*uBox.w+uBox.xyz+aCol.xyz*.03*h.w+(aMat.xyz*vF.x+aLit.xyz*vF.y+iA.xyz*vF.z+iB.xyz*vF.w)*.03,n=aNrm.xyz;
   mat3x4 m=bone(aJnt.x,r)*aWgt.x; if(aWgt.y>0.)m+=bone(aJnt.y,r)*aWgt.y; if(aWgt.z>0.)m+=bone(aJnt.z,r)*aWgt.z; if(aWgt.w>0.)m+=bone(aJnt.w,r)*aWgt.w; vec3 P=vec4(p,1.)*m+h.xyz*aCol.w*aCol.w; vN=vec4(n,0.)*m; vK=aMat.w; vX=texelFetch(uBones,ivec2(90,r),0); vA0=texelFetch(uBones,ivec2(91,r),0); vA1=texelFetch(uBones,ivec2(92,r),0); vL=vec3(0.);
 #ifdef LINE
   if(vK<.1){gl_Position=vec4(2.,2.,2.,1.);vP=P;vUV=vec2(0.);return;} vec4 cp=uVP*vec4(P,1.); P+=normalize(vN)*min(uLine.x*cp.w,uLine.y)*(vK>.9?.75:1.);
@@ -176,11 +176,15 @@ export const POST_V = `out vec2 u; void main(){u=vec2(gl_VertexID==1?2.:0.,gl_Ve
 export const DOWN_F = `in vec2 u; out vec4 o; uniform sampler2D uT; uniform vec2 uPx; uniform float uK; vec3 s(float x,float y){return min(texture(uT,u+vec2(x,y)*uPx).rgb,vec3(40.));}
 void main(){ vec3 c=(s(0.,0.)*4.+s(-1.,-1.)*2.+s(1.,-1.)*2.+s(-1.,1.)*2.+s(1.,1.)*2.+s(-2.,0.)+s(2.,0.)+s(0.,-2.)+s(0.,2.))/16.; if(uK>0.){float l=max(c.r,max(c.g,c.b)); c*=max(0.,l-uK)/max(l,.001); c/=1.+l*.06;} o=vec4(c,1.);}`;
 export const UP_F = `in vec2 u; out vec4 o; uniform sampler2D uT; uniform vec2 uPx; uniform float uK; vec3 s(float x,float y){return texture(uT,u+vec2(x,y)*uPx).rgb;} void main(){o=vec4((s(0.,0.)*4.+(s(-1.,0.)+s(1.,0.)+s(0.,-1.)+s(0.,1.))*2.+s(-1.,-1.)+s(1.,-1.)+s(-1.,1.)+s(1.,1.))/16.*uK,1.);}`;
-export const FINAL_F = `in vec2 u; out vec4 o; uniform sampler2D uT,uB; uniform vec2 uPx; uniform vec4 uFlash; uniform float uTime,uBloom,uAA,uHurt,uSlow,uRad,uSharp; uniform vec2 uSunS; uniform float uRays; uniform vec4 uGrade; uniform vec3 uTint;
+export const FINAL_F = `in vec2 u; out vec4 o; uniform sampler2D uT,uB,uD; uniform vec2 uPx,uDof; uniform vec4 uFlash; uniform float uTime,uBloom,uAA,uHurt,uSlow,uRad,uSharp; uniform vec2 uSunS; uniform float uRays; uniform vec4 uGrade; uniform vec3 uTint;
 vec3 tone(vec3 x){ x*=.72*uGrade.x; mat3 A=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777),B=mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602); x=A*x; x=(x*(x+.0245786)-.000090537)/(x*(.983729*x+.4329510)+.238081); return clamp(B*x,0.,1.);}
 vec3 get(vec2 p){return texture(uT,p).rgb;}
+float zd(vec2 p){ float d=texture(uD,p).r; return 100.8/(420.12-(d*2.-1.)*419.88); }
+float coc(float z){ return clamp((abs(1./uDof.y-1./z)-.05)*uDof.x,0.,13.); }
+// 초점: 황금각 나선으로 서른여섯 곳을 섞는다. 초점이 맞은 곳의 색이 번지지 않게 제 흐림만큼만 섞인다
+vec3 blur(vec2 p){ float z=zd(p),c0=coc(z); vec3 s=get(p); float w=1.,n=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))*6.283; for(int i=0;i<36;i++){ float a=float(i)*2.39996+n,r=sqrt((float(i)+.5)/36.)*13.; vec2 q=p+vec2(cos(a),sin(a))*r*uPx; float zz=zd(q),c1=coc(zz); if(zz>z)c1=min(c1,c0*1.3); float k=smoothstep(r-1.5,r+1.5,c1); s+=min(get(q),vec3(9.))*k; w+=k; } return s/w; }
 float lm(vec3 c){return dot(sqrt(c/(1.+c)),vec3(.3,.59,.11));}
-void main(){ vec2 p=u; vec2 d=p-.5; if(uSlow>0.)p-=d*dot(d,d)*.06*uSlow; vec3 c=get(p);
+void main(){ vec2 p=u; vec2 d=p-.5; if(uSlow>0.)p-=d*dot(d,d)*.06*uSlow; vec3 c=uDof.x>0.?blur(p):get(p);
   if(uAA>0.){ float a=lm(c),n=lm(get(p+vec2(0,-uPx.y))),s=lm(get(p+vec2(0,uPx.y))),w=lm(get(p+vec2(-uPx.x,0))),e=lm(get(p+vec2(uPx.x,0))),mx=max(a,max(max(n,s),max(w,e))),mn=min(a,min(min(n,s),min(w,e))); if(mx-mn>max(.03,mx*.1)){ vec2 g=vec2((n+s)-2.*a,(w+e)-2.*a); vec2 r=abs(n-s)>abs(w-e)?vec2(1.,(w-e)/max(abs(n-s),.001)*.0):vec2(0.,1.); vec2 q=abs(n+s-2.*a)>abs(w+e-2.*a)?vec2(0.,uPx.y*sign(abs(n-a)>abs(s-a)?-1.:1.)):vec2(uPx.x*sign(abs(w-a)>abs(e-a)?-1.:1.),0.); c=mix(c,get(p+q*.5),.75); } }
   if(uSharp>0.){ vec3 b=get(p+vec2(uPx.x,0))+get(p-vec2(uPx.x,0))+get(p+vec2(0,uPx.y))+get(p-vec2(0,uPx.y)); c=max(vec3(0.),mix(c,c*2.-b*.25,uSharp)); }
   if(uRad>0.){ vec3 s=c; for(int i=1;i<6;i++)s+=get(p-d*float(i)*.018*uRad); c=s/6.; }

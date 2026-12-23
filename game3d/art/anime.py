@@ -153,7 +153,7 @@ class Person(cast.Figure):
         p = s.P_['tops'][0]; v = p['v']; t = cast.sm(y0, y1, v[:, 1]); low = (p['t'][:, 1] < y0) & (p['t'][:, 0].__abs__() < .45); h = np.arctan2(v[:, 0], v[:, 2] - z0); a = np.stack([np.maximum(0, np.cos(h)), np.maximum(0, -np.cos(h)), np.maximum(0, np.sin(h)), np.maximum(0, -np.sin(h))], 1) ** 1.6; a /= a.sum(1, keepdims=True); W = p['W'].copy(); k = np.clip(t * 1.6, 0, 1); N = np.zeros_like(W); N[:, B['hips']] = 1 - k; N[:, [B['skF'], B['skB'], B['skL'], B['skR']]] = a * k[:, None]; W[low] = N[low]; p['W'] = W; return s
     def skin(s, out, iris=None, brow=None, tint=None, angry=0.0, sway=1.0, size=2048, face=None, neck=.10, lash=None, whole=False):
         """그림 한 장과 모형 하나로 합친다"""
-        at = Image.new('RGBA', (2048, 2048), (0, 0, 0, 0)); V_, N_, U_, W_, F_, M0, M1 = [[] for _ in range(7)]; n0 = 0; hy = s.J('head')[1]; done = set()
+        at = Image.new('RGBA', (2048, 2048), (0, 0, 0, 0)); V_, N_, U_, W_, F_, M0, M1 = [[] for _ in range(7)]; n0 = 0; hy = s.J('head')[1]; done = set(); MX = dict(ALL_Angry=[], ALL_Sorrow=[], ALL_Joy=[])
         for k in ORDER:
             for p in s.P_[k]:
                 if k in s.drop: continue
@@ -179,8 +179,8 @@ class Person(cast.Figure):
                     im = im.resize((w, h), Image.LANCZOS) if im.size != (w, h) else im; at.paste(im, (x, y))
                 uv = np.clip(uv, .0015, .9985) * [w, h] + [x, y]; v = p['v'][u].copy(); mo = p['morph']; z = np.zeros_like(v); v += mo['ALL_Angry'][u] * angry if 'ALL_Angry' in mo else 0; m0 = mo['EYE_Close'][u] if 'EYE_Close' in mo else z
                 sw = np.zeros(len(u)) if k != 'hair' else (np.clip((hy + .13 - v[:, 1]) / .30, 0, 1) ** 1.4 * .8 + np.clip(np.linalg.norm(v - (s.J('head') + V(0, .09, .02)), axis=1) - .11, 0, .3) * 2.2) * sway
-                V_.append(v); N_.append(p['n'][u]); U_.append(uv / 2048); W_.append(p['W'][u]); M0.append(np.column_stack([m0, sw])); M1.append(np.column_stack([mo['MTH_A'][u] if 'MTH_A' in mo else z, np.full(len(u), SKINK.get(k, .25 if k in ('tops', 'bottoms', 'shoes') else 0.0))])); F_.append(g.reshape(-1, 3) + n0); n0 += len(u)
-        s.an = dict(v=np.concatenate(V_), n=np.concatenate(N_), uv=np.concatenate(U_), W=np.concatenate(W_), m0=np.concatenate(M0), m1=np.concatenate(M1), f=np.concatenate(F_)); a = np.asarray(at, float) / 255
+                V_.append(v); N_.append(p['n'][u]); U_.append(uv / 2048); W_.append(p['W'][u]); M0.append(np.column_stack([m0, sw])); [MX[q].append(np.column_stack([mo[q][u] if q in mo else z, np.zeros(len(u))])) for q in MX]; M1.append(np.column_stack([mo['MTH_A'][u] if 'MTH_A' in mo else z, np.full(len(u), SKINK.get(k, .25 if k in ('tops', 'bottoms', 'shoes') else 0.0))])); F_.append(g.reshape(-1, 3) + n0); n0 += len(u)
+        s.an = dict(v=np.concatenate(V_), n=np.concatenate(N_), uv=np.concatenate(U_), W=np.concatenate(W_), m0=np.concatenate(M0), m1=np.concatenate(M1), f=np.concatenate(F_), **{f'm{i + 2}': np.concatenate(MX[q]) for i, q in enumerate(MX)}); a = np.asarray(at, float) / 255
         if tint: x, y, w, h = RECT['face']; a[y:y + h, x:x + w, :3] *= tint; x, y, w, h = RECT['body']; a[y:y + h, x:x + w, :3] *= tint
         # 투명한 곳의 색을 이웃 색으로 채워 가장자리에 검은 줄이 생기지 않게 한다
         from scipy.ndimage import distance_transform_edt as edt
@@ -200,4 +200,4 @@ class Person(cast.Figure):
 def encode(d):
     """몸 모형을 정수 배열로"""
     v = d['v']; lo, hi = v.min(0), v.max(0); c, h = (lo + hi) / 2, float((hi - lo).max() / 2); n = len(v); j, w = forge.top4(d['W']); w = forge.u8(w); w[:, 0] = np.clip(255 - w[:, 1:].astype(int).sum(1), 0, 255); q = lambda m: np.column_stack([np.clip(np.round(m[:, :3] / .03 * 127), -127, 127), np.round(np.clip(m[:, 3], 0, 1) * 127)]).astype('i1'); nn = d['n'] / np.maximum(np.linalg.norm(d['n'], axis=1, keepdims=True), 1e-9)
-    return dict(center=c.tolist(), half=h, verts=n, tris=len(d['f'])), dict(pos=np.column_stack([np.round((v - c) / h * 32767), np.zeros(n)]).astype('<i2'), nrm=np.column_stack([np.round(nn * 127), np.zeros(n)]).astype('i1'), uv=np.round(d['uv'] * 32767).astype('<i2'), jnt=j.astype(np.uint8), wgt=w, mo0=q(d['m0']), mo1=q(d['m1']), idx=d['f'].ravel().astype('<u2'))
+    return dict(center=c.tolist(), half=h, verts=n, tris=len(d['f'])), dict(pos=np.column_stack([np.round((v - c) / h * 32767), np.zeros(n)]).astype('<i2'), nrm=np.column_stack([np.round(nn * 127), np.zeros(n)]).astype('i1'), uv=np.round(d['uv'] * 32767).astype('<i2'), jnt=j.astype(np.uint8), wgt=w, mo0=q(d['m0']), mo1=q(d['m1']), **({f'mo{i}': q(d[f'm{i}']) for i in (2, 3, 4)} if 'm2' in d else {}), idx=d['f'].ravel().astype('<u2'))
