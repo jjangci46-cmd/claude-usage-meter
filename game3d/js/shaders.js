@@ -158,6 +158,7 @@ void main(){ vec4 t=texture(uAtlas,vUV); if(t.a<.35)discard; if(veil(vP,vN,1.))d
   vec3 c=cel(alb,hair?.45:.8,0.,1.,vP,N,V,vA0.rgb,vA1.rgb,s,skin?.03:.015);
   if(skin){ float nl=dot(N,uKey)*.5+.5; c*=mix(vec3(1.),vec3(1.10,.94,.90),1.-smoothstep(.42,.60,nl)); }
   if(hair){ vec3 T=normalize(cross(N,cross(vec3(0.,1.,0.),N))); float th=dot(T,normalize(uKey+V)); float sp=pow(max(0.,1.-th*th),40.); c+=alb*uSunCol*uTone.y*sp*.55; }
+  if(skin||hair){ vec3 li=c/max(alb,vec3(.03)); float L=max(li.r,max(li.g,li.b)); if(L>.50)c*=(.50+.40*(1.-exp(-(L-.50)/.55)))/L; if(hair){ float g=dot(alb,vec3(.333)); c*=mix(1.12,mix(.74,1.06,smoothstep(.55,.88,g)),smoothstep(.22,.45,g)); } }
   { float m=max(c.r,max(c.g,c.b)); if(m>.72)c*=(.72+.42*(1.-exp(-(m-.72)/.42)))/m; } // 밝은 불 앞에서도 살결과 머리칼이 하얗게 날아가지 않게 누른다
   float rim=pow(1.-max(dot(N,V),0.),2.5); c+=vX.rgb*(.22+rim*1.5); o=vec4(fog(c,vP),1.); }`;
 export const DEPTH_F = `out vec4 o; in vec3 vP; void main(){ }`;
@@ -202,11 +203,11 @@ vec3 get(vec2 p){return texture(uT,p).rgb;}
 float zd(vec2 p){ float d=texture(uD,p).r; return 100.8/(420.12-(d*2.-1.)*419.88); }
 float coc(float z){ return clamp((abs(1./uDof.y-1./z)-.05)*uDof.x,0.,13.); }
 // 초점: 황금각 나선으로 서른여섯 곳을 섞는다. 초점이 맞은 곳의 색이 번지지 않게 제 흐림만큼만 섞인다
-vec3 blur(vec2 p){ float z=zd(p),c0=coc(z); vec3 s=get(p); float w=1.,n=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))*6.283; for(int i=0;i<36;i++){ float a=float(i)*2.39996+n,r=sqrt((float(i)+.5)/36.)*13.; vec2 q=p+vec2(cos(a),sin(a))*r*uPx; float zz=zd(q),c1=coc(zz); if(zz>z)c1=min(c1,c0*1.3); float k=smoothstep(r-1.5,r+1.5,c1); s+=min(get(q),vec3(9.))*k; w+=k; } return s/w; }
+vec3 blur(vec2 p){ float z=zd(p),c0=coc(z); vec3 s=get(p); float w=1.,n=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))*6.283; float R=c0; for(int i=0;i<6;i++){ float a=float(i)*1.0472+n; float zz=zd(p+vec2(cos(a),sin(a))*9.*uPx); if(zz<z)R=max(R,coc(zz)); } if(R<.6)return s; R=min(13.,R+1.2); /* 흐린 만큼만 넓게 본다 */ for(int i=0;i<36;i++){ float a=float(i)*2.39996+n,r=sqrt((float(i)+.5)/36.)*R; vec2 q=p+vec2(cos(a),sin(a))*r*uPx; float zz=zd(q),c1=coc(zz); if(zz>z)c1=min(c1,c0*1.3); float k=smoothstep(r-1.5,r+1.5,c1); s+=min(get(q),vec3(9.))*k; w+=k; } return s/w; }
 float lm(vec3 c){return dot(sqrt(c/(1.+c)),vec3(.3,.59,.11));}
-void main(){ vec2 p=u; vec2 d=p-.5; if(uSlow>0.)p-=d*dot(d,d)*.06*uSlow; vec3 c=uDof.x>0.?blur(p):get(p);
-  if(uAA>0.){ float a=lm(c),n=lm(get(p+vec2(0,-uPx.y))),s=lm(get(p+vec2(0,uPx.y))),w=lm(get(p+vec2(-uPx.x,0))),e=lm(get(p+vec2(uPx.x,0))),mx=max(a,max(max(n,s),max(w,e))),mn=min(a,min(min(n,s),min(w,e))); if(mx-mn>max(.03,mx*.1)){ vec2 g=vec2((n+s)-2.*a,(w+e)-2.*a); vec2 r=abs(n-s)>abs(w-e)?vec2(1.,(w-e)/max(abs(n-s),.001)*.0):vec2(0.,1.); vec2 q=abs(n+s-2.*a)>abs(w+e-2.*a)?vec2(0.,uPx.y*sign(abs(n-a)>abs(s-a)?-1.:1.)):vec2(uPx.x*sign(abs(w-a)>abs(e-a)?-1.:1.),0.); c=mix(c,get(p+q*.5),.75); } }
-  if(uSharp>0.){ vec3 b=get(p+vec2(uPx.x,0))+get(p-vec2(uPx.x,0))+get(p+vec2(0,uPx.y))+get(p-vec2(0,uPx.y)); c=max(vec3(0.),mix(c,c*2.-b*.25,uSharp)); }
+void main(){ vec2 p=u; vec2 d=p-.5; if(uSlow>0.)p-=d*dot(d,d)*.06*uSlow; vec3 c=uDof.x>0.?blur(p):get(p); float foc=uDof.x>0.?coc(zd(p)):0.; // 흐린 곳에는 원본을 다시 섞지 않는다
+  if(uAA>0.&&foc<1.){ float a=lm(c),n=lm(get(p+vec2(0,-uPx.y))),s=lm(get(p+vec2(0,uPx.y))),w=lm(get(p+vec2(-uPx.x,0))),e=lm(get(p+vec2(uPx.x,0))),mx=max(a,max(max(n,s),max(w,e))),mn=min(a,min(min(n,s),min(w,e))); if(mx-mn>max(.03,mx*.1)){ vec2 g=vec2((n+s)-2.*a,(w+e)-2.*a); vec2 r=abs(n-s)>abs(w-e)?vec2(1.,(w-e)/max(abs(n-s),.001)*.0):vec2(0.,1.); vec2 q=abs(n+s-2.*a)>abs(w+e-2.*a)?vec2(0.,uPx.y*sign(abs(n-a)>abs(s-a)?-1.:1.)):vec2(uPx.x*sign(abs(w-a)>abs(e-a)?-1.:1.),0.); c=mix(c,get(p+q*.5),.75); } }
+  if(uSharp>0.&&foc<1.){ vec3 b=get(p+vec2(uPx.x,0))+get(p-vec2(uPx.x,0))+get(p+vec2(0,uPx.y))+get(p-vec2(0,uPx.y)); c=max(vec3(0.),mix(c,c*2.-b*.25,uSharp)); }
   if(uRad>0.){ vec3 s=c; for(int i=1;i<6;i++)s+=get(p-d*float(i)*.018*uRad); c=s/6.; }
   if(uRays>0.){ vec2 v=(uSunS-p); float l=length(v); vec2 st=v/12.; float w=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453); vec3 s=vec3(0.); float k=1.; for(int i=0;i<12;i++){vec2 q=p+st*(float(i)+w); vec3 t=texture(uB,q).rgb; s+=t*k; k*=.88;} c+=s/12.*uRays*exp(-l*1.8); }
   c+=texture(uB,p).rgb*uBloom; c=mix(c,uFlash.rgb*3.,uFlash.a);
