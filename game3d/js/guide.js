@@ -2,7 +2,7 @@
 import { G } from './game.js'; import { World } from './world.js'; import { sin, floor, min, max, lerp, hypot, smooth } from './math.js'; import { bark } from './tools.js'; import { Snd } from './sound.js';
 const C = 1; let F = null, ft = 0, best = -1e9, stall = 0, on = 0, t = 0, path = [], pt = 0, told = null, lp = null;
 // 갈 수 있는 가장 먼 앞쪽에서부터 거리를 채운다
-function fill(h) {
+export function fill(h) {
   const W = G.W, b = W.nav, nx = Math.ceil((b.w * b.c) / C), nz = Math.ceil((b.h * b.c) / C), D = new Float32Array(nx * nz).fill(1e9), ok = new Uint8Array(nx * nz), vis = new Uint8Array(nx * nz), id = (x, z) => floor((z - b.z) / C) * nx + floor((x - b.x) / C);
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const x = b.x + (i + 0.5) * C, z = b.z + (j + 0.5) * C; ok[j * nx + i] = World.at(b, x, z) > 0.55 && W.wallAt(x, z) > 0.4 ? 1 : 0; }
   let s = id(h.p[0], h.p[2]), top = -1, tz = -1; if (!ok[s]) { for (const d of [1, -1, nx, -nx, nx + 1, nx - 1, 1 - nx, -nx - 1]) if (ok[s + d]) { s += d; break; } } const st = [s]; vis[s] = 1; while (st.length) { const k = st.pop(), z = floor(k / nx); if (z > tz) { tz = z; top = k; } for (const d of [1, -1, nx, -nx]) { const n = k + d; if (n >= 0 && n < nx * nz && !vis[n] && ok[n]) { vis[n] = 1; st.push(n); } } }
