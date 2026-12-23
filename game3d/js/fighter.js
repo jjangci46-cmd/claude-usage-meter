@@ -33,7 +33,7 @@ export class Fighter {
   // 뼈 기준의 한 점을 세상 좌표로
   point(bone, off) { const i = typeof bone === 'string' ? B[bone] : bone, o = qrot(this.out.get(i), off), P = this.skel.P, r = qrot(qyaw(this.yaw), [(P[i * 3] + o[0]) * this.k, (P[i * 3 + 1] + o[1]) * this.k, (P[i * 3 + 2] + o[2]) * this.k]); return [this.p[0] + r[0], this.p[1] + r[1], this.p[2] + r[2]]; }
   chest(y = 1.25) { return [this.p[0], this.p[1] + y * this.k, this.p[2]]; }
-  feet(dt, sp, k = 1) { if (sp < 0.8) return; this.stepT += dt * sp; const L = 1.25 + sp * 0.16; if (this.stepT > L) { this.stepT -= L; Snd.at('foot', this.p, k * (0.5 + sp * 0.12)); } }
+  feet(dt, sp, k = 1) { if (sp < 0.8) return; this.stepT += dt * sp; const L = 1.25 + sp * 0.16; if (this.stepT > L) { this.stepT -= L; Snd.at('foot', this.p, k * (0.5 + sp * 0.12)); if (G.look?.amb === 'snow') { const q = G.prints, c = cos(this.yaw), s = sin(this.yaw); for (const [e, b] of [[0.13, 0], [-0.13, L * 0.5]]) q.push({ x: this.p[0] + c * e - s * b, y: this.p[1], z: this.p[2] - s * e - c * b, t: G.time, r: 0.19 * this.k }); while (q.length > 150) q.shift(); } } }
   write(R, W, row) {
     const o = row * WIDE * 4, b = R.bones; this.skel.write(this.out, this.p, qyaw(this.yaw), this.k, b, o); if (this.bare) b.fill(0, o + 252, o + 264); const c = this.tint ?? this.edge ?? [0, 0, 0], f = this.fl * 0.36; b[o + 360] = this.flash[0] + f * 1.6 + c[0]; b[o + 361] = this.flash[1] + f * 1.2 + c[1]; b[o + 362] = this.flash[2] + f * 0.8 + c[2]; b[o + 363] = this.gone;
     W.light(this.p[0], this.p[2], b, o + 364); for (let i = 0; i < 3; i++) { b[o + 364 + i] = b[o + 364 + i] * 0.95 + 0.035; b[o + 368 + i] = b[o + 368 + i] * 0.9 + 0.02; } b[o + 367] = this.rim ?? 1.1;
