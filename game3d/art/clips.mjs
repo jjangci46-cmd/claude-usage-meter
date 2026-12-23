@@ -1,0 +1,7 @@
+import { NodeIO } from '@gltf-transform/core'; import { ALL_EXTENSIONS } from '@gltf-transform/extensions'; import { MeshoptDecoder } from 'meshoptimizer'; import fs from 'fs';
+await MeshoptDecoder.ready; const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
+const [,, src, out] = process.argv, d = await io.read(src), r = d.getRoot(), nodes = r.listNodes(), id = new Map(nodes.map((n, i) => [n, i]));
+const J = { nodes: nodes.map(n => ({ name: n.getName(), t: n.getTranslation(), r: n.getRotation(), s: n.getScale(), p: n.getParentNode() ? id.get(n.getParentNode()) : -1 })), clips: {} };
+const sk = r.listSkins()[0]; J.joints = sk.listJoints().map(n => id.get(n)); J.ibm = [...sk.getInverseBindMatrices().getArray()];
+for (const a of r.listAnimations()) { const c = []; for (const ch of a.listChannels()) { const s = ch.getSampler(), I = s.getInput(), O = s.getOutput(), n = O.getElementSize(), v = []; for (let i = 0; i < O.getCount(); i++) v.push(...O.getElement(i, [])); const t = []; for (let i = 0; i < I.getCount(); i++) t.push(I.getElement(i, [])[0]); c.push({ node: id.get(ch.getTargetNode()), path: ch.getTargetPath(), n, t, v, m: s.getInterpolation() }); } J.clips[a.getName().split('|').pop()] = c; }
+fs.writeFileSync(out, JSON.stringify(J)); console.log(Object.entries(J.clips).map(([k, c]) => k + ' ' + Math.max(...c.map(q => q.t[q.t.length - 1])).toFixed(2)).join(', '));

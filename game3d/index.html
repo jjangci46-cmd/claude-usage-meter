@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>마지막 용의 총 3D</title>
+<meta name="claude:search" content="브라우저에서 바로 하는 3인칭 3D 액션 게임. 불타는 중세 성문 거리에서 검은 갑옷 병사들과 싸운다. 연속 베기, 쳐 내기, 처형, 용의 뼈로 만든 총, 용의 발톱을 쓰고 20m짜리 공성 거인에게 기어올라 가슴의 화로를 찌른다. 키보드와 마우스로 하는 다크 판타지. Third-person 3D action game with sword combos, parry, executions, grappling and a giant boss climb, dark fantasy, WebGL.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="cv" tabindex="-1" aria-label="게임 화면"></canvas>
+<div id="world"><div id="lock"></div><div id="exec"><kbd>왼쪽 클릭</kbd>처형</div><div id="hook"><kbd>E</kbd></div></div>
+<div id="hud">
+  <div id="me">
+    <div id="hp" class="bar"><s></s><u></u></div>
+    <div id="po" class="bar"><u></u></div>
+    <div id="inv"><span class="fl"><i></i><b id="flask">3</b><kbd>C</kbd></span><span id="mem"></span><kbd>F</kbd></div>
+  </div>
+  <div id="arms"><div id="claw"><b>2</b><span class="bar"><u></u></span><kbd>E</kbd></div><div id="guns"><div id="ammo"></div></div></div>
+  <div id="boss"><b></b><div class="bar h"><s></s><u></u></div><div class="bar p"><u></u></div></div>
+  <div id="cross"><i></i><i></i><i></i><i></i></div>
+  <div id="qte"><b></b><span class="bar"><u></u></span></div>
+</div>
+<div id="pop"></div><div id="toast" aria-live="polite"></div><div id="hint"></div>
+<div id="bt"></div><div id="bb"></div>
+<div id="card"><p></p><h2></h2></div>
+<div id="narr"></div>
+<div id="sub"><b></b><p></p></div>
+<button id="skip">건너뛰기 <kbd>X</kbd></button>
+<div id="sheet"></div>
+<div id="load"><h1>마지막<br>용의 총</h1><p>성문에 불이 붙는 중</p><span class="bar"><u></u></span></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
