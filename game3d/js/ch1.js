@@ -5,6 +5,7 @@ export const ch = {
   look: { sun: [-0.36, 0.5, 0.86], sunCol: [9.0, 5.9, 3.9], ambient: [0.040, 0.062, 0.135], fog: [0.0095, 0.16, 0.62], wet: 0.5, grade: [1.36, 1.17, 0.15, 0.76], tint: [0.84, 0.93, 1.22], tone: [0.50, 0.082, 1, 0.42], amb: 'ash' },
   start: [[0, -3.6, 0], [0, 71.5, 0], [0, 72, 0], [0, 100, 0], [0, 146.5, 0]], cps: ['처음', '석상 광장', '흑철 기사', '끊긴 다리', '성문 앞, 공성 거인'],
   chests: [['c1a', -4.3, 25.6, 90, { charm: 'oak', soul: 20 }], ['c1b', 14.6, 77.0, -110, { skill: 'whirl' }], ['c1c', -23.0, 156.5, 90, { charm: 'mirror', soul: 40 }]],
+  kegs: [[1.3, 41.2], [-2.6, 55.0], [-7.6, 94.5], [6.6, 94.0], [-7.2, 78.8], [7.6, 77.2]],
   notes: [['n1a', -2.8, 36.5], ['n1b', 16.2, 90.4], ['n1c', 21.5, 152.4]],
   play: cp => [ch0, ch1, ch2, ch3, ch4][cp](true),
 };
@@ -24,7 +25,7 @@ async function street() {
   await until(() => a.dead); G.onTell = null; await wait(0.8); ui.hint('왼쪽 클릭  오른쪽 클릭  베고 바로 강공격이면 적을 띄운다', 8);
   pack('b', [['soldier', -1.6, 20.5], ['soldier', 1.8, 21.7]], { see: 10 }); let tip = false; G.blockTip = () => { if (tip) return; tip = true; ui.hint('막는 적은  오른쪽 클릭  강공격으로 깬다', 7); }; await until(() => h.p[2] > 16 || !alive('b')); await cleared('b'); await wait(0.6); ui.hint('스페이스  회피. 붉게 빛나는 공격은 막을 수 없다', 6);
   pack('b2', [['soldier', -2.2, 29.5], ['soldier', 2.0, 30.5], ['soldier', 0, 32]], { see: 12, awake: h.p[2] > 24 }); await cleared('b2'); ui.toast('적을 모두 쓰러뜨렸다'); bark('ren', '길이… 끝없이 이어지네.');
-  pack('c', [['rifle', -2.2, 57.5, { see: 16 }], ['rifle', 2.6, 58.5, { see: 16 }], ['soldier', -1.2, 44.5], ['soldier', 1.6, 45.5], ['soldier', 0.2, 48]]); await until(() => h.p[2] > 38 || !alive('c')); if (alive('c')) ui.hint('총병의 붉은 선이 굵어지면 쏜다. 탄은 칼로 베면 되돌아간다', 7); await cleared('c'); const e = foe('elite', 0, 62, { pack: 'd', x0: 0, z0: 69 }); e.title = '친위병'; await wait(0.5); bark('ren', '친위병? 왕의 병사가 왜…'); await until(() => e.dead); gift('skill', 'wave') || 0; if (!G.run.flags.wtip) { setFlag('wtip'); ui.hint('1  스킬. 푸른 용기가 차면 쓴다', 7); } await until(() => h.p[2] > 66.5); await plazaIn();
+  ui.hint('붉은 화약통을 베면 앞으로 굴러가 터진다', 7); pack('c', [['rifle', -2.2, 57.5, { see: 16 }], ['rifle', 2.6, 58.5, { see: 16 }], ['soldier', -1.2, 44.5], ['soldier', 1.6, 45.5], ['soldier', 0.2, 48]]); await until(() => h.p[2] > 38 || !alive('c')); if (alive('c')) ui.hint('총병의 붉은 선이 굵어지면 쏜다. 탄은 칼로 베면 되돌아간다', 7); await cleared('c'); const e = foe('elite', 0, 62, { pack: 'd', x0: 0, z0: 69 }); e.title = '친위병'; await wait(0.5); bark('ren', '친위병? 왕의 병사가 왜…'); await until(() => e.dead); gift('skill', 'wave') || 0; if (!G.run.flags.wtip) { setFlag('wtip'); ui.hint('1  스킬. 푸른 용기가 차면 쓴다', 7); } await until(() => h.p[2] > 66.5); await plazaIn();
 }
 async function plazaIn() {
   const h = G.hero, k = npc('king', [0, 0, 81.2], PI, 'king'); k.still = true; k.p[1] = 0.02; Snd.play('sad'); cut(true); shot([{ eye: [7, 9, 66], at: [0, 6, 86], to: { eye: [-3, 3, 68], at: [0, 5, 86] }, t: 4.2, fov: 1.0 }, { eye: [-2.2, 1.35, 78.0], at: [0.1, 0.8, 80.6], t: 1e9, fov: 0.75, drift: 0.05 }]); await walk(0.5, 78.4, 3.4); await face(0.15, 0.2); pose('kneel', { fade: 0.4 }); await until2(0.8);
