@@ -79,6 +79,11 @@ const L = `
 총이… 말을|calm
 응. 시간은|smile
 누군가는 다스|hard
+……높다|fear
+아마도?|fear
+……없지|soft
+이게 천|joy
+약속, 지|joy
 …갔군. 뒤도|smile
 눈 오는 날 혼자|soft
 자, 문은|hard
