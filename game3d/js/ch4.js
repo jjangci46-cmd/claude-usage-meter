@@ -4,7 +4,7 @@ export const ch = {
   name: '용의 무덤', dir: 'ch4', wait: '눈보라를 헤치는 중', cast: ['soldier', 'shield', 'spear', 'rifle', 'bomber', 'elite', 'mage', 'brute', 'mirel', 'wolf', 'serion', 'crow'],
   look: { disc: 0.0803, sun: [-0.55, 0.38, 0.74], sunCol: [7.4, 7.4, 8.2], fog: [0.0075, 0.10, 0.6], wet: 0.2, grade: [1.22, 1.17, 0.13, 0.82], tint: [0.97, 0.98, 1.08], tone: [0.50, 0.09, 1, 0.42], ambient: [0.035, 0.045, 0.06], amb: 'snow' },
   start: [[0, -0.5, 0.45], [0, 88, 0], [0, 124.5, 0], [0, 178.5, 0], [0, 192.5, 0]], cps: ['처음', '얼어붙은 호수', '뼈다리', '둥지 앞', '세리온'],
-  chests: [['c4d', 15.0, 200.5, -120, { shot: 'ember' }], ['c4a', 10.6, 25.5, -90, { charm: 'fang', soul: 40 }], ['c4b', -17.0, 99.5, 90, { skill: 'field' }], ['c4c', -2.7, 170.4, 150, { charm: 'chain', soul: 40 }]],
+  chests: [['c4e', 15.5, 106.5, -90, { skill: 'scale' }], ['c4d', 15.0, 200.5, -120, { shot: 'ember' }], ['c4a', 10.6, 25.5, -90, { charm: 'fang', soul: 40 }], ['c4b', -17.0, 99.5, 90, { skill: 'field' }], ['c4c', -2.7, 170.4, 150, { charm: 'chain', soul: 40 }]],
   get kegs() { return [[P1(53) - 0.6, 53.6], [6.5, 104], [-7.5, 111], [-5.4, 205], [5.2, 206.5]]; },
   notes: [['n4a', 6.6, 34.5], ['n4b', -16.0, 203.0]],
   play: cp => [c0, c1, c2, c3, c4][cp](true),

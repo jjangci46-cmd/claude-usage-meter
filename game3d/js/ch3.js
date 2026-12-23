@@ -5,7 +5,7 @@ export const ch = {
   name: '배신의 평원', dir: 'ch3', wait: '새벽 다리를 건너는 중', cast: ['soldier', 'shield', 'spear', 'rifle', 'bomber', 'elite', 'mage', 'brute', 'roen', 'ian', 'ianface', 'horse', 'dhorse', 'airship'],
   look: { disc: 0.0908, sun: [0, 0.235, 0.955], sunCol: [9.5, 5.6, 3.6], fog: [0.0058, 0.10, 0.5], wet: 0.05, grade: [1.35, 1.12, 0.14, 0.80], tint: [1.10, 0.97, 0.98], tone: [0.52, 0.09, 1, 0.42], ambient: [0.05, 0.04, 0.05], amb: 'dust' },
   start: [[0, 40, 0], [0, 40, 0], [DX, 11, 0], [FX, 13, 0]], cps: ['천 기의 돌격', '하늘 전함', '전함 갑판', '불타는 벌판'],
-  chests: [['c3c', FX - 9.5, 41.5, 150, { shot: 'pierce' }], ['c3a', FX + 17.5, 33.5, -110, { charm: 'powder', soul: 40 }], ['c3b', DX - 5.2, 47, 60, { charm: 'iron', soul: 30 }]],
+  chests: [['c3d', DX + 5.0, 35.5, -90, { skill: 'echo' }], ['c3c', FX - 9.5, 41.5, 150, { shot: 'pierce' }], ['c3a', FX + 17.5, 33.5, -110, { charm: 'powder', soul: 40 }], ['c3b', DX - 5.2, 47, 60, { charm: 'iron', soul: 30 }]],
   kegs: [[DX - 3.6, 19], [DX + 3.8, 27], [FX + 9, 21], [FX - 10, 33]],
   notes: [['n3b', DX + 4.8, 25.5], ['n3a', FX - 18.2, 26.4]],
   play: cp => [c0, c1, c2, c3][cp](true),

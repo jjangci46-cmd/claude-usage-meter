@@ -224,6 +224,7 @@ def blades():
     m = Mesh(); shard = lambda a, b, w, mt: m.add(*(lambda q: (q[0], q[1], mt))(loft([[tuple(np.array(a) + (np.array(b) - a) * t + V(0, w * k * cos(h), w * .30 * k * sin(h))) for h in np.linspace(0, 2 * pi, 7)[:-1]] for t, k in ((0, .5), (.18, 1), (.62, .8), (1, .01))])), crease=20); shard((.09, 0, 0), (1.10, .02, 0), .046, ice); shard((.12, .03, .004), (.62, .085, 0), .024, ice); shard((.12, -.03, -.004), (.48, -.075, 0), .021, ice); shard((.30, .015, 0), (.82, .060, 0), .018, M('#e4f8ff', .1, .1, glow=.45))
     for e in (-1, 1): shard((.10, 0, 0), (.16, e * .16, 0), .020, ice)
     v, f, uv = tube([(.09, .0, 0), (1.0, .015, 0)], [.006, .001], 5); m.add(v, f, M('#ffffff', .3, 0, glow=.8), uv); O['frost'] = grip(m, .10, M('#2a4a6a', .7, 0, 'leather', tile=6), ice)
+    O['knight'] = sword()
     # 검은 태양의 조각: 불꽃처럼 물결치는 검은 날
     m = Mesh(); R_ = []
     for i in range(41): t = i / 40; x = .12 + 1.04 * t; c = .016 * sin(t * 22) * (1 - .4 * t); w = .036 * (1 - .35 * t) * (1 if t < .88 else max(.02, 1 - ((t - .88) / .12) ** 1.5)); R_.append([(x, c + w, 0), (x, c + w * .3, .006), (x, c - w * .3, .006), (x, c - w, 0), (x, c - w * .3, -.006), (x, c + w * .3, -.006)])
