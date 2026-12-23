@@ -25,12 +25,13 @@ export const foe = (k, x, z, o = {}) => { const f = new (o.cls ?? Foe)(k, [o.x0 
 // 여러 마리를 한 번에: [[종류, x, z], ...]
 export const pack = (name, L, o = {}) => L.map(([k, x, z, e = {}]) => foe(k, x, z, { pack: name, awake: false, see: 11, ...o, ...e }));
 export const alive = p => G.foes.filter(f => !f.dead && f.pack === p).length, clear = () => until(() => !G.foes.some(f => !f.dead && !f.giant && !f.boss)), cleared = p => until(() => !alive(p));
-export const face = async (yaw, t = 0.5) => { G.hero.faceTo = yaw; await wait(t); }, walk = async (x, z, v = 1.8) => { G.hero.walk = [x, 0, z]; G.hero.walkV = v; await until(() => !G.hero.walk || T.skip); if (T.skip) { G.hero.walk = null; G.hero.p[0] = x; G.hero.p[2] = z; } };
+export const face = async (yaw, t = 0.5) => { G.hero.faceTo = yaw; await wait(t); }, walk = async (x, z, v = 1.8) => { const h = G.hero, W = G.W, D = hypot(h.p[0] - x, h.p[2] - z); if (D > 9 || !W.clear(h.p, [x, 0, z])) { for (let a = 0; a < 12; a++) { const b = PI + (a % 2 ? 1 : -1) * a * 0.26, X = x + sin(b) * 4.6, Z = z + cos(b) * 4.6; if (W.free(X, Z, 0.5) && W.clear([X, 0, Z], [x, 0, z])) { h.p = [X, W.y(X, Z), Z]; break; } } } h.walk = [x, 0, z]; h.walkV = v; let t = 0; const most = min(D, 9) / v + 2.5; await until(d => (t += d) > most || !h.walk || T.skip); if (T.skip || h.walk) { G.hero.walk = null; G.hero.p[0] = x; G.hero.p[2] = z; } };
 export const pose = (n, o) => { G.hero.cutPose = n; G.hero.play(n, o ?? { fade: 0.25 }); };
 export const save = (n, heal = 0.4) => { G.cp = n; G.saveGame(); if (n) G.ui.toast('저장했다'); const h = G.hero; h.flask = max(h.flask, h.S.flask); h.hp = min(h.max, h.hp + h.max * heal); };
 export const wall = (f, a, b, c) => { const w = { on: true, f, a, b, c }; G.W.walls.push(w); return w; };
 // 발톱으로 건너는 자리. 못 건넜으면 언제든 다시 켜진다
-export const hop = (z, zl, o = {}) => { const y = G.W.y(0, zl), k = { on: true, p: [0, y + 2.8, z], r: 30, pri: 6, arc: 3.3, land: [0, y, zl], go: q => { q.p[1] = G.W.y(q.p[0], q.p[2]); q.slamming = true; q.landed(); o.done?.(); } }; G.hooks.push(k); G.things.push({ update() { const h = G.hero; k.on = !G.cut && (h.st === 'claw' || h.st === 'fly' || h.p[2] < z - 1); } }); return k; };
+// 건너면 뒤에 남은 적은 따라오지 못한다
+export const hop = (z, zl, o = {}) => { const y = G.W.y(0, zl), k = { on: true, p: [0, y + 2.8, z], r: 30, pri: 6, arc: 3.3, land: [0, y, zl], go: q => { q.p[1] = G.W.y(q.p[0], q.p[2]); q.slamming = true; q.landed(); for (const f of G.foes) if (!f.dead && !f.boss && f.p[2] < z - 0.5 && f.p[2] > z - 40) { f.dead = true; f.hide = true; } o.done?.(); } }; G.hooks.push(k); G.things.push({ update() { const h = G.hero; k.on = !G.cut && (h.st === 'claw' || h.st === 'fly' || h.p[2] < z - 1); } }); return k; };
 // 이야기 중에 새로 켜지는 등불 (다시 시작하면 사라진다)
 export const lamps = (x, y, z, k = 1) => { const L = { p: [x, y, z], c: [1, 0.62, 0.3], r: 7, k: 0, pri: 0, lv: 1, b: 9 * k }; G.fx.fire.push({ x, y, z, k: 0.16 * k, sd: rnd(1), C: [null, [0.34, 0.18, 0.06], null], lamp: true, tmp: true, L }); G.R.lights.push(L); };
 // 원 모양 전투 구역

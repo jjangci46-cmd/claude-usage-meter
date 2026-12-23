@@ -14,7 +14,7 @@ export const KIND = {
   brute: { mesh: 'brute', hp: 360, po: 170, idle: 'k_idle', run: 3.6, near: 3.1, ring: 4.2, wise: 0, soul: 34, k: 1.22, r: 0.62, heavy: 1, atk: [['k_slam', 28, 4], ['k_sweep', 20, 3], ['k_combo', 18, 1.5]], blade: [0.5, 1.25] },
   knight: { hp: 640, po: 250, idle: 'k_idle', run: 4.2, near: 3.4, ring: 4.6, wise: 0, soul: 120, k: 1.2, r: 0.62, heavy: 1, boss: 1, atk: [['k_sweep', 20, 3], ['k_slam', 30, 3], ['k_combo', 20, 3], ['k_charge', 26, 2, 'red']], blade: [0.35, 1.6] },
 };
-export const lvHp = () => 1 + 0.30 * ((G.ch ?? 1) - 1), lvDmg = () => 1.32 + 0.16 * ((G.ch ?? 1) - 1);
+export const lvHp = () => 1 + 0.30 * ((G.lv ?? G.ch ?? 1) - 1), lvDmg = () => 1.32 + 0.16 * ((G.lv ?? G.ch ?? 1) - 1);
 export class Foe extends Fighter {
   constructor(kind, p, yaw, o = {}) { const K = o.K ?? KIND[kind]; super(K.mesh ?? kind, p, yaw, { k: K.k ?? 1, r: K.r ?? 0.42 }); this.type = kind; this.K = K; this.max = this.hp = K.hp * (o.boss ? 1 : lvHp()); this.poMax = K.po * (1 + 0.08 * ((G.ch ?? 1) - 1)); this.po = 0; this.st = 'idle'; this.sT = 0; this.cd = rnd(0.3, 1.3); this.chain = 0; this.slot = rnd(TAU); this.side = pick([-1, 1]); this.awake = o.awake ?? true; this.execs = kind === 'knight' ? 2 : 1; this.rim = 1.25; this.vy = 0; if (this.has(K.idle)) this.play(K.idle, { at: rnd(1) }); this.animate(0.01); Object.assign(this, o); }
   go(st) { this.st = st; this.sT = 0; }
@@ -33,7 +33,7 @@ export class Foe extends Fighter {
       case 'idle': {
         if (!this.awake) { if (d < (this.see ?? 11) && !H.dead && !G.cut) this.wake(); else { this.move(dt, 0, this.yaw, this.yaw); break; } }
         if (H.dead || G.cut) { this.move(dt, 0, this.yaw, to); break; } if (this.brain) { const r = this.brain(dt, d, to); if (r === null) return; if (r) { [sp, dir] = r; if (this.st !== 'idle') { this.rest(dt); return; } break; } }
-        if (this.watchHero(d, to)) break; if (G.spam > 3 && H.tg !== this && H.st === 'atk') this.cd -= dt * 2.5; // 한 놈만 두들기면 다른 놈이 옆을 노린다
+        if (this.watchHero(d, to)) break; if (G.spam > 3 && H.tg !== this && H.st === 'atk') this.cd -= dt * 4; // 한 놈만 두들기면 다른 놈이 옆을 노린다
         if (this.K.far) { [sp, dir] = this.ranged(d, to); if (this.st !== 'idle') { this.rest(dt); return; } }
         else { // 자기 자리에서 빙 돌다가 차례가 오면 달려든다
           const ring = this.K.ring + (this.slot % 1) * 1.6, want = this.token || this.ask(d); if (want) { this.token = true; if (d < this.K.near + this.r + 0.5 && abs(wrap(to - this.yaw)) < 0.7) { this.attack(d); break; } sp = this.K.run; dir = to; } else { const e = d - ring; if (abs(e) > 0.9) { sp = e > 0 ? (e > 4 ? this.K.run : 2.4) : 1.9; dir = e > 0 ? to : to + PI; } else { sp = 1.35; dir = to + (PI / 2) * this.side; if (Math.random() < dt * 0.25) this.side *= -1; if (!W.free(this.p[0] + sin(dir) * 1.2, this.p[2] + cos(dir) * 1.2, 0.5)) this.side *= -1; if (Math.random() < dt * 0.05 && this.has('f_taunt') && !this.K.heavy && this.K.idle === 'f_idle') { this.go('act'); this.lay = []; this.play('f_taunt', { fade: 0.15, force: true }); } } } }
@@ -52,7 +52,7 @@ export class Foe extends Fighter {
   wake() { this.awake = true; Snd.at('warn', this.p, 1, 1.4); if (this.pack) for (const f of G.foes) if (f.pack === this.pack) f.awake = true; }
   // 렌이 칼을 휘두르는 순간, 막을지 물러날지 한 번만 정한다
   watchHero(d, to) {
-    const H = G.hero; if (!this.K.wise || d > 3.7 || this.busy > 0 || H.st !== 'atk' || H.sid === this.sid || H.t > 0.14) return false; if (abs(wrap(yawTo(H.p, this.p) - H.yaw)) > 1.1) return false; this.sid = H.sid; const p = min(0.94, (this.K.wise + clamp((G.spam ?? 0) - 3, 0, 9) * 0.13) * [0.45, 1, 1.25][G.diff]); if (Math.random() > p) return false; if (Math.random() < 0.3 && this.has('f_hop')) this.hop(); else this.guard(rnd(0.9, 1.6)); return true;
+    const H = G.hero; if (!this.K.wise || d > 3.7 || this.busy > 0 || H.st !== 'atk' || H.sid === this.sid || H.t > 0.14) return false; if (abs(wrap(yawTo(H.p, this.p) - H.yaw)) > 1.1) return false; this.sid = H.sid; const p = min(0.94, (this.K.wise + clamp((G.spam ?? 0) - 2, 0, 9) * 0.16) * [0.45, 1, 1.25][G.diff]); if (Math.random() > p) return false; if (Math.random() < 0.3 && this.has('f_hop')) this.hop(); else this.guard(rnd(0.9, 1.6)); return true;
   }
   guard(t) { if (this.K.idle !== 'f_idle' && this.K.idle !== 's_idle') { this.hop(); return; } this.token = false; this.go('guard'); this.gT = t; this.gn = 0; this.lay = []; this.play('f_guard', { fade: 0.05, force: true }); }
   hop() { this.token = false; this.go('hop'); this.lay = []; this.chain = 0; this.yaw = yawTo(this.p, G.hero.p); this.play('f_hop', { fade: 0.05, force: true, sp: 1.15 }); this.warp = 1.35; this.hopI = 0.28; this.cd = rnd(0.2, 0.8); Snd.at('dash', this.p, 1, 0.6); G.fx.puff(this.p, 4, { s: 0.2, s1: 0.8, l: 0.4, a: 0.35 }); }
@@ -62,7 +62,7 @@ export class Foe extends Fighter {
     else { const a = wrap(dir - this.yaw), side = abs(a) > 1.0 && abs(a) < 2.1, back = abs(a) >= 2.1, n = side ? (a > 0 ? 'runL' : 'runR') : back ? 'runB' : s < 2.8 ? 'walk' : s > 6 ? 'sprint' : 'run'; this.play(n, { fade: 0.18 }); this.sp = clamp(s / (this.clip.v * this.k), 0.5, 2.2); const hy = side ? 0 : back ? wrap(a - PI) : a; this.hipYaw += clamp(hy - this.hipYaw, -6 * dt, 6 * dt); this.layer('u', this.K.idle, MASK.up, true, 9).max = 0.86; } this.feet(dt, s, 0.55 * this.k);
   }
   // 공격 차례: 동시에 덤빌 수 있는 수를 제한한다
-  ask(d) { if (this.cd > 0 || d > 14 || this.busy > 0) return false; const n = G.foes.filter(f => !f.dead && f.token).length, cap = (G.foes.some(f => f.K?.boss && !f.dead) && !this.K.boss ? 1 : [1, 2, 3][G.diff]) + (G.spam > 6 && G.diff ? 1 : 0); return n < cap; }
+  ask(d) { if (this.cd > 0 || d > 14 || this.busy > 0) return false; const n = G.foes.filter(f => !f.dead && f.token).length, cap = (G.foes.some(f => f.K?.boss && !f.dead) && !this.K.boss ? 1 : [1, 2, 3][G.diff]) + (G.spam > 4 && G.diff ? 1 : 0); return n < cap; }
   attack(d, force) { const L = this.K.atk.filter(a => a[0] !== this.lastA || this.K.atk.length < 3); let w = rnd(L.reduce((s, a) => s + a[2], 0)), a = L[0]; for (const q of L) { w -= q[2]; if (w <= 0) { a = q; break; } } if (force || this.force) { a = this.K.atk.find(q => q[0] === (force ?? this.force)) ?? a; } this.lastA = a[0]; this.A = a; this.red = a[3] === 'red'; this.go('atk'); this.lay = []; this.hipYaw = 0; this.chain = 0; this.play(a[0], { fade: 0.12, force: true, sp: (this.slowA ?? [0.86, 1, 1.12][G.diff]) * (this.K.fast ?? 1) }); this.struck = {}; }
   tell(red) { const fx = G.fx, p = this.point('wpnR', [this.K.blade[1] * 0.8, 0, 0]), C = red ? RED : GOLD; fx.flash(p, red ? 1.15 : 0.8, C, 0.26); for (const a of [0, 1.57]) fx.add({ k: 1, p: add(p, [0, a ? 0 : 0.6, 0]), v: a ? scl(G.R.right, 12) : [0, 12, 0], l: 0.2, s: 0.06, s1: 0.01, c: C, st: 0.1 }); Snd.at(red ? 'red' : 'glint', this.p, 1, 1.5); if (this.tut) G.onTell?.(this); }
   atkStep(dt, d, to) {
@@ -100,6 +100,7 @@ export class Foe extends Fighter {
     if (s === 'up' || (this.air && s !== 'slam')) { this.launch(s === 'up' ? 8.2 : 3.0, o); return 'hit'; } if (s === 'slam' && this.air) { this.vy = -24; this.slam = true; this.play('airhit', { force: true, fade: 0.03 }); return 'hit'; }
     if ((s === 'down' || s === 'slam') && this.type !== 'shield') { this.go('down'); this.play('down', { force: true, fade: 0.05 }); this.yaw = yawTo(this.p, o.from); return 'hit'; }
     if (this.type === 'shield' && !o.brk && !o.big && front) return 'hit';
+    if (o.light && this.chain > 3 && this.K.wise > 0 && this.K.idle === 'f_idle' && Math.random() < [0.3, 0.7, 0.85][G.diff]) { this.chain = 0; Math.random() < 0.5 ? this.hop() : this.guard(rnd(0.6, 1)); this.cd = 0; return 'hit'; } // 약공격만 이어지면 틈을 비집고 빠져나온다
     this.go('hit'); const n = s === 'stag' || o.big ? 'stag' : s === 'L' ? 'hitL' : s === 'R' ? 'hitR' : this.hs ? 'hitA' : 'hitB'; this.hs = !this.hs; this.hT = n === 'stag' ? 0.85 : 0.5; if (abs(wrap(yawTo(this.p, o.from) - this.yaw)) < 2) this.yaw = yawTo(this.p, o.from); this.play(n, { force: true, fade: 0.035, sp: n === 'stag' ? 1 : 1.05 }); return 'hit';
   }
   // ── 공중 ──
@@ -142,3 +143,12 @@ export function shots(dt) { // 날아가는 것들. 총알은 칼로도 되받�
   } G.shots = G.shots.filter(s => !s.dead);
 }
 function ret(s) { s.back = true; s.t = 0; s.tg = s.foe && !s.foe.dead ? s.foe : G.foes.find(f => !f.dead); s.v = scl(norm(sub(s.tg ? s.tg.weak?.() ?? s.tg.chest() : add(s.p, s.v, -1), s.p)), s.kind === 'orb' ? 22 : 46); G.ui.pop(s.kind === 'orb' ? '마법을 되받아쳤다' : '탄을 되받아쳤다'); G.hero.gain?.(8); Snd.sfx('parry', 1, 0.5); G.fx.spark(s.p, 20, norm(s.v), { v: 8, c: [8, 6, 3] }); G.fx.flash(s.p, 0.9, [9, 7, 4]); hitstop(0.06); G.shotCb?.(); }
+
+// 뒤처지거나 길이 막힌 적은 화면 밖에서 따라붙는다. 지나쳐 달려도 이야기가 멈추지 않게 한다
+let gT = 0; export function gather(dt) {
+  gT += dt; if (gT < 1) return; const q = gT; gT = 0; const H = G.hero, W = G.W; if (G.mode !== 'play' || G.cut || H.ride || H.dead || G.run?.arena) return;
+  for (const f of G.foes) {
+    if (f.dead || f.boss || f.giant || f.rider || f.hide || f.held || f.air || !f.pack) continue; const d = d2(f.p, H.p); f.lostT = f.awake && d > 4 && !W.clear(f.p, H.p) ? (f.lostT ?? 0) + q : 0; if (!(d > 26 && f.p[2] < H.p[2] - 22) && f.lostT < 16) continue;
+    for (let i = 0; i < 24; i++) { const a = G.cam.yaw + PI + rnd(-1.1, 1.1), r = rnd(8, 13), x = H.p[0] + sin(a) * r, z = H.p[2] + cos(a) * r; if (!W.free(x, z, 0.7) || !W.clear([x, 0, z], H.p) || abs(W.y(x, z) - H.p[1]) > 2.5) continue; f.p[0] = x; f.p[2] = z; f.p[1] = W.y(x, z) + (f.flyer ? 4.6 : 0); f.home = [...f.p]; f.awake = true; f.lostT = 0; f.yaw = yawTo(f.p, H.p); break; }
+  }
+}

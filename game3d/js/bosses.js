@@ -10,7 +10,7 @@ const VALOK = {
   sweep: [['k_sweep', 0.62, 20, { r: 3.8, a: 1.5 }]], combo: [['atk1', 0.5, 16, { r: 3.4 }], ['atk2', 0.34, 16, { r: 3.4 }], ['h1', 0.6, 26, { r: 3.6, big: 1 }]], slam: [['k_slam', 0.85, 30, { r: 3.6, big: 1, boom: 1, fire: 1 }]], lunge: [['lunge', 0.6, 22, { far: 1, r: 3.4 }], ['whirl', 0.42, 18, { r: 3.6, a: 3.2 }]], drop: [['plunge', 0.85, 30, { red: 1, big: 1, r: 4, a: 3.2, boom: 1, leap: 1, fire: 1 }]], heavy: [['h1', 0.95, 34, { red: 1, big: 1, r: 3.8 }]],
 };
 export class Duelist extends Foe {
-  constructor(kind, p, yaw, o = {}) { super(kind, p, yaw, o); this.noExec = true; this.boss = true; this.stage = 1; this.trailC = o.trailC ?? [5.2, 0.5, 1.3]; this.L = o.L; this.rim = 1.5; }
+  constructor(kind, p, yaw, o = {}) { super(kind, p, yaw, o); this.noExec = true; this.execs = 0; this.boss = true; this.stage = 1; this.trailC = o.trailC ?? [5.2, 0.5, 1.3]; this.L = o.L; this.rim = 1.5; }
   get armor() { return this.st === 'duel' && !this.broken; }
   ask() { return this.cd <= 0; }
   brain(dt, d, to) {
@@ -32,7 +32,7 @@ export class Duelist extends Foe {
   }
   burst(p) { const n = this.stage > 1 ? 10 : 7; for (let i = 0; i < n; i++) { const a = (i / n) * TAU; spikes(add(p, [sin(a), 0, cos(a)], 4.6), 1.0, { warn: 0.5, d: 14, n: 3, c: [6, 1.4, 0.4], glow: [0.8, 0.16, 0.04] }); } }
   update(dt) {
-    const H = G.hero, d = d2(this.p, H.p), to = yawTo(this.p, H.p); this.aura(dt); if (this.st === 'duel') { this.sT += dt; this.cd -= dt; if (!this.broken) this.tint = null; if (G.cut) { this.go('idle'); this.fly = false; } else this.duel(dt, d, to); this.rest(dt); return; }
+    if (this.dead) { this.fly = false; super.update(dt); return; } const H = G.hero, d = d2(this.p, H.p), to = yawTo(this.p, H.p); this.aura(dt); if (this.st === 'duel') { this.sT += dt; this.cd -= dt; if (!this.broken) this.tint = null; if (G.cut) { this.go('idle'); this.fly = false; } else this.duel(dt, d, to); this.rest(dt); return; }
     if (this.st === 'slip') { this.sT += dt; const u = this.sT / 0.36, s = 12 * (1 - u * 0.6); if (u < 1) { this.p[0] += sin(this.sy) * s * dt; this.p[2] += cos(this.sy) * s * dt; this.gh = (this.gh ?? 0) - dt; if (this.gh <= 0) { this.gh = 0.05; G.ghost(this, [0.5, 0.05, 0.12]); } } else { this.go('idle'); this.cd = Math.random() < 0.6 ? 0 : rnd(0.2, 0.7); } this.rest(dt); return; }
     if (this.st === 'line') { this.lineStep(dt, d, to); this.rest(dt); return; } if (this.st === 'throwW') { this.waveStep(dt, d, to); this.rest(dt); return; } if (this.st === 'kneel') { this.rest(dt); return; } if (this.st === 'cast2') { this.castBig(dt, d, to); this.rest(dt); return; }
     super.update(dt);

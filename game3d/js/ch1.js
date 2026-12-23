@@ -8,7 +8,7 @@ export const ch = {
   notes: [['n1a', -2.8, 36.5], ['n1b', 16.2, 90.4], ['n1c', 21.5, 152.4]],
   play: cp => [ch0, ch1, ch2, ch3, ch4][cp](true),
 };
-export function titleShot() { const h = G.hero; h.gun = true; h.p = [1.2, G.W.y(1.2, 158), 158]; h.yaw = 2.5; G.cut = true; h.act = true; h.play('stand', { force: true }); G.cam.shot([{ eye: [-1.55, 1.05, 155.2], at: [0.2, 1.75, 158.4], t: 1e9, fov: 0.80, drift: 0.10 }]); }
+export function titleShot() { const h = G.hero; h.gun = true; h.p = [-0.78, G.W.y(-0.78, 70.6), 70.6]; h.yaw = 2.0; G.cut = true; h.act = true; h.go('cut'); h.play('guard', { force: true }); G.cam.shot([{ eye: [0.55, 1.34, 68.3], at: [0.34, 1.90, 71.6], t: 1e9, fov: 0.88, drift: 0.07 }]); }
 
 async function ch0() {
   const h = G.hero; Snd.play(null); G.fade = 1; cut(true); h.act = true; h.play('kneel'); h.p = [0, G.W.y(0, -3.6), -3.6]; h.yaw = 0.2; const c = npc('captain', [1.0, 0, -1.7], PI - 0.35, 'talk'); hold([0.2, 40, -30], [0, 0, 60], 0.9);

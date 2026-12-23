@@ -3,6 +3,6 @@ import { G } from './game.js'; import { Snd } from './sound.js'; import { R, Sto
 export { tickJobs, skip };
 export const CH = { 1: c1.ch, 2: c2.ch, 3: c3.ch, 4: c4.ch, 5: c5.ch, 6: cp.ch, 7: c5.dawn };
 export const files = n => [`${CH[n].dir}/level.json`, `${CH[n].dir}/sky.webp`, ...CH[n].cast.flatMap(k => [`${k}.json`, `${k}.webp`])];
-export const stop = () => { R.run++; };
+export const stop = () => { R.run++; }; export { Stop }; export const begin = () => { const me = ++R.run; return () => me === R.run; };
 export async function play(ch, cpn) { R.run++; const me = R.run; try { await CH[ch].play(cpn); } catch (e) { if (!(e instanceof Stop)) throw e; } return me === R.run; }
 export const camp = async (n, go) => { R.run++; try { await cp.play(n, go); } catch (e) { if (!(e instanceof Stop)) throw e; } }, titleShot = c1.titleShot;

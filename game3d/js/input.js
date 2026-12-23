@@ -17,7 +17,7 @@ export const In = {
   // 마우스를 화면에 가둔다. 막힌 곳이면 커서가 가장자리로 갈 때 시점이 돌게 한다
   grab() { this.tried = true; try { const p = this.cv.requestPointerLock({ unadjustedMovement: true }); p?.catch?.(() => { try { const q = this.cv.requestPointerLock(); q?.catch?.(() => { this.free = true; }); } catch { this.free = true; } }); } catch { this.free = true; } },
   release() { this.releasing = true; if (document.pointerLockElement) document.exitPointerLock(); else this.releasing = false; this.held = {}; },
-  press(a) { if (!this.held[a]) this.long[a] = 0; this.held[a] = true; this.buf[a] = a === 'dodge' || a === 'guard' ? 0.34 : 0.26; this.any++; },
+  press(a) { if (!this.held[a]) this.long[a] = 0; this.held[a] = true; this.buf[a] = a === 'dodge' || a === 'guard' ? 0.36 : a === 'atk' || a === 'heavy' ? 0.34 : 0.26; this.any++; },
   take(a) { if (this.buf[a] > 0) { this.buf[a] = 0; return true; } return false; },
   peek(a) { return this.buf[a] > 0; },
   tick(dt) { for (const k in this.held) if (this.held[k]) this.long[k] = (this.long[k] ?? 0) + dt; for (const k in this.buf) if (this.buf[k] > 0) this.buf[k] -= dt; this.edge = this.free && this.cx !== undefined ? (this.cx < 0.1 ? this.cx * 10 - 1 : this.cx > 0.9 ? (this.cx - 0.9) * 10 : 0) : 0; },
