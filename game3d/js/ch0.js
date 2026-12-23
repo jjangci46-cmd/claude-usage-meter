@@ -2,7 +2,7 @@
 import { G, slowmo, hitstop } from './game.js'; import { Snd } from './sound.js'; import { Duelist } from './bosses.js'; import { wait, until, until2, say, bark, cut, npc, foe, narr, T, hold, shot, back, talkCam } from './tools.js'; import { add, fwd, scl, rnd, PI, yawTo, turn, d2, min, max, abs, sin, cos } from './math.js'; import { feat } from './feats.js';
 export const ch = {
   name: '눈 오는 날의 문', dir: 'ch0', wait: '눈을 쓰는 중', cast: ['captain', 'soldier', 'young'],
-  look: { disc: 0, sun: [-0.36, 0.34, 0.80], sunCol: [7.4, 6.6, 5.7], fog: [0.0105, 0.10, 0.5], wet: 0, snow: 1, grade: [1.10, 1.08, 0.08, 0.90], tint: [0.98, 1.0, 1.04], tone: [0.52, 0.085, 1, 0.42], ambient: [0.13, 0.15, 0.20], amb: 'snow', bloom: 0.18 }, start: [[0, -3, 0]], cps: ['눈길'], play: async () => {},
+  look: { disc: 0, sun: [-0.36, 0.34, 0.80], sunCol: [7.4, 6.6, 5.7], fog: [0.0105, 0.10, 0.5], wet: 0, snow: 1, grade: [1.10, 1.08, 0.08, 0.90], tint: [0.98, 1.0, 1.04], tone: [0.52, 0.085, 1, 0.42], ambient: [0.13, 0.15, 0.20], amb: 'snow', fall: 5.0, bloom: 0.18 }, start: [[0, -3, 0]], cps: ['눈길'], play: async () => {},
 };
 const LESSON = { three: [['atk1', 0.46, 12], ['atk2', 0.26, 12], ['atk3', 0.36, 14]], great: [['g1', 0.56, 15, { r: 3.4 }], ['g2', 0.40, 15, { r: 3.4 }], ['atk4', 0.60, 22, { big: 1 }]], lunge: [['lunge', 0.55, 17, { far: 1 }], ['atk2', 0.36, 12]], heavy: [['h1', 0.95, 26, { red: 1, big: 1, r: 3.3 }]], rise: [['heavy', 0.5, 15], ['atk4', 0.55, 22, { big: 1 }]], dance: [['s1', 0.52, 14, { far: 1, r: 3.2 }], ['s2', 0.34, 13, { r: 3.2, a: 3.2 }], ['s3', 0.34, 13]] };
 class Master extends Duelist {
