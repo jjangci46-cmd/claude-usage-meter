@@ -100,6 +100,7 @@ for (const n in FOE_LOOK) FOE_LOOK[n].id = n; // 부품판 이름
 /* 주인공의 붉은 목도리: 사슬처럼 이어진 점 */
 function makeScarf(x, y) { return Array.from({ length: 8 }, (_, i) => ({ x: x - i * 3, y })); }
 function moveScarf(s, x, y, f, wind, t) {
+  if (Math.hypot(s[0].x - x, s[0].y - y) > 40) s.forEach((p, i) => { p.x = x - f * i * 3; p.y = y + i; }); // 순간이동하면 함께 옮긴다
   s[0].x = x; s[0].y = y;
   for (let i = 1; i < s.length; i++) {
     const p = s[i], q = s[i - 1];

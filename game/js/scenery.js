@@ -43,7 +43,7 @@ function drawBack(g, id, cam, t) {
 const strips = new Map();
 function strip(kind, T) {
   const key = kind + T.haze; let c = strips.get(key); if (c || !ART.horse || !ART.soldier) return c;
-  const q = mkCanvas(1536, 192), R = kind === 'riders', k = 192 / (R ? 40 : 30), old = FLASH; FLASH = mix(T.ground[1], T.haze, 0.3);
+  const q = mkCanvas(1536, 192), R = kind === 'riders', k = 192 / (R ? 40 : 30), old = FLASH; FLASH = mix(T.ground[1], T.haze, R ? 0.62 : 0.34);
   for (let i = 0; i < 8; i++) {
     q.save(); q.beginPath(); q.rect(i * 192, 0, 192, 192); q.clip(); q.translate(i * 192 + 96, 192 * 0.92); q.scale(k, k); const ph = (i / 8) * TAU, w = ['spear', 'musket', 'spear', 'sword'][i % 4];
     if (R) { const b = beast(q, { x: 0, y: 0, f: 1, s: 0.92, ph, mv: 1, t: i * 5 }, FOE_LOOK.horse); human(q, { x: b.back[0], y: b.back[1] + 6.5, f: 1, s: 0.8, arm: 0.1, wa: -0.55 - (i % 3) * 0.1, wep: 'spear', t: i * 4 }, FOE_LOOK.soldier); }
