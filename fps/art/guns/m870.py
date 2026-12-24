@@ -139,7 +139,7 @@ def trigger():
 
 
 def topmount():
-    r = picatinny('top', RF + 8, 15, TOP + 7.2, AN, 0, base=1.4); cut(r, loft('c', [ring(m, TOP - .02, -20, HW, e=2.35) for m in (RF - 5, RF + 200)], AN)); fin(r, .28, 2, 30); L = [r]
+    r = picatinny('top', RF + 8, 15, TOP + 7.2, AN, 0, base=1.4); cut(r, loft('c', [ring(m, TOP - .02, -20, HW, e=2.35) for m in (RF - 5, RF + 200)], AN)); fin(r, .28, 1, 30); L = [r]
     for q in (22.2, 62.2, 102.3, 142.3): L.append(weighted(lathe('ts', [(TOP + 1.0, 2.6), (TOP + 4.0, 2.6), (TOP + 4.3, 2.3), (TOP + 4.3, 0)], ST, at=(-(RF + 8 + q - .02), 0, 0), axis='z', seg=20)))
     return L
 
@@ -200,8 +200,8 @@ def railpump(p0, p1):
     """세 면에 레일이 달린 앞손잡이"""
     P = [(-15.4, -7.6, 1.5), (-17.6, -13, 2), (-17.6, TZ - 10, 3), (-10, TZ - 17.6, 3), (10, TZ - 17.6, 3), (17.6, TZ - 10, 3), (17.6, -13, 2), (15.4, -7.6, 1.5)]; o = bar('rpump', P, AN, p0, p1); cut(o, lathe('c', [(p0 - 9, 14.4), (p1 + 9, 14.4)], AN, seg=48)); cut(o, lathe('c', [(p0 - 9, TR0 + .5), (p1 + 9, TR0 + .5)], AN, at=(0, 0, TZ), seg=48)); H = []
     for e in (-1, 1):
-        for i in range(5): c = prism('c', [(-7, -2.2, 2.1), (7, -2.2, 2.1), (7, 2.2, 2.1), (-7, 2.2, 2.1)], AN, 12, 40, 6); c.data.transform(TR(p0 + 19 + 27.0 * i, 0, TZ) @ RX(-45 if e > 0 else -135)); H.append(c)
-    cut(o, lump('c', H, AN)); L = [fin(o, .6, 2, 28)]; n = int((p1 - p0 - 8 - 4.777) / 10.007) + 1; L0 = (n - 1) * 10.007 + 4.777; s = (p0 + p1 - L0) / 2
+        for i in range(5): c = prism('c', [(-7, -2.2, 2.1), (7, -2.2, 2.1), (7, 2.2, 2.1), (-7, 2.2, 2.1)], AN, 12, 40, 4); c.data.transform(TR(p0 + 19 + 27.0 * i, 0, TZ) @ RX(-45 if e > 0 else -135)); H.append(c)
+    cut(o, lump('c', H, AN)); L = [fin(o, .6, 1, 28)]; n = int((p1 - p0 - 8 - 4.777) / 10.007) + 1; L0 = (n - 1) * 10.007 + 4.777; s = (p0 + p1 - L0) / 2
     for t in (90, 180, 270): r = picatinny('prail', s, n, 23.4, AN, 0, base=0.6); r.data.transform(TR(0, 0, TZ) @ RX(t)); L.append(fin(r, .28, 1, 30))
     return L + bars(p1)
 
@@ -210,7 +210,7 @@ def shield(a, b):
     """총열 위 구멍 뚫린 방열판"""
     R0, R1, A = 15.6, 16.8, radians(118); K = 32; T_ = [-A + 2 * A * k / K for k in range(K + 1)]; S_ = [(R1 * sin(t), R1 * cos(t)) for t in T_] + [(R0 * sin(t), R0 * cos(t)) for t in reversed(T_)]; o = bar('shield', S_, PH, a, b); H = []; n = int((b - a - 20) / 19.0)
     for r, t in enumerate((-78, -39, 0, 39, 78)):
-        for i in range(n - (r % 2)): c = lathe('c', [(10, 4.9), (24, 4.9)], PH, axis='z', seg=16); c.data.transform(TR(a + 16 + 19.0 * i + (9.5 if r % 2 else 0), 0, 0) @ RX(t)); H.append(c)
+        for i in range(n - (r % 2)): c = lathe('c', [(10, 4.9), (24, 4.9)], PH, axis='z', seg=20); c.data.transform(TR(a + 16 + 19.0 * i + (9.5 if r % 2 else 0), 0, 0) @ RX(t)); H.append(c)
     cut(o, lump('c', H, PH)); L = [round_x(fin(o, .3, 1, 38), 24)]
     for m in (a + 5, b - 5):
         c = lathe('band', [(m - 4.2, 12.0), (m - 4.2, 17.0), (m - 3.8, 17.4), (m + 3.8, 17.4), (m + 4.2, 17.0), (m + 4.2, 12.0)], PH, seg=48); cut(c, box('c', m - 9, m + 9, -30, 30, -40, -9.0, PH)); L.append(fin(c, .3, 1, 50))
