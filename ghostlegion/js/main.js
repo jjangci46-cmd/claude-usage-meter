@@ -5,7 +5,9 @@ Object.assign(G, { npcs: [], hooks: [], walls: [], kills: 0, cp: 0, real: 0, slo
 // 옛 저장은 모양이 다를 수 있다. 빠진 것은 채운다
 const mend = r => { if (!r?.inv?.st) return null; const q = { ...r, got: r.got ?? {}, flags: r.flags ?? {}, inv: { ...newInv(), ...r.inv } }; if (!(q.ver >= 2)) { q.ver = 2; if (q.ch >= 4 || q.clear >= 4) { q.ch = 4; q.cp = 0; q.clear = min(3, q.clear ?? 0); } }
   // 6장이 생기기 전에 7장까지 간 저장은 6장으로 데려가고, 이미 깬 7장은 건너뛴다
-  if (!(q.ver >= 3)) { q.ver = 3; if (q.ch >= 6 || q.clear >= 6) { if (q.clear >= 7) q.flags = { ...q.flags, did7: true }; q.ch = 6; q.cp = 0; q.clear = 5; } } return q; };
+  if (!(q.ver >= 3)) { q.ver = 3; if (q.ch >= 6 || q.clear >= 6) { if (q.clear >= 7) q.flags = { ...q.flags, did7: true }; q.ch = 6; q.cp = 0; q.clear = 5; } }
+  // 그때의 마지막 장까지 깬 저장은 새로 생긴 다음 장으로 이어 준다
+  if (q.cp === 0 && q.ch === q.clear && Story.after(q.ch) !== q.ch) q.ch = Story.after(q.ch); return q; };
 const clone = o => JSON.parse(JSON.stringify(o)), fresh = () => ({ ch: 1, cp: 0, inv: newInv(), flags: {}, got: {}, t: 0, kills: 0, deaths: 0, diff: G.diff, clear: 0, ver: 3 });
 G.saveSet = () => store.set('set', { ...G.set, diff: G.diff });
 G.saveGame = () => { const r = G.run; if (!r) return; r.t = G.playT ?? 0; r.kills = G.kills; r.diff = G.diff; if (r.gate === undefined && G.mode === 'play') { r.cp = G.cp; r.ch = G.ch; } const q = { ...r }; delete q.gate; store.set('run', q); };
