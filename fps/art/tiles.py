@@ -1,0 +1,6 @@
+"""벽·바닥 무늬(Poly Haven, CC0) → 웹용. python tiles.py 1k폴더 2k폴더 출력폴더"""
+import sys, os, numpy as np; from PIL import Image
+a, b, out = sys.argv[1:4]; os.makedirs(out, exist_ok=True); t = 0
+for k, (n, s, hue) in dict(floor=('concrete_floor_worn_001', 2048, None), block=('concrete_wall_004', 1024, None), iron=('corrugated_iron_02', 1024, None), steel=('green_metal_rust', 1024, None), plaster=('painted_plaster_wall', 1024, None), shutter=('painted_metal_shutter', 1024, None), contain=('blue_metal_plate', 1024, None), wood=('plywood', 1024, None), trim=('concrete_wall_008', 1024, None), ground=('concrete_floor_02', 1024, None)).items():
+    d = f'{b}/{n}' if os.path.exists(f'{b}/{n}/Color.jpg') else f'{a}/{n}'; f = lambda q, m='RGB': Image.open(f'{d}/{q}.jpg').convert(m).resize((s, s), Image.LANCZOS); c = f('Color'); c.save(f'{out}/{k}_base.webp', quality=84, method=5); f('Normal').save(f'{out}/{k}_normal.webp', quality=88, method=5); o = np.dstack([np.asarray(f('AO', 'L')), np.asarray(f('Rough', 'L')), np.zeros((s, s), np.uint8)]); Image.fromarray(o).save(f'{out}/{k}_orm.webp', quality=80, method=5); z = sum(os.path.getsize(f'{out}/{k}_{q}.webp') for q in ('base', 'normal', 'orm')) // 1024; t += z; m = (np.asarray(c).astype(float) / 255) ** 2.2; print(k, z, 'KB', '바탕', m.mean((0, 1)).round(3), '거칠기', o[..., 1].mean().round(0))
+print('합', t, 'KB')

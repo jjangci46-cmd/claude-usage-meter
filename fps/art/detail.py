@@ -1,0 +1,9 @@
+"""고운 결 무늬 네 장을 세로로 붙인다. 빨강·초록 = 법선, 파랑 = 밝기. python detail.py 재질폴더 출력.webp
+0 그물천(waffle_pique_cotton) 1 가죽(leather_white) 2 립스톱(직접 짠 무늬) 3 스웨이드(scuba_suede). 재질은 Poly Haven(CC0)"""
+import sys, numpy as np; from PIL import Image; from scipy.ndimage import gaussian_filter
+src, out = sys.argv[1:3]; S = 512
+def photo(n, k):
+    f = lambda q, m: np.asarray(Image.open(f'{src}/{n}/{q}.jpg').convert(m).resize((S, S), Image.LANCZOS)).astype(float); a = f('Normal', 'RGB') / 255; c = f('Color', 'L'); xy = (a[..., :2] - a[..., :2].mean((0, 1))); xy *= k / xy.std(); c = (c / c.mean() - 1); c *= .06 / max(c.std(), 1e-6); return np.dstack([xy + .5, c + .5])
+def ripstop(n=64):
+    y, x = np.mgrid[0:S, 0:S] / S * n; r = np.random.RandomState(4); jx, jy = r.normal(0, .05, n), r.normal(0, .05, n); ix, iy = x.astype(int), y.astype(int); big = lambda i: np.isin(i % 16, (0, 1)); hx = np.sin((x - ix) * np.pi) ** .6 * (1 + jx[ix]); hy = np.sin((y - iy) * np.pi) ** .6 * (1 + jy[iy]); over = ((ix + iy * 1) % 4 < 2); over = np.where(big(ix), True, np.where(big(iy), False, over)); h = np.where(over, hx + .25 * big(ix) + .3 * np.sin(((y + ix * .5) % 2) / 2 * np.pi), hy + .25 * big(iy) + .3 * np.sin(((x + iy * .5) % 2) / 2 * np.pi)); h = gaussian_filter(h, 1.0, mode='wrap'); gx = (np.roll(h, -1, 1) - np.roll(h, 1, 1)); gy = (np.roll(h, -1, 0) - np.roll(h, 1, 0)); k = .085 / np.std([gx, gy]); c = (h - h.mean()) * .16 + gaussian_filter(r.normal(0, 1, (S, S)), 1.2, mode='wrap') * .1; return np.dstack([.5 - gx * k, .5 + gy * k, .5 + c])
+a = np.concatenate([photo('waffle_pique_cotton', .10), photo('leather_white', .06), ripstop(), photo('scuba_suede', .06)]); Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8)).save(out, quality=90, method=6); import os; print(os.path.getsize(out) // 1024, 'KB')

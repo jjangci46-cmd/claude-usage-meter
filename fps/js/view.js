@@ -1,0 +1,70 @@
+// 화면: 물리 기반 재질, 실제 장소에서 찍은 빛, 세상과 손에 든 총을 다른 화각으로 겹쳐 그린다
+import * as T from 'three';
+import { EffectComposer } from '../lib/post/EffectComposer.js';
+import { Pass, FullScreenQuad } from '../lib/post/Pass.js';
+import { UnrealBloomPass } from '../lib/post/UnrealBloomPass.js';
+
+const unzip = async b64 => { const r = atob(b64), u = new Uint8Array(r.length); for (let i = 0; i < r.length; i++) u[i] = r.charCodeAt(i); return new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); };
+
+// 환경 사진 → 비추는 빛. 거칠기마다 미리 흐려 둔 그림(PMREM)으로 바꾼다
+export async function loadEnv(renderer, url) {
+  const j = await (await fetch(url)).json(), s = new Uint16Array(await unzip(j.gz)), n = j.w * j.h, d = new Uint16Array(n * 4), one = T.DataUtils.toHalfFloat(1);
+  for (let i = 0; i < n; i++) { d[i * 4] = s[i * 3]; d[i * 4 + 1] = s[i * 3 + 1]; d[i * 4 + 2] = s[i * 3 + 2]; d[i * 4 + 3] = one; }
+  const t = new T.DataTexture(d, j.w, j.h, T.RGBAFormat, T.HalfFloatType); t.mapping = T.EquirectangularReflectionMapping; t.minFilter = t.magFilter = T.LinearFilter; t.colorSpace = T.LinearSRGBColorSpace; t.needsUpdate = true;
+  const p = new T.PMREMGenerator(renderer), env = p.fromEquirectangular(t).texture; p.dispose(); return { env, sky: t };
+}
+
+// 세상을 그리고, 깊이만 지운 뒤 손과 총을 덧그린다. 그래야 총이 벽을 뚫지 않는다
+class WorldPass extends Pass {
+  constructor(v) { super(); this.v = v; this.needsSwap = false; }
+  render(r, write, read) { const v = this.v; r.setRenderTarget(read); r.autoClear = false; r.clear(); r.render(v.scene, v.cam); if (v.shafts) v.shafts.render(r, read, v.cam, v.time); if (v.gun.visible) { r.clearDepth(); r.render(v.gun, v.gunCam); } }
+}
+// 먼지 낀 공기에 드러나는 햇살: 시선을 따라가며 그늘인지 볕인지 그림자 지도에 물어 더한다
+export class Shafts {
+  constructor(sun, dir, color, E, steps = 20, k = 0.5) {
+    this.k = k; this.rt = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, depthBuffer: false }); this.sun = sun; const vs = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
+    this.m = new T.ShaderMaterial({ depthTest: false, depthWrite: false, defines: { STEPS: steps }, uniforms: { uD: { value: null }, uS: { value: null }, uSM: { value: new T.Matrix4() }, uIV: { value: new T.Matrix4() }, uIP: { value: new T.Matrix4() }, uL: { value: dir }, uC: { value: new T.Color().copy(color).multiplyScalar(E) }, uT: { value: 0 }, uK: { value: 0.027 } }, vertexShader: vs,
+      fragmentShader: `precision highp sampler2DShadow; varying vec2 vUv; uniform sampler2D uD; uniform sampler2DShadow uS; uniform mat4 uSM, uIV, uIP; uniform vec3 uL, uC; uniform float uT, uK;
+      float h31(vec3 p){ p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); } float n3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(mix(h31(i), h31(i + vec3(1,0,0)), f.x), mix(h31(i + vec3(0,1,0)), h31(i + vec3(1,1,0)), f.x), f.y), mix(mix(h31(i + vec3(0,0,1)), h31(i + vec3(1,0,1)), f.x), mix(h31(i + vec3(0,1,1)), h31(i + 1.), f.x), f.y), f.z); }
+      void main(){ float d = texture2D(uD, vUv).r; vec4 v = uIP * vec4(vUv * 2. - 1., d * 2. - 1., 1.); v.xyz /= v.w; vec3 o = uIV[3].xyz, e = (uIV * vec4(v.xyz, 1.)).xyz, r = e - o; float L = length(r); r /= L; L = min(L, 42.); float st = L / float(STEPS), j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))) + uT * 7.13), a = 0.; float c = dot(r, -uL), g = .58; float ph = (1. - g * g) / (12.566 * pow(1. + g * g + 2. * g * c, 1.5)) + .012;
+        for (int i = 0; i < STEPS; i++) { vec3 p = o + r * st * (float(i) + j); vec4 s = uSM * vec4(p, 1.); if (s.x < 0. || s.x > 1. || s.y < 0. || s.y > 1.) continue; float l = texture(uS, vec3(s.xy, s.z - .0006)); if (l > 0.) a += l * (.55 + .9 * n3(p * .55 + vec3(uT * .05, -uT * .03, uT * .02))) * exp(-.012 * st * float(i)); }
+        gl_FragColor = vec4(uC * ph * a * st * uK, 1.); }` });
+    this.b = new T.ShaderMaterial({ depthTest: false, depthWrite: false, transparent: true, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor, uniforms: { t: { value: this.rt.texture }, d: { value: null }, px: { value: new T.Vector2() } }, vertexShader: vs, fragmentShader: 'varying vec2 vUv; uniform sampler2D t, d; uniform vec2 px; float lz(vec2 u){ return 1. / max(1.0005 - texture2D(d, u).r, 1e-6); } void main(){ vec3 c = vec3(0.); float w = 0., z = lz(vUv); for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 o = (floor(vUv / px) + .5 + vec2(x, y) * 1.4) * px; float k = exp(-float(x * x + y * y) * .35) * (.002 + exp(-abs(lz(o) - z) / z * 14.)); c += texture2D(t, o).rgb * k; w += k; } gl_FragColor = vec4(c / w, 0.); }' }); this.q = new FullScreenQuad(this.m); this.q2 = new FullScreenQuad(this.b);
+  }
+  render(r, read, cam, t) { const sh = this.sun.shadow; if (!sh.map || !read.depthTexture) return; const w = Math.max(2, Math.floor(read.width * this.k)), h = Math.max(2, Math.floor(read.height * this.k)); if (this.rt.width !== w || this.rt.height !== h) { this.rt.setSize(w, h); this.b.uniforms.px.value.set(1 / w, 1 / h); } const u = this.m.uniforms; u.uD.value = read.depthTexture; u.uS.value = sh.map.depthTexture; u.uSM.value = sh.matrix; u.uIV.value = cam.matrixWorld; u.uIP.value = cam.projectionMatrixInverse; u.uT.value = t % 100; r.setRenderTarget(this.rt); this.q.render(r); r.setRenderTarget(read); this.b.uniforms.d.value = read.depthTexture; this.q2.render(r); }
+}
+
+// 마지막 손질: 필름 톤, 렌즈 가장자리의 색 번짐, 어두운 모서리, 낱알
+const LENS = {
+  uniforms: { tDiffuse: { value: null }, uT: { value: 0 }, uEx: { value: 1 }, uHurt: { value: 0 }, uAim: { value: 0 }, uA: { value: 1.78 } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }',
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float uT, uEx, uHurt, uAim, uA; varying vec2 vUv;
+  float h(vec2 p){ p = fract(p * vec2(443.897, 441.423)); p += dot(p, p + 19.19); return fract(p.x * p.y); }
+  // AgX: 밝은 곳이 하얗게 타지 않고 필름처럼 눕는다
+  vec3 agx(vec3 v){ const mat3 M = mat3(.842479062253094, .0423282422610123, .0423756549057051, .0784335999999992, .878468636469772, .0784336, .0792237451477643, .0791661274605434, .879142973793104);
+    v = M * max(v, 1e-6); v = clamp(log2(v), -12.47393, 4.026069); v = (v + 12.47393) / 16.5; vec3 x2 = v * v, x4 = x2 * x2;
+    v = 15.5 * x4 * x2 - 40.14 * x4 * v + 31.96 * x4 - 6.868 * x2 * v + .4298 * x2 + .1191 * v - .00232;
+    float l = dot(v, vec3(.2126, .7152, .0722)); v = l + (pow(max(v * vec3(1.02, 1.0, .985), 0.), vec3(1.16)) - l) * 1.12;
+    const mat3 I = mat3(1.19687900512017, -.0528968517574562, -.0529716355144438, -.0980208811401368, 1.15190312990417, -.0980434501171241, -.0990297440797205, -.0989611768448433, 1.15107367264116); return clamp(I * v, 0., 1.); }
+  void main(){ vec2 c = vUv - .5; float r2 = dot(c * vec2(uA, 1.) / uA, c * vec2(uA, 1.) / uA), k = r2 * .0065; vec3 q = vec3(texture2D(tDiffuse, vUv - c * k).r, texture2D(tDiffuse, vUv).g, texture2D(tDiffuse, vUv + c * k).b);
+    q *= uEx * (1. - smoothstep(.10, .62, r2 * (1.6 + uAim)) * (.55 + .25 * uAim)); vec3 o = agx(q); float g = dot(o, vec3(.3, .6, .1)); o = mix(o, vec3(g * 1.05, g * .42, g * .38), uHurt * smoothstep(.02, .30, r2) * .85);
+    o += (h(vUv * vec2(1913., 1077.) + fract(uT) * 61.) - .5) * .032 * (1. - g * .6); gl_FragColor = vec4(o, 1.); }`,
+};
+class LensPass extends Pass {
+  constructor() { super(); this.m = new T.ShaderMaterial({ ...LENS, uniforms: T.UniformsUtils.clone(LENS.uniforms), depthTest: false, depthWrite: false }); this.q = new FullScreenQuad(this.m); }
+  get u() { return this.m.uniforms; }
+  render(r, write, read) { this.u.tDiffuse.value = read.texture; r.setRenderTarget(this.renderToScreen ? null : write); this.q.render(r); }
+}
+
+export class View {
+  constructor(canvas, o = {}) {
+    const r = (this.r = new T.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false })); r.toneMapping = T.NoToneMapping; r.outputColorSpace = T.LinearSRGBColorSpace; r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap; r.info.autoReset = true;
+    this.scene = new T.Scene(); this.gun = new T.Scene(); this.cam = new T.PerspectiveCamera(75, 1.78, 0.05, 400); this.gunCam = new T.PerspectiveCamera(54, 1.78, 0.012, 12); this.samples = o.samples ?? 4; this.scale = o.scale ?? 1; this.build(); addEventListener('resize', () => this.size());
+  }
+  build() {
+    const t = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, samples: this.samples, depthTexture: new T.DepthTexture(4, 4, T.UnsignedIntType) }); this.c = new EffectComposer(this.r, t); this.world = new WorldPass(this); this.bloom = new UnrealBloomPass(new T.Vector2(4, 4), 0.045, 0.5, 2.2); this.lens = new LensPass(); for (const p of [this.world, this.bloom, this.lens]) this.c.addPass(p); this.size();
+  }
+  size() { const w = innerWidth, h = innerHeight; this.r.setPixelRatio(Math.min(devicePixelRatio || 1, 2) * this.scale); this.r.setSize(w, h, false); this.c.setPixelRatio(this.r.getPixelRatio()); this.c.setSize(w, h); for (const c of [this.cam, this.gunCam]) { c.aspect = w / h; c.updateProjectionMatrix(); } this.lens.u.uA.value = w / h; }
+  draw(t) { this.time = t; this.lens.u.uT.value = t; this.c.render(); }
+}
+export { T };

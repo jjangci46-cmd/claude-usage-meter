@@ -1,0 +1,7 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>재질 시험대</title><style>html,body{margin:0;height:100%;overflow:hidden;background:#000}canvas{width:100%;height:100%;display:block}</style>
+<script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script></head><body><canvas id="cv"></canvas><script type="module">
+import { View, loadEnv, T } from './js/view.js';
+const v = new View(document.getElementById('cv')); window.V = v; window.T3 = T;
+window.setEnv = async (n, k = 1) => { const e = await loadEnv(v.r, `data/env/${n}.json`); for (const s of [v.scene, v.gun]) { s.environment = e.env; s.environmentIntensity = k; } v.scene.background = e.sky; v.scene.backgroundBlurriness = 0.12; v.scene.backgroundIntensity = k; return true; };
+window.ready = true;
+</script></body></html>
