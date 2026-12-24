@@ -26,7 +26,7 @@ def setup(night=False):
             P = [Vector(p) for p in v[:4]]; u, h = P[1] - P[0], P[3] - P[0]; d = bpy.data.lights.new(k, 'AREA'); d.shape = 'RECTANGLE'; d.size, d.size_y = u.length, h.length; d.cycles.is_portal = True; o = bpy.data.objects.new(k, d); n = u.cross(h).normalized(); cn = sum(P, Vector()) / 4; n = n if (Vector(v[4]) - cn).dot(n) > 0 else -n; X = u.normalized(); M = Matrix((X, (-n).cross(X), -n)).transposed().to_4x4(); M.translation = cn - n * .12; o.matrix_world = M
         elif k == 'room':                                                                            # 낮에 방 안을 조금 밝히는 빛
             if night: continue
-            d = bpy.data.lights.new(k, 'POINT'); d.energy = 2.6 * v[3]; d.color = (1., .92, .80); d.shadow_soft_size = .5; o = bpy.data.objects.new(k, d); o.location = v[:3]
+            d = bpy.data.lights.new(k, 'POINT'); d.energy = 4.5 * v[3]; d.color = (1., .92, .80); d.shadow_soft_size = .5; o = bpy.data.objects.new(k, d); o.location = v[:3]
         elif k == 'flood':
             if not night: continue
             d = bpy.data.lights.new(k, 'SPOT'); d.energy = 900; d.color = (1., .72, .42); d.spot_size = radians(138); d.spot_blend = .6; d.shadow_soft_size = .12; o = bpy.data.objects.new(k, d); o.location = v
