@@ -69,7 +69,7 @@ def uv():
     for o in L:
         q = o.modifiers.new('t', 'TRIANGULATE'); q.quad_method = q.ngon_method = 'BEAUTY'
         if hasattr(q, 'keep_custom_normals'): q.keep_custom_normals = True
-        apply(o); d = o.data; bad = [p.index for p in d.polygons if p.area < 1e-3]                    # 넓이 없는 조각 하나가 그림 전체를 차지하는 일을 막는다
+        apply(o); d = o.data; bad = [p.index for p in d.polygons if p.area < 1e-2 and p.area < 2e-6 * max((d.vertices[a].co - d.vertices[b].co).length_squared for a, b in p.edge_keys)]                    # 넓이 없는 조각 하나가 그림 전체를 차지하는 일을 막는다
         if bad: import bmesh; b = bmesh.new(); b.from_mesh(d); b.faces.ensure_lookup_table(); bmesh.ops.delete(b, geom=[b.faces[i] for i in bad], context='FACES_ONLY'); b.to_mesh(d); b.free(); print('  없앤 조각', o.name, len(bad))
         while o.data.uv_layers: o.data.uv_layers.remove(o.data.uv_layers[0])
         o.data.uv_layers.new(name='UVMap')

@@ -1,6 +1,6 @@
 // 손과 총은 세상과 따로 그리므로, 서 있는 자리의 빛을 넘겨받아야 같은 곳에 있는 것처럼 보인다
 import * as T from 'three';
-export const LIT = { uAC: { value: Array.from({ length: 6 }, () => new T.Color(0.3, 0.3, 0.3)) }, uG2W: { value: new T.Matrix3() }, uOn: { value: 0 }, uRef: { value: 0.30 }, uGain: { value: 1.8 }, uNight: { value: 0 } };
+export const LIT = { uAC: { value: Array.from({ length: 6 }, () => new T.Color(0.3, 0.3, 0.3)) }, uG2W: { value: new T.Matrix3() }, uOn: { value: 0 }, uRef: { value: 0.30 }, uGain: { value: 1.6 }, uNight: { value: 0 } };
 const CH = T.ShaderChunk, rep = (s, a, b) => { if (!s.includes(a)) throw Error('셰이더에서 못 찾음: ' + a.slice(0, 60)); return s.replace(a, b); };
 const MAPS = rep(rep(CH.lights_fragment_maps, 'irradiance += getIBLIrradiance( geometryNormal );', 'vec3 aIrr = acubeG(uG2W * geometryNormal) * uGain; irradiance += mix(getIBLIrradiance( geometryNormal ), aIrr, uOn);'), 'radiance += iblRadiance;', 'radiance += iblRadiance * mix(1., clamp(dot(aIrr, vec3(.3, .6, .1)) / uRef, .04, 2.5), uOn);');
 const ENV = rep(CH.envmap_physical_pars_fragment, 'reflectVec = transformDirectionByInverseViewMatrix( reflectVec, viewMatrix );\n\t\t\tvec4', 'reflectVec = mix( transformDirectionByInverseViewMatrix( reflectVec, viewMatrix ), uG2W * reflectVec, uOn );\n\t\t\tvec4');

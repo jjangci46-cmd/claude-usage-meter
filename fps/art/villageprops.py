@@ -66,6 +66,6 @@ def bag():
         for i in range(nx + 1):
             u = i / nx * 2 - 1; t = j / ny * 2 * pi; e = (1 - abs(u) ** 5) ** .5 * (1 - .14 * abs(u) ** 2); f = max(.10, e); y = b * f * np.sign(cos(t)) * abs(cos(t)) ** .72; z = h * f * np.sign(sin(t)) * abs(sin(t)) ** .85; n_ = 1 + .05 * sin(u * 9 + 2) * sin(t * 3) + .04 * sin(u * 17 + t * 2); V.append(np.array([a * u + .01 * sin(t * 2), y * n_, z * n_ + h - .010 * cos(u * 3)])); U.append((u * .5 * .9, j / ny * .8))
     for j in range(ny):
-        for i in range(nx): k = j * (nx + 1) + i; F.append((k, k + 1, k + nx + 2, k + nx + 1))
+        for i in range(nx): k = j * (nx + 1) + i; F.append((k, k + nx + 1, k + nx + 2, k + 1))
     own('sandbag_01', V, F, U, [0] * len(F), [('sandbag', dict(diff=tint(im('rough_linen', 'Color'), (.36, .285, .185), 1.6), nor_gl=im('rough_linen', 'Normal'), arm=arm('rough_linen', k=1.1)))])
 bag(); bpy.ops.wm.save_as_mainfile(filepath=out)
