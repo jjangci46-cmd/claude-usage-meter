@@ -1,5 +1,5 @@
 // 승객: 쓰러뜨린 적을 막차에 태운다. 부르면 내려서 함께 싸우고, 쓰러져도 잠시 뒤 다시 내린다
-import { Mate } from './mate.js'; import { G, hitstop } from './game.js'; import { Snd } from './sound.js'; import * as Sys from './sys.js'; import { crewMax } from './items.js'; import { add, fwd, d2, rnd, sin, cos, min, max, PI, TAU, clamp, pick, yawTo } from './math.js';
+import { Mate } from './mate.js'; import { G, hitstop } from './game.js'; import { Snd } from './sound.js'; import * as Sys from './sys.js'; import { crewMax } from './items.js'; import { add, fwd, d2, rnd, sin, cos, min, max, PI, TAU, clamp, pick, yawTo, damp } from './math.js';
 const GLOW = [0.95, 0.56, 0.16];
 // 종류마다 [모형, 크기, 체력, 피해, 칼 길이, 이름]
 export const TYPE = { rat: ['rat', 0.88, 90, 10, 0.6, '굴쥐'], bat: ['rat', 0.88, 80, 10, 0.6, '굴쥐'], usher: ['usher', 1, 150, 14, 0.95, '승무원 인형'], lampman: ['usher', 1, 120, 13, 0.95, '등불 승무원'], chief: ['usher', 1.12, 240, 20, 1.05, '객실장'], mole: ['mole', 1.14, 260, 22, 1.1, '두더지 광부'], digger: ['mole', 1.14, 220, 20, 1.1, '두더지 광부'], punch: ['punch', 1.06, 700, 40, 1.35, '검표원'], iron: ['iron', 1.5, 900, 52, 1.5, '무쇠코'] };
@@ -7,10 +7,13 @@ export const TYPE = { rat: ['rat', 0.88, 90, 10, 0.6, '굴쥐'], bat: ['rat', 0.
 export function door(p, yaw, k = 1, c = GLOW) { let t = 0; const w = 0.62 * k, h = 2.15 * k, R = [cos(yaw), 0, -sin(yaw)]; G.things.push({ update(dt) { t += dt; if (t > 0.95) this.dead = true; }, draw() { const u = clamp(t / 0.16) * clamp((0.95 - t) / 0.3), a = w * u, L = (x0, x1, y0, y1, col, al) => G.R.ribbon([[add(add(p, R, x0), [0, y0, 0]), add(add(p, R, x1), [0, y0, 0])], [add(add(p, R, x0), [0, y1, 0]), add(add(p, R, x1), [0, y1, 0])]], col, al, 0.0, 0.2); L(-a, a, 0.02, h, [c[0] * 2.2, c[1] * 2.2, c[2] * 2.2], 0.55 * u); L(-a - 0.05, -a, 0, h, [6, 4, 1.6], u); L(a, a + 0.05, 0, h, [6, 4, 1.6], u); } }); G.fx.light(add(p, [0, 1.2, 0]), 26, [1, 0.72, 0.36], 6); }
 export class Rider extends Mate {
   constructor(c, p, yaw) { const T = TYPE[c.k], lv = c.lv; super(T[0], p, yaw, c.n, { k: T[1], hp: T[2] * (1 + 0.16 * (lv - 1)), d: T[3] * (1 + 0.10 * (lv - 1)), blade: T[4], slot: slot(G.mates.length), atk: c.k === 'mole' || c.k === 'iron' || c.k === 'digger' ? ['f_chop', 'f_slash'] : ['f_chop', 'f_slash', 'f_combo', 'f_lunge'] }); this.c = c; this.shade = GLOW; this.boss = c.boss; this.r = 0.42 * T[1]; if (!c.boss) this.tagE.classList.add('mini'); }
-  update(dt) { super.update(dt); if (!this.dead) this.eyes(); if (this.off2) { this.gone = min(1, this.gone + dt * 2.6); if (this.gone >= 1) { this.off(); G.npcs = G.npcs.filter(n => n !== this); G.mates = G.mates.filter(n => n !== this); } } }
+  // 카메라를 가로막으면 흐려진다
+  update(dt) { super.update(dt); { const e = G.cam.eye, d = Math.hypot(e[0] - this.p[0], e[2] - this.p[2]); this.near = damp(this.near ?? 0, G.cut ? 0 : max(clamp((3.3 * this.k - d) / 1.1) * 0.8, veil(this, e)), 10, dt); } if (!this.dead && !(this.near > 0.3)) this.eyes(); if (this.off2) { this.gone = min(1, this.gone + dt * 2.6); if (this.gone >= 1) { this.off(); G.npcs = G.npcs.filter(n => n !== this); G.mates = G.mates.filter(n => n !== this); } } }
   tag() { if (this.c.boss || this.hp < this.max * 0.98) super.tag(); else if (this.sh !== 0) { this.sh = 0; this.tagE.style.opacity = 0; } }
   fall() { super.fall(); this.c.back = G.time + (this.c.boss ? 14 : 9); G.fx.ember(this.chest(), 24, { c: [5, 3, 0.9], v: 2 }); Snd.at('stone', this.p, 1.6, 0.6); }
 }
+// 카메라와 새벽 사이에 끼어 있으면 가리는 만큼 흐려진다
+const veil = (m, e) => { const h = G.hero.p, x = h[0] - e[0], z = h[2] - e[2], L = x * x + z * z || 1, t = ((m.p[0] - e[0]) * x + (m.p[2] - e[2]) * z) / L; if (t < 0 || t > 0.93) return 0; const q = Math.abs((m.p[0] - e[0]) * z - (m.p[2] - e[2]) * x) / Math.sqrt(L); return clamp((0.85 * m.k - q) / 0.35) * 0.72; };
 const slot = i => { const r = 1.9 + 1.25 * Math.floor(i / 5), a = PI + ((i % 5) - 2) * 0.52; return [sin(a) * r * 1.15, cos(a) * r]; };
 export const out = () => G.mates.filter(m => m.c);
 const spot = i => { const h = G.hero, s = slot(i), y = h.yaw; for (let k = 1; k > 0.15; k -= 0.2) { const x = h.p[0] + (cos(y) * s[0] + sin(y) * s[1]) * k, z = h.p[2] + (-sin(y) * s[0] + cos(y) * s[1]) * k; if (G.W.free(x, z, 0.5)) return [x, G.W.y(x, z), z]; } return [...h.p]; };
