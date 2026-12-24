@@ -3,7 +3,7 @@ import { join } from './mate.js'; import { G, slowmo } from './game.js'; import 
 import { wait, until, say, bark, cut, npc, foe, pack, cleared, save, until2, narr, back, hold, shot, ring } from './tools.js'; import { add, fwd, rnd, PI, sin, cos, yawTo, TAU } from './math.js';
 export const ch = {
   name: '측정 불가', dir: 'bridge', wait: '한강 다리를 건너는 중', lv: 28, cast: ['dowun', 'inkman', 'scribe', 'irae', 'yuna', 'elf', 'silvaen', 'boneman', 'dokk', 'headless', 'burden', 'lost', 'jeok', 'ghoul', 'serpent'],
-  look: { disc: 0, sun: [0.42, 0.66, 0.62], sunCol: [1.3, 1.6, 2.8], fog: [0.0068, 0.04, 0.4], wet: 1.0, grade: [1.45, 1.16, 0.14, 0.80], tint: [0.95, 0.97, 1.07], tone: [0.44, 0.10, 1, 0.40], ambient: [0.060, 0.066, 0.095], amb: 'ash', bloom: 0.20 },
+  look: { disc: 0, sun: [0.42, 0.66, 0.62], sunCol: [1.3, 1.6, 2.8], fog: [0.0068, 0.04, 0.4], wet: 0.55, grade: [1.45, 1.16, 0.14, 0.80], tint: [0.95, 0.97, 1.07], tone: [0.44, 0.10, 1, 0.40], ambient: [0.060, 0.066, 0.095], amb: 'ash', bloom: 0.20 },
   start: [[0, 0, 0], [0, 58, 0], [0, 108, 0]], cps: ['다리 위', '멈춘 차들 사이', '다리 한가운데'], notes: [['h1', 6.6, 34], ['h2', -4.6, 90]], chests: [['a', -7.4, 79, 90, { soul: 420 }]], kegs: [[5.2, 45], [-2.0, 88]],
   play: async cp => { G.fadeTo = 0; return [p0, p1, p2][cp](true); } };
 const up = () => { G.onDuty = undefined; if (G.inv.crew.length) Crew.call(true); };

@@ -6,6 +6,10 @@ const hit = (h, f, A, k = 1, from) => { if (f.giant) { const s = f.near(h.p, 5, 
 const seq = (n, gap, fn, first = 0) => { let t = -first, i = 0; G.things.push({ update(dt) { t += dt; while (i < n && t >= i * gap) fn(i++); if (i >= n) this.dead = true; } }); };
 const ice = (p, hgt) => G.things.push({ t: 0, r: rnd(TAU), update(dt) { this.t += dt; if (this.t > 1.3) this.dead = true; }, draw(put) { const u = this.t < 0.08 ? this.t / 0.08 : this.t > 0.95 ? max(0, 1 - (this.t - 0.95) / 0.35) : 1; for (const [a, k] of [[0, 1], [2.2, 0.66], [4.3, 0.6]]) put(G.inst.spike, [p[0] + sin(a + this.r) * 0.28 * (k < 1), p[1] - (1 - u) * hgt * 1.1, p[2] + cos(a + this.r) * 0.28 * (k < 1)], hgt * k, qyaw(this.r + a), 0, [0.10, 0.42, 0.62]); } });
 const ARTS0 = {
+  // 시간이 멎는다: 둘레의 적이 얼어붙고, 늦게 한꺼번에 베인다
+  still(h) { const p = [...h.p], L = near(p, 8, 12); Snd.sfx('slow', 0.8, 1.4); G.fx.ring(p, 9, [5, 3.6, 1.2], 0.6); G.R.flash?.(0.2); for (const f of L) if (!f.giant) f.freeze?.(1.5); seq(3, 0.16, i => { Snd.at('flash', p, 1.1 + i * 0.1, 0.8); for (const f of L) { if (f.dead) continue; const c = f.giant ? f.near(h.p, 6, h.yaw, 3)?.p ?? f.p : f.chest(1.1), a = rnd(TAU); G.fx.slash(c, norm([cos(a), sin(a) * 0.7, rnd(-0.4, 0.4)]), 2.6, [8, 5, 1.6], 0.2); hit(h, f, { d: 13, po: 14, k: 1, s: 0, re: 'stag', dir: [1, 0] }, 1, p); } }, 0.5); },
+  // 밀물: 앞으로 세 겹의 물결이 밀려가며 적을 쓸어 낸다
+  surge(h) { const y = h.yaw, p0 = [...h.p]; seq(3, 0.22, w => { Snd.at('wave', p0, 0.7 + w * 0.1, 1.2); G.fx.shake(0.3); G.waves.push({ p: add(add(p0, fwd(y), 1), [0, 0.8, 0]), y: y + (w - 1) * 0.28, v: 17, t: 0, hit: new Set(), c: [0.8, 5.0, 4.4], r: 2.6, tilt: 0.05 }); for (let i = 0; i < 14; i++) { const q = add(p0, fwd(y + rnd(-0.5, 0.5)), rnd(1, 7)); G.fx.add({ k: 0, p: up(q, 0.2), v: [sin(y) * 6, rnd(2, 5), cos(y) * 6], l: rnd(0.4, 0.8), s: 0.10, s1: 0.03, c: [0.6, 2.4, 2.2], gr: 9 }); } }); },
   // 앞을 꿰뚫는 큰 빛줄기
   knight(h) { G.waves.push({ p: add(add(h.p, fwd(h.yaw), 1), [0, 1.1, 0]), y: h.yaw, v: 26, t: 0, hit: new Set(), c: [4.0, 4.4, 5.0], r: 2.3, tilt: 0.1 }); Snd.sfx('wave', 1, 1.2); },
   // 바닥이 갈라지며 달려간다
@@ -16,6 +20,6 @@ const ARTS0 = {
   storm(h) { const p = add(h.p, fwd(h.yaw), 3), L = near(p, 9, 5); for (let i = L.length; i < 4; i++) L.push(null); G.R.flash?.(0.3); seq(L.length, 0.10, i => { const f = L[i], q = f && !f.dead ? (f.giant ? f.near(h.p, 6, h.yaw, 3.2)?.p ?? add(p, [0, 0, 0]) : f.p) : add(p, [rnd(-4, 4), 0, rnd(-4, 4)]), g = up(q, 0.1); for (let k = 0; k < 3; k++) G.fx.bolt(add(g, [rnd(-1.5, 1.5), 13, rnd(-1.5, 1.5)]), g, [7, 1.2, 1.0]); G.fx.flash(add(g, [0, 0.6, 0]), 2.4, [9, 2.2, 1.6], 0.14); G.fx.light(add(g, [0, 1.5, 0]), 90, [1, 0.35, 0.3], 10); G.fx.ring(g, 2.6, [6, 1.0, 0.8], 0.35); G.fx.spark(g, 18, [0, 1, 0], { v: 9, c: [8, 1.6, 1.2] }); G.fx.shake(0.35); Snd.at('zap', g, 1, 1.4); for (const e of near(g, 1.6)) if (!e.giant || e === f) hit(h, e, { d: 24, po: 18, k: 2, s: 0.03, re: 'stag', big: 1, brk: 1, dir: [0, -1] }, 1, g); }); },
 };
 // 칼 네 쌍이 저마다 다른 힘을 쓴다
-export const ARTS = { steel: ARTS0.knight, fang: ARTS0.black, knight: ARTS0.bell, oni: ARTS0.storm };
-export const NAME = { steel: '꿰뚫는 이', fang: '땅 물어뜯기', knight: '진혼의 종', oni: '도깨비불 비' }, TEXT = { steel: '큰 칼자국이 줄지어 선 적을 꿰뚫는다', fang: '바닥이 갈라지며 앞의 적을 모두 띄운다', knight: '종이 세 번 울려 둘레를 멈춰 세운다', oni: '붉은 불이 여러 적에게 차례로 떨어진다' };
+export const ARTS = { steel: ARTS0.knight, fang: ARTS0.black, knight: ARTS0.bell, oni: ARTS0.storm, year: ARTS0.still, tide: ARTS0.surge };
+export const NAME = { steel: '꿰뚫는 이', fang: '땅 물어뜯기', knight: '진혼의 종', oni: '도깨비불 비', year: '멎은 하루', tide: '밀물' }, TEXT = { steel: '큰 칼자국이 줄지어 선 적을 꿰뚫는다', fang: '바닥이 갈라지며 앞의 적을 모두 띄운다', knight: '종이 세 번 울려 둘레를 멈춰 세운다', oni: '붉은 불이 여러 적에게 차례로 떨어진다', year: '둘레의 시간이 멎고, 세 번 베인 자리가 늦게 갈라진다', tide: '물결 세 겹이 부채꼴로 밀려가며 모두 벤다' };
 void slowmo; void PI; void wrap; void abs; void min; void yawTo;

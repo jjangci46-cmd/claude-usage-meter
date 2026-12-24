@@ -58,6 +58,14 @@ def daggers(out):
     m = Mesh(); blade(m, .48, .024, M('#e4dcc8', .3, 0, 'rock', tile=4), -.045, edge=M('#ff2a4a', .2, 0, glow=1.0), tip=.5); v, f, uv = ball((.024, .024, .024), (.076, 0, 0), 14); m.add(v, f, M('#ff2a4a', .1, 0, glow=1.0), uv)
     for e in (-1, 1): v, f, uv = tube([(.058, e * .012, 0), (.076, e * .050, 0), (.104, e * .044, 0)], [.010, .010, .002], 7); m.add(v, f, M('#c79a45', .3, 1, 'metal', tile=3), uv)
     O['dg_oni'] = grip(m, .064, M('#2a1014', .5, 0, 'leather', tile=6), M('#e4dcc8', .4, 0, 'rock'))
+    # 베어 낸 십 년: 유리날 속에서 금빛 모래가 흐른다
+    m = Mesh(); blade(m, .46, .028, M('#bfe0ea', .06, .2, 'plain', tile=1), .02, edge=M('#ffd27a', .2, 0, glow=1.0), tip=.62); v, f, uv = tube([(.10, .006, 0), (.30, .010, 0), (.50, .022, 0)], [.006, .008, .001], 6); m.add(v, f, M('#ffc04a', .2, 0, glow=1.0), uv)
+    for x in (.070, .098): v, f, uv = tube([(x, sin(a) * .040, cos(a) * .018) for a in np.linspace(0, 2 * pi, 17)], .006, 6, False); m.add(v, f, go, uv)
+    O['dg_year'] = grip(m, .064, M('#203a44', .6, 0, 'leather', tile=6), go)
+    # 심해의 이빨: 푸른 산호가 엉긴 넓은 칼
+    m = Mesh(); blade(m, .50, .036, M('#1c4a52', .22, .8, 'metal', tile=2), .04, edge=M('#4affd8', .3, 0, glow=1.0), teeth=.5, tip=.6)
+    for i in range(5): x = .12 + .07 * i; v, f, uv = tube([(x, -.030, 0), (x + .02, -.052 - .008 * (i % 2), .006), (x + .035, -.066, -.004)], [.008, .006, .001], 6); m.add(v, f, M('#e0705a', .6, 0, 'rock', tile=4), uv)
+    O['dg_tide'] = grip(m, .066, M('#12262a', .6, 0, 'leather', tile=6), M('#c8a050', .4, 1, 'metal'))
     meta, A = {}, {}
     for k, q in O.items(): d = cast.clean(q.join()); d['ao'] = cast.shade(d, far=.12); meta[k], a = forge.encode(d); A.update({f'{k}_{x}': y for x, y in a.items()})
     print('단검', list(meta), forge.save(f'{out}/blades.json', meta, A) // 1024, 'KB')

@@ -119,9 +119,9 @@ def bangmangi(L=.95, k=1.0, wood=True, glow=None):
     return m
 
 
-def dokk(out, name='dokk', boss=False):
+def dokk(out, name='dokk', boss=False, extra=None, col=None, tint=None):
     """도깨비 졸개 / 도깨비 왕 적귀"""
-    col = '#4a6470' if not boss else '#8a2a22'; sk = M(col, .55, 0, 'leather', tile=2); s = uniform(tall=1.84, base=col, dark=col, trim=None, hem=.92, gap=(.02, .1), chest=col, pants='#2a2420', shoes='#1e1a18', sleeve=col, piping=False); s.skin(f'{out}/{name}.webp', size=512, tint=(.44, .56, .62) if not boss else (.66, .26, .22)); o = center(s); K = 1.12; put = lambda v, f, m, u=None, **q: s.put(np.asarray(v) * K + o, f, m, u, 'head', **q); hr = M('#17131a' if not boss else '#e4dcd0', .85, 0, 'hair', tile=4); eye = M('#ffd23a' if not boss else '#fff2b0', .3, 0, glow=1.0)
+    col = col or ('#4a6470' if not boss else '#8a2a22'); sk = M(col, .55, 0, 'leather', tile=2); s = uniform(tall=1.84, base=col, dark=col, trim=None, hem=.92, gap=(.02, .1), chest=col, pants='#2a2420', shoes='#1e1a18', sleeve=col, piping=False); s.skin(f'{out}/{name}.webp', size=512, tint=tint or ((.44, .56, .62) if not boss else (.66, .26, .22))); o = center(s); K = 1.12; put = lambda v, f, m, u=None, **q: s.put(np.asarray(v) * K + o, f, m, u, 'head', **q); hr = M('#17131a' if not boss else '#e4dcd0', .85, 0, 'hair', tile=4); eye = M('#ffd23a' if not boss else '#fff2b0', .3, 0, glow=1.0)
     v, f, u = lathe([(.074, -.205), (.092, -.170), (.118, -.130), (.128, -.080), (.126, -.03), (.124, .02), (.114, .065), (.092, .105), (.050, .128), (.001, .134)], 28, lambda h, y: (.98, 1.06 + .10 * max(0, cos(h)) ** 2 * (y < -.04))); put(v, f, sk, u, crease=80)
     for e in (-1, 1):
         v, f, u = ball((.026, .015, .014), (e * .046, .004, .122), 12); put(v, f, DARK, u); v, f, u = ball((.015, .009, .007), (e * .045, .002, .136), 10); put(v, f, eye, u); v, f, u = tube([(e * .010, .022, .138), (e * .046, .036, .128), (e * .088, .052, .090)], [.012, .018, .004], 8); put(v, f, hr, u, crease=80); q = V(e * .050, -.098, .126); v, f, u = tube([q, q + V(e * .010, .030, .018), q + V(e * .014, .075 if boss else .045, .010)], [.013, .010, .001], 8); put(v, f, BONE, u, crease=80); v, f, u = tube([(e * .116, .0, -.01), (e * .150, .02, -.03), (e * .172, .055, -.05)], [.026, .020, .002], 8, flat=(1.2, .4)); put(v, f, sk, u, crease=80)
@@ -140,8 +140,9 @@ def dokk(out, name='dokk', boss=False):
         n = s.J('neck'); [plate(s, e, 1.6, IRON, GUN, 4) for e in 'LR']
         for i in range(11): a = -1.3 + .26 * i; p = V(sin(a) * .185, n[1] - .125 - .075 * cos(a), n[2] + .03 + cos(a) * .185); v, f, u = ball((.030, .030, .030), tuple(p), 10); s.put(v, f, BONE if i % 2 else M('#1a1418', .4), u, 'chest')
         s.cape(M('#201a1c', .95, 0, 'hair', tile=2), 1.54, .20, .24, .54, z0=-.17); cast.hold(s, bangmangi(1.30, 1.75, False, M('#ff6a2a', .4, 0, glow=1.0)), 'wpnR')
+    elif extra: extra(s, put)
     else: cast.hold(s, bangmangi(.82, .95), 'wpnR')
-    s.meta = dict(lining=[.2, .12, .10]); s.slim = 9000 if not boss else 14000; s.save(f'{out}/{name}.json')
+    s.meta = dict(lining=[.2, .12, .10]); s.slim = 9000 if not (boss or extra) else 16000; s.save(f'{out}/{name}.json')
 
 
 def lost(out):
@@ -278,5 +279,63 @@ def irae(out):
     v, f = loft(P); m.add(v, f, M('#dfe6f0', .14, 1, 'metal', tile=2), None, crease=20); v, f, u = tube([(1.0, 0, 0), (1.42, 0, 0)], .0062, 5, flat=(1, 2.4)); m.add(v, f, el, u); v, f, u = lathe([(.03, -.03), (.045, 0), (.03, .03)], 12); m.add(move(v, rz(90), (.97, 0, 0)), f, b_, u); cast.hold(s, m, 'wpnR'); s.meta = dict(lining=[.16, .30, .50]); s.save(f'{out}/irae.json')
 
 
-CAST = dict(dowun0=dowun0, dowun=dowun, yuna=yuna, mata=mata, ghoul=ghoul, boneman=boneman, headless=headless, dokk=dokk, jeok=lambda o: dokk(o, 'jeok', True), lost=lost, burden=burden, agent=agent, gubaek=gubaek, elf=elf, silvaen=silvaen, inkman=inkman, scribe=scribe, irae=irae)
+def jar(r=.05, h=.11, col='#ffb45a'):
+    """목숨을 담은 유리병: [(점, 면, 재질, uv)]"""
+    a = lathe([(.001, 0), (r * .8, .0), (r, h * .25), (r * .95, h * .62), (r * .5, h * .80), (r * .5, h * .9), (.001, h * .9)], 10); b = lathe([(.001, h * .88), (r * .62, h * .88), (r * .62, h * 1.06), (.001, h * 1.08)], 8); return [(*a[:2], M(col, .15, 0, glow=.95), a[2]), (*b[:2], M('#3a2a1c', .8, 0, 'planks', tile=3), b[2])]
+
+
+def mangeun(out):
+    """시장 주인 만근. 천 년 묵은 뚱뚱한 도깨비. 비단 두루마기와 갓, 허리에 매단 목숨 병들, 쇠저울추 철퇴"""
+    silk = M('#1f3a30', .42, 0, 'cloth', tile=2); gd = M('#c89a3a', .3, 1, 'metal', tile=2); red = M('#7a1a20', .5, 0, 'cloth', tile=3); blk = M('#0c0c10', .4, 0, 'plain', tile=2); ir = M('#3a3a42', .42, .9, 'metal', tile=1.4)
+    def extra(s, put):
+        R = lambda h, y: (1 + .04 * cos(h * 2), .92 + .30 * max(0, cos(h)) * np.exp(-((y - 1.02) / .17) ** 2)); v, f, u = lathe([(.150, 1.50), (.250, 1.44), (.305, 1.32), (.340, 1.18), (.385, 1.04), (.375, .92), (.330, .82), (.300, .78)], 40, R); w = np.clip((v[:, 1] - .95) / .35, 0, 1); s.put(v, f, silk, u, w=[('hips', 1 - w), ('chest', w)], crease=70) if False else s.put(v, f, silk, u, 'spine', crease=70)
+        for y, rr in ((1.44, .258), (.90, .372)): v, f, u = tube([(sin(a) * rr, y, cos(a) * rr * (.94 + .26 * max(0, cos(a)) * (y < 1))) for a in np.linspace(0, 2 * pi, 41)], .020, 7, False); s.put(v, f, gd if y > 1 else red, u, 'spine')
+        for q in (-1, 1): v, f, u = tube([(q * .10, 1.46, .22), (q * .03, 1.30, .335), (q * -.06, 1.10, .425), (q * -.10, .92, .44)], .020, 6, flat=(1.6, .4)); s.put(v, f, gd, u, 'spine')
+        s.skirt(silk, (.95, .30), (.330, .330), .02, (0, 360), 9, 44, .014, 10, hem=lambda h: -.03 * abs(sin(radians(h * 2)))); [s.limb('arm' + e, 'fore' + e, (.0, 1.02), .085, silk, nt=6, nth=16, far=.35) for e in 'LR']; [s.limb('fore' + e, 'hand' + e, (.0, .70), lambda t, h: .070 + .075 * t, silk, nt=6, nth=18, far=.4, bone='fore' + e) for e in 'LR']
+        v, f, u = lathe([(.112, .06), (.275, .035), (.290, .050), (.278, .058), (.108, .085), (.100, .235), (.001, .245)], 36); put(v, f, blk, u, crease=40); v, f, u = tube([(sin(a) * .114, .098, cos(a) * .114) for a in np.linspace(0, 2 * pi, 25)], .009, 6, False); put(v, f, red, u)                       # 갓
+        for q in (-1, 1):
+            for i in range(9): t = i / 8; v, f, u = ball((.013,) * 3, (q * (.150 - .10 * t), .03 - .30 * t - .05 * sin(pi * t), .09 + .10 * t), 8); put(v, f, gd if i % 3 == 0 else M('#e8a040', .2, 0, 'plain'), u)       # 갓끈 구슬
+        for i in range(11):
+            a = -1.75 + .35 * i; p = V(sin(a) * .43, .78 - .03 * (i % 2), cos(a) * (.43 + .05 * max(0, cos(a)))); v, f, u = tube([p + V(0, .11, 0), p + V(0, .15, 0)], .006, 5); s.put(v, f, red, u, 'hips'); [s.put(np.asarray(v) + p, f, m, u, 'hips', crease=60) for v, f, m, u in jar(.040, .10, '#ffb45a' if i % 4 else '#8ad8ff')]
+        for i in range(9): a = -1.2 + .3 * i; v, f, u = tube([(sin(a) * .10, -.150, cos(a) * .115 + .012), (sin(a) * .115, -.23, cos(a) * .15 + .02), (sin(a) * .09, -.30 - .06 * cos(a), cos(a) * .14)], [.018, .015, .001], 6); put(v, f, M('#d8d4c8', .85, 0, 'hair', tile=4), u)
+        m = cast.Mesh(); v, f, u = tube([(-.46, 0, 0), (.90, 0, 0)], .026, 10); m.add(v, f, M('#5a3a22', .7, 0, 'planks', tile=2), u); [m.add(*(lambda g: (g[0], g[1], gd, g[2]))(tube([(x - .012, 0, 0), (x + .012, 0, 0)], .034, 10))) for x in np.linspace(.0, .72, 10)]; v, f, u = lathe([(.001, -.24), (.200, -.24), (.215, -.20), (.215, .02), (.150, .17), (.075, .22), (.060, .30), (.001, .30)], 24); m.add(move(v, rz(90), (1.10, 0, 0)), f, ir, u, crease=35)
+        for y in (-.17, -.01): v, f, u = tube([(1.10 - y, sin(a) * .218, cos(a) * .218) for a in np.linspace(0, 2 * pi, 25)], .010, 6, False); m.add(v, f, M('#ff8a2a', .3, 0, glow=.9), u)
+        cast.hold(s, m, 'wpnR')
+    dokk(out, 'mangeun', False, extra, '#5a7a5a', (.50, .64, .48))
+
+
+def anchor(L=1.0, k=1.0):
+    """닻: 자루가 x, 갈고리는 끝"""
+    ir = M('#3e3a38', .55, .8, 'metal', tile=1.2); rs = M('#6a3a26', .8, .3, 'metal', tile=1.2); m = cast.Mesh(); v, f, u = tube([(-.30, 0, 0), (L, 0, 0)], [.030 * k, .042 * k], 9); m.add(v, f, ir, u); v, f, u = tube([(L * .98 - .30 * k * (1 - cos(a)) * 1.0, .46 * k * sin(a), 0) for a in np.linspace(-1.35, 1.35, 15)], [.020 * k + .030 * k * cos(a) for a in np.linspace(-1.35, 1.35, 15)], 8, flat=(1, .8)); m.add(v, f, rs, u)
+    for e in (-1, 1): p = V(L * .98 - .30 * k * (1 - cos(1.35)), e * .46 * k * sin(1.35), 0); v = np.array([p + V(-.16 * k, e * .02, 0), p + V(.05 * k, e * -.12 * k, 0), p + V(.05 * k, e * .07 * k, 0), p + V(-.02, 0, .035 * k), p + V(-.02, 0, -.035 * k)]); m.add(v, [(0, 1, 3), (1, 2, 3), (2, 0, 3), (1, 0, 4), (2, 1, 4), (0, 2, 4)], ir, None, crease=20)
+    v, f, u = tube([(-.02, 0, -.24 * k), (-.02, 0, .24 * k)], .020 * k, 7); m.add(v, f, ir, u); v, f, u = tube([(-.36 + .06 * cos(a), .06 * sin(a), 0) for a in np.linspace(0, 2 * pi, 15)], .012, 6, False); m.add(v, f, rs, u); return m
+
+
+def harpoon(L=1.25):
+    ir = M('#8a8e94', .35, 1, 'metal', tile=2); m = cast.Mesh(); v, f, u = tube([(-.62, 0, 0), (L * .72, 0, 0)], .016, 8); m.add(v, f, M('#4a3a2c', .8, 0, 'planks', tile=2), u); v, f, u = tube([(L * .70, 0, 0), (L, 0, 0)], .011, 7); m.add(v, f, ir, u); P = [[(L - .02, .055, 0), (L - .02, 0, .010), (L - .02, -.055, 0), (L - .02, 0, -.010)], [(L + .05, .022, 0), (L + .05, 0, .010), (L + .05, -.022, 0), (L + .05, 0, -.010)], [(L + .20, .001, 0), (L + .20, 0, .001), (L + .20, -.001, 0), (L + .20, 0, -.001)]]; v, f = loft(P); m.add(v, f, ir, None, crease=20)
+    for e in (-1, 1): v, f, u = tube([(L, e * .035, 0), (L - .10, e * .085, 0)], [.010, .001], 5); m.add(v, f, ir, u)
+    v, f, u = tube([(L * .66 + .02 * q, sin(q * 1.6) * .022, cos(q * 1.6) * .022) for q in range(-6, 3)], .007, 5); m.add(v, f, M('#a89a78', .9, 0, 'cloth', tile=5), u); return m
+
+
+def drown(out, name='drown', cap=False):
+    """익사 군단. 놋쇠 잠수 헬멧 안에서 푸른 빛이 흔들린다. 선장은 닻을 든다"""
+    br = M('#8a6a34' if not cap else '#6a4a2a', .38, .9, 'metal', tile=1.4); gr = M('#3f6a58', .7, .3, 'metal', tile=1.6); gl = M('#5affe0' if not cap else '#ff7a4a', .1, 0, glow=1.0); cv = '#4a5a50' if not cap else '#3a3230'; kp = M('#1f4030', .8, 0, 'cloth', tile=3); bn = M('#c8c0ac', .8, 0, 'rock', tile=5); r = np.random.RandomState(3 if cap else 8)
+    s = uniform(tall=1.84, base=cv, dark='#26302c', trim=None, hem=.72, gap=(.0, .06), chest=cv, pants=cv, shoes='#1a1c1c', sleeve=cv, piping=False); s.skin(f'{out}/{name}.webp', size=512, tint=(.42, .56, .52)); o = center(s); put = lambda v, f, m, u=None, **q: s.put(np.asarray(v) + o, f, m, u, 'head', **q)
+    v, f, u = lathe([(.110, -.20), (.150, -.165), (.168, -.09), (.174, .0), (.160, .08), (.118, .142), (.055, .172), (.001, .180)], 26); put(v, f, br, u, crease=70); q0 = V(0, -.012, .150); R = rx(90)
+    for c, d, rr in ((V(0, -.012, .150), 0, .098), (V(.150, .0, .02), 90, .056), (V(-.150, .0, .02), -90, .056)):
+        T = ry(d) @ rx(90); v, f, u = lathe([(rr, -.02), (rr * 1.18, -.02), (rr * 1.18, .035), (rr, .045)], 22); put(move(v, T, c), f, br, u, crease=40); v, f, u = lathe([(rr, .012), (rr * .6, .024), (.001, .028)], 20); put(move(v, T, c), f, gl, u)
+        for b in (-1, 1): v, f, u = tube([c + ry(d) @ V(b * rr * .36, -rr, .040), c + ry(d) @ V(b * rr * .36, rr, .040)], .006, 5); put(v, f, br, u)
+    v, f, u = lathe([(.030, 0), (.034, .03), (.024, .05), (.001, .052)], 12); put(v + V(0, .172, -.02), f, br, u); n = s.J('neck'); v, f, u = lathe([(.135, .045), (.185, .02), (.235, -.05), (.245, -.10), (.225, -.115)], 28, lambda h, y: (1, .86)); s.put(v + V(0, n[1] - .02, n[2] + .01), f, br, u, 'chest', crease=50)
+    for i in range(8): a = 2 * pi * i / 8; v, f, u = ball((.016,) * 3, (sin(a) * .238, n[1] - .085, n[2] + .01 + cos(a) * .205), 8); s.put(v, f, gr, u, 'chest')
+    v, f, u = tube([(0, n[1] + .20, n[2] - .15), (.05, n[1] + .16, n[2] - .30), (.14, n[1] - .10, n[2] - .30), (.12, 1.1, -.24), (.20, .86, -.20)], .024, 8); s.put(v, f, M('#1c2422', .6, 0, 'leather', tile=5), u, 'chest', crease=70)
+    for i in range(6): a = -.9 + .36 * i; v, f = box((.085, .11, .05), (0, 0, 0), .010); s.put(move(v, ry(np.degrees(a)), (sin(a) * .185, BELT - .02, cos(a) * .165)), f, M('#4a4c50', .5, .7, 'metal', tile=2), None, 'hips', crease=30)
+    s.belt(BELT + .04, LEB, .04, .014, br); bracer(s, br, gr, a=.40); greaves(s, br, gr, .46)
+    for i in range(26):                                                                             # 따개비
+        a, y = r.uniform(0, 2 * pi), r.uniform(.98, 1.46); rr = np.interp(y, [.95, 1.1, 1.3, 1.46], [.165, .16, .185, .20]); c = V(sin(a) * rr, y, cos(a) * rr * .82); k = r.uniform(.012, .028); v, f, u = lathe([(k, 0), (k * .75, k * .9), (k * .42, k), (k * .36, k * .6), (.001, k * .5)], 7); s.put(move(v, frame(V(sin(a), .1, cos(a)), V(0, 1, .01)) @ rz(-90) if False else ry(np.degrees(a)) @ rx(90), c), f, bn, u, 'chest', crease=50)
+    for i in range(9): a = r.uniform(0, 2 * pi); y = r.uniform(1.25, 1.44); L = r.uniform(.25, .55); P = [(sin(a) * .20, y, cos(a) * .16), (sin(a) * .235, y - L * .4, cos(a) * .19), (sin(a) * .22, y - L, cos(a) * .18)]; v, f, u = tube(P, [.016, .024, .006], 6, flat=(1.5, .25)); s.put(v, f, kp, u, 'chest', crease=70)
+    if cap: [plate(s, e, 1.2, br, gr, 4) for e in 'LR']; s.cape(M('#3a1c18', .95, 0, 'cloth', tile=2), 1.44, .30, .16, .34, z0=-.15, trim='#8a6a34')
+    cast.hold(s, anchor(1.12, 1.15) if cap else harpoon(), 'wpnR'); s.meta = dict(lining=[.10, .16, .15]); s.slim = 9000 if not cap else 13000; s.save(f'{out}/{name}.json')
+
+
+CAST = dict(dowun0=dowun0, dowun=dowun, yuna=yuna, mata=mata, ghoul=ghoul, boneman=boneman, headless=headless, dokk=dokk, jeok=lambda o: dokk(o, 'jeok', True), lost=lost, burden=burden, agent=agent, gubaek=gubaek, elf=elf, silvaen=silvaen, inkman=inkman, scribe=scribe, irae=irae, mangeun=mangeun, drown=drown, drowncap=lambda o: drown(o, 'drowncap', True))
 if __name__ == '__main__': [CAST[n](sys.argv[1]) for n in sys.argv[2:] or CAST]
