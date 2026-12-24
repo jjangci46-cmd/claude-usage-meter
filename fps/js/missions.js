@@ -5,7 +5,8 @@ export const MAPS = {
   warehouse: { name: '폐창고', note: '좁고 가깝다. 한 판에 오 분쯤 걸린다.', start: [0.6, -1.6, 0], modes: ['clear', 'hold', 'range'],
     entry: [[11.6, -29.0], [-11.9, -43.9], [11.8, -42.2], [0.8, -45.0], [-9.4, -31.0], [9.8, -22.8], [6.0, -44.6], [-5.2, -44.4], [-12.0, -31.0]],
     posts: [[3.6, -20.4, 0, 'rifle', [[3.6, -20.4], [-1.6, -21.6]]], [-7.9, -25.4, 0.4, 'smg', [[-7.9, -25.4], [-7.9, -17.6]]], [-1.2, -30.2, 0, 'rifle'], [5.9, -24.2, -0.5, 'm4'], [-9.6, -40.2, 0.2, 'shot'], [8.6, -38.4, 0, 'rifle', [[8.6, -38.4], [2.2, -39.4]]]] },
-  yard: { name: '산업단지', note: '창고, 사무동, 컨테이너 야적장, 차고가 이어진 넓은 곳. 들어가는 길을 골라라.', start: [1.8, -3.0, 0], modes: ['clear', 'sneak', 'hold'],
+  yard: { name: '산업단지', note: '창고, 사무동, 컨테이너 야적장, 차고가 이어진 넓은 곳. 들어가는 길을 골라라.', start: [1.8, -3.0, 0], modes: ['clear', 'take', 'sneak', 'hold'],
+    zones: [{ n: '창고 가운데', p: [-28, 0, -42] }, { n: '사무동 로비', p: [28, 0, -25] }, { n: '컨테이너 마당', p: [20, 0, -54] }, { n: '차고 앞', p: [0, 0, -76] }, { n: '연료 탱크 앞', p: [-26, 0, -74] }, { n: '도로 가운데', p: [0, 0, -44] }],
     entry: [[-42.6, -67], [42.6, -67], [-20, -93.6], [28, -94], [42.4, -8], [-42.4, -8], [-42.6, -62.6], [42.2, -93], [41.8, -38], [-15, -94], [-42, -30], [0.5, -91]],
     posts: [
       [0, -30, 0, 'rifle', [[-3, -30], [3.4, -46], [-3.6, -56]]], [-10, -36, 0.5, 'm4', [[-10, -30], [-10.5, -56]]], [9.4, -30, -0.4, 'rifle', [[10.6, -32], [11, -40], [9.4, -24]]],
@@ -15,7 +16,7 @@ export const MAPS = {
       [-1.4, -70.4, 0, 'sniper'], [0.4, -82, 0, 'heavy'], [-10, -79.6, 0.3, 'rifle', [[-10, -79], [9.6, -80]]], [8.6, -87, -0.4, 'shot'],
       [-23.6, -78, 0.7, 'rifle', [[-23.6, -76], [-23.4, -90]]], [-40, -66, 0.9, 'm4', [[-41, -66], [-16, -67.4]]], [33, -73, -0.6, 'rifle', [[36, -70], [20, -71], [33, -82]]], [24, -84.6, -0.4, 'smg']],
     intel: [{ n: '창고 안쪽 사무실', p: [-37.4, 0.8, -54.0] }, { n: '사무동 북쪽 방', p: [24.2, 0.8, -32.0] }, { n: '사무동 남쪽 방', p: [31.6, 0.8, -20.6] }, { n: '차고 작업대', p: [-0.6, 0.8, -91.0] }, { n: '경비실', p: [8.0, 0.8, -3.4] }, { n: '컨테이너 안', p: [14.0, 0.3, -44.6] }, { n: '연료 탱크 옆', p: [-26.6, 0.3, -82.0] }], exit: [1.8, -2.6] },
-  village: { name: '사막 마을', note: '좁은 골목과 시장 광장, 드나드는 집 열한 채. 옥상 세 곳은 바깥 계단으로 오른다.', start: [0.6, -2.0, 0], modes: ['clear', 'sneak', 'hold'], times: ['day', 'night'],
+  village: { name: '사막 마을', note: '좁은 골목과 시장 광장, 드나드는 집 열한 채. 옥상 세 곳은 바깥 계단으로 오른다.', start: [0.6, -2.0, 0], modes: ['clear', 'take', 'sneak', 'hold'], times: ['day', 'night'],
     entry: [[1.0, -78.4], [38.6, -39.0], [-38.6, -42.0], [-37.4, -2.0], [37.6, -2.0], [-37.0, -78.0], [35.8, -78.3], [38.4, -60.0], [-38.4, -23.0], [16.2, -1.8], [-16, -78.2], [30.4, -78.0]],
     posts: [
       [0.8, -27.0, 0, 'rifle', [[0.6, -27], [-0.6, -17.6], [3.6, -33.0]]], [-12.2, -14.3, 0.8, 'smg'], [-7.2, -8.0, -0.9, 'shot'], [16.0, -9.0, -0.3, 'rifle', [[16.0, -7.8], [16.2, -25]]],
@@ -26,7 +27,7 @@ export const MAPS = {
       [-8.6, -58.8, 0.2, 'm4'], [1.0, -65.0, 0, 'rifle', [[1, -62], [0.2, -76.6]]], [9.6, -61.8, -0.2, 'shot'], [21.6, -13.0, -0.8, 'smg'], [35.4, -69.0, -0.5, 'rifle', [[35.6, -66], [35.6, -73.8]]], [-15.8, -70.4, 0.5, 'smg', [[-15.8, -67], [-9.4, -77]]], [16.0, -75.6, -0.3, 'rifle', [[14, -77], [27.4, -75.8]]]],
     intel: [{ n: '남쪽 가게 안방', p: [-11.6, 0.8, -6.4] }, { n: '안뜰 집', p: [-20.2, 0.8, -10.8] }, { n: '찻집 부엌', p: [-21.4, 0.8, -30.2] }, { n: '짐꾼 여관', p: [-31.2, 0.8, -50.4] }, { n: '모퉁이 집', p: [6.2, 0.8, -20.4] }, { n: '동쪽 집', p: [36.4, 0.8, -29.4] }, { n: '빵집 뒷방', p: [8.8, 0.8, -65.8] }, { n: '부잣집', p: [33.0, 0.8, -55.4] }, { n: '북쪽 집', p: [-10.6, 0.8, -65.0] }], exit: [0.6, -2.4] },
 };
-export const MODES = { clear: { name: '소탕', note: '안에 있는 적을 전부 쓰러뜨린다.' }, hold: { name: '생존', note: '끝없이 몰려온다. 몇 차례나 버티는지 겨룬다.' }, sneak: { name: '침투', note: '문서 세 개를 찾아 정문으로 빠져나온다. 들키면 증원이 온다.' }, range: { name: '사격 연습장', note: '적이 없다. 총과 부품을 마음껏 시험한다.' } };
+export const MODES = { clear: { name: '소탕', note: '안에 있는 적을 전부 쓰러뜨린다.' }, hold: { name: '생존', note: '끝없이 몰려온다. 몇 차례나 버티는지 겨룬다.' }, sneak: { name: '침투', note: '문서 세 개를 찾아 정문으로 빠져나온다. 들키면 증원이 온다.' }, take: { name: '점령', note: '표시된 곳 셋을 차례로 차지한다. 그 안에 서 있어야 하고, 적이 들어오면 멈춘다.' }, range: { name: '사격 연습장', note: '적이 없다. 총과 부품을 마음껏 시험한다.' } };
 export const TIMES = { day: { name: '낮' }, night: { name: '밤' }, rain: { name: '비 오는 밤' } };
 const by = (o, lv) => o[lv] ?? o.hard; // 지옥은 어려움과 같은 머릿수로 시작한다
 
@@ -76,6 +77,23 @@ class Sneak extends Base {
   end() { this.G.snd.siren(false); for (const d of this.docs || []) this.G.scene.remove(d.o); }
   result() { return [this.G.st.seen ? '문서를 들고 빠져나왔다' : '아무도 모르게 빠져나왔다', '당했다']; }
 }
+// 점령: 세 곳을 차례로 차지하고 버틴다
+class Take extends Base {
+  start() {
+    const G = this.G, L = [...(this.M.zones || this.M.intel)].sort(() => R() - 0.5), Z = []; for (const q of L) if (Z.length < 3 && Z.every(z => Math.hypot(z.p[0] - q.p[0], z.p[2] - q.p[2]) > 17) && Math.hypot(q.p[0] - G.pl.pos.x, q.p[2] - G.pl.pos.z) > 14) Z.push(q); for (const q of L) if (Z.length < 3 && !Z.includes(q)) Z.push(q); Z.sort((a, b) => Math.hypot(a.p[0] - G.pl.pos.x, a.p[2] - G.pl.pos.z) - Math.hypot(b.p[0] - G.pl.pos.x, b.p[2] - G.pl.pos.z));
+    this.Z = Z.map(q => ({ n: q.n, x: q.p[0], z: q.p[2] })); this.i = 0; this.k = 0; this.r = 6; this.up = 0; const g = (this.g = new T.Mesh(new T.CylinderGeometry(this.r, this.r, 1.1, 56, 1, true), new T.MeshBasicMaterial({ color: '#ffd27a', transparent: true, opacity: 0.3, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, alphaMap: fade() }))); g.renderOrder = 6; G.scene.add(g); this.go(); G.say('표시된 곳을 차지하고 버텨라', 3.5);
+  }
+  go() { const G = this.G, z = this.Z[this.i]; this.g.position.set(z.x, 0.55 + (G.world.nav.ground?.(z.x, z.z) || 0), z.z); this.k = 0; this.up = 0; this.stage = Math.min(2, this.i); const n = by({ easy: 3, normal: 4, hard: 6 }, G.lv) + G.size + this.i, P = [...this.M.posts].filter(p => p[3] !== 'sniper' && Math.hypot(p[0] - G.pl.pos.x, p[1] - G.pl.pos.z) > 12).sort((a, b) => Math.hypot(a[0] - z.x, a[1] - z.z) - Math.hypot(b[0] - z.x, b[1] - z.z)); for (const p of P.slice(0, n)) this.put(p); }
+  label() { return [`점령 ${Math.min(3, this.i + 1)}/3`, `${Math.floor(this.k * 100)}%`]; }
+  update(dt) {
+    const G = this.G; this.t += dt; const z = this.Z[this.i]; if (!z) return; const d = (p, r) => Math.hypot(p.x - z.x, p.z - z.z) < r, me = d(G.pl.pos, this.r), foe = G.foes.some(f => !f.dead && d(f.m.pos, this.r)), help = G.mates.filter(f => !f.dead && d(f.m.pos, this.r + 1)).length, c = this.g.material.color; if (me && !foe) this.k += (dt / by({ easy: 14, normal: 18, hard: 22 }, G.lv)) * (1 + 0.2 * help); else if (!me) this.k = Math.max(0, this.k - dt / 45); c.set(foe && me ? '#ff5a3c' : me ? '#7fe0a8' : '#ffd27a'); this.g.material.opacity = ((me ? 0.26 : 0.20) + 0.05 * Math.sin(this.t * 3)) * (G.night ? 0.35 : 1); if (foe && me && !this.ct) { this.ct = 6; G.say('안에 적이 있다', 1.4); } this.ct = Math.max(0, (this.ct || 0) - dt);
+    const w = n => { const L = []; for (let i = 0; i < n; i++) L.push(pick(['rifle', 'm4', 'smg', 'shot', 'rifle'])); if (this.i === 2 && this.up === 2) L.push('heavy'); G.queue.push(...L); G.say('적이 되찾으러 온다', 2); }, n = by({ easy: 2, normal: 3, hard: 4 }, G.lv) + Math.ceil(G.size / 2); if (me && this.up === 0 && this.k > 0.06) { this.up = 1; w(n + this.i); } if (this.up === 1 && this.k > 0.5) { this.up = 2; w(n + this.i); }
+    if (this.k >= 1) { this.i++; G.snd.play('beep', 0.7); G.snd.play('radio', 0.4); if (this.i >= 3) { this.k = 1; G.finish(true); return; } G.resupply(0.7); G.pl.band = Math.min(3, G.pl.band + 1); G.say(`차지했다. 다음은 ${this.Z[this.i].n}`, 3); this.go(); }
+  }
+  mark() { const z = this.Z[this.i]; return z ? [{ p: V(z.x, 0, z.z), c: 'goal', n: z.n }] : []; }
+  end() { if (this.g) { this.G.scene.remove(this.g); this.g.geometry.dispose(); this.g.material.dispose(); this.g = null; } }
+  result() { return ['세 곳을 모두 차지했다', '당했다']; }
+}
 function doc() { const g = new T.Group(), m = new T.Mesh(new T.BoxGeometry(0.24, 0.018, 0.32), new T.MeshStandardMaterial({ color: '#b48a4e', roughness: 0.8 })), p = new T.Mesh(new T.BoxGeometry(0.21, 0.006, 0.29), new T.MeshStandardMaterial({ color: '#d8d4c8', roughness: 0.9 })); p.position.set(0.006, 0.011, 0.008); m.add(p); const h = new T.Mesh(new T.CylinderGeometry(0.16, 0.24, 0.9, 20, 1, true), new T.MeshBasicMaterial({ color: '#ffd27a', transparent: true, opacity: 0.4, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, alphaMap: fade() })); h.position.y = 0.45; g.add(m, h); g.userData.g = h; return g; }
 let FD; function fade() { if (FD) return FD; const c = new OffscreenCanvas(4, 64), x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 64); g.addColorStop(0, '#000'); g.addColorStop(1, '#fff'); x.fillStyle = g; x.fillRect(0, 0, 4, 64); FD = new T.CanvasTexture(c); return FD; }
 // 사격 연습장: 서 있는 과녁과 좌우로 움직이는 과녁
@@ -92,4 +110,4 @@ class Range extends Base {
   result() { return ['', '']; }
 }
 let TG; function target() { if (TG) return TG; const c = new OffscreenCanvas(256, 512), x = c.getContext('2d'); x.fillStyle = '#d9d2bd'; x.fillRect(0, 0, 256, 512); x.fillStyle = '#26282a'; x.beginPath(); x.ellipse(128, 100, 48, 62, 0, 0, 7); x.fill(); x.beginPath(); x.moveTo(24, 512); x.lineTo(24, 250); x.quadraticCurveTo(30, 186, 100, 176); x.lineTo(156, 176); x.quadraticCurveTo(226, 186, 232, 250); x.lineTo(232, 512); x.fill(); x.strokeStyle = '#d9d2bd'; for (const r of [34, 66, 98]) { x.lineWidth = 3; x.beginPath(); x.arc(128, 300, r, 0, 7); x.stroke(); } x.beginPath(); x.arc(128, 96, 24, 0, 7); x.stroke(); TG = new T.CanvasTexture(c); TG.colorSpace = T.SRGBColorSpace; TG.anisotropy = 8; return TG; }
-export const make = (G, map, mode) => new { clear: Clear, hold: Hold, sneak: Sneak, range: Range }[mode](G, MAPS[map]);
+export const make = (G, map, mode) => new { clear: Clear, hold: Hold, sneak: Sneak, take: Take, range: Range }[mode](G, MAPS[map]);
