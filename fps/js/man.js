@@ -36,7 +36,7 @@ export class Squad {
 export const AMB = 'uniform vec3 uAC[6];\nvec3 acube(vec3 n){ vec3 s = n * n; return s.x * (n.x < 0. ? uAC[1] : uAC[0]) + s.y * (n.y < 0. ? uAC[3] : uAC[2]) + s.z * (n.z < 0. ? uAC[5] : uAC[4]); }\n';
 
 // 몸에 맞는 부위: [뼈, 뼈, 반지름, 이름]
-const PARTS = [['chest', 'neck', 0.165, 'chest'], ['spine', 'chest', 0.165, 'chest'], ['hips', 'spine', 0.16, 'belly'], ['armL', 'foreL', 0.062, 'arm'], ['foreL', 'handL', 0.055, 'arm'], ['armR', 'foreR', 0.062, 'arm'], ['foreR', 'handR', 0.055, 'arm'], ['thighL', 'shinL', 0.095, 'leg'], ['shinL', 'footL', 0.072, 'leg'], ['thighR', 'shinR', 0.095, 'leg'], ['shinR', 'footR', 0.072, 'leg']];
+const PARTS = [['spine', 'chest', 0.165, 'chest'], ['hips', 'spine', 0.16, 'belly'], ['armL', 'foreL', 0.062, 'arm'], ['foreL', 'handL', 0.055, 'arm'], ['armR', 'foreR', 0.062, 'arm'], ['foreR', 'handR', 0.055, 'arm'], ['thighL', 'shinL', 0.095, 'leg'], ['shinL', 'footL', 0.072, 'leg'], ['thighR', 'shinR', 0.095, 'leg'], ['shinR', 'footR', 0.072, 'leg']];
 export class Man extends T.Group {
   constructor(S, pal = 0) {
     super(); this.S = S; const n = S.J.length; this.R = S.J.map(Q); this.P = S.J.map(() => V()); this.bones = S.J.map(() => { const b = new T.Bone(); b.matrixAutoUpdate = b.matrixWorldAutoUpdate = false; return b; }); this.sk = new T.Skeleton(this.bones, S.J.map(() => new T.Matrix4())); const m = S.mat(PALETTES[pal % PALETTES.length]); this.u = m.userData.u;
@@ -70,7 +70,9 @@ export class Man extends T.Group {
   muzzle(o) { return o.set(0, 0, -0.01).applyQuaternion(this.gun.quaternion).add(this.gun.position); }
   // 총알이 맞았나: { d, part, bone }
   hit(o, d, max) {
-    const P = this.P, B = this.S.B; a1.copy(P[1]).sub(o); const k = a1.dot(d); if (k < -1.2 || a1.lengthSq() - k * k > 1.8) return null; let best = max, r = null; const h = a2.set(0, 0.105, 0.015).applyQuaternion(this.R[B.head]).add(P[B.head]); a1.copy(h).sub(o); const t = a1.dot(d), s = a1.lengthSq() - t * t; if (t > 0 && s < 0.0144) { best = t - Math.sqrt(0.0144 - s); r = { d: best, part: 'head', bone: B.head }; }
+    const P = this.P, B = this.S.B; a1.copy(P[1]).sub(o); const k = a1.dot(d); if (k < -1.2 || a1.lengthSq() - k * k > 1.8) return null; let best = max, r = null, hd = Infinity; // 머리: 정수리와 턱, 두 덩어리. 목까지는 한 발이다
+    for (const [x, y, z, R] of [[0, 0.115, 0.01, 0.118], [0, 0.03, 0.045, 0.092], [0, -0.045, 0.005, 0.068]]) { a1.set(x, y, z).applyQuaternion(this.R[B.head]).add(P[B.head]).sub(o); const t = a1.dot(d), s = a1.lengthSq() - t * t; if (t > 0 && s < R * R) hd = Math.min(hd, t - Math.sqrt(R * R - s)); }
+    if (hd < max) { best = hd + 0.10; r = { d: hd, part: 'head', bone: B.head }; } a2.copy(P[B.neck]).lerp(P[B.chest], 0.45); { const x = ray2seg(o, d, P[B.chest], a2, 0.158); if (x < best) { best = x; r = { d: x, part: 'chest', bone: B.chest }; } }
     for (const [a, b, R, n] of PARTS) { const x = ray2seg(o, d, P[B[a]], P[B[b]], R); if (x < best) { best = x; r = { d: x, part: n, bone: B[a] }; } } return r;
   }
   // 쓰러짐: 관절을 점으로 바꿔 길이만 지키며 떨어뜨린다
