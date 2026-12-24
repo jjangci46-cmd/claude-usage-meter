@@ -34,7 +34,7 @@ def setup(night=False):
             if night and idx % 3: continue
             d = bpy.data.lights.new(k, 'AREA'); d.shape = 'RECTANGLE'; d.size, d.size_y = 1.1, .22; d.energy = 46 * k_; d.color = (.92, 1., .96); o = bpy.data.objects.new(k, d); o.location = v
         else:
-            if night and k == 'lamp' and idx % 2: continue
+            if night and k == 'lamp' and idx % 2 or vil and not night: continue                      # 마을의 등은 밤에만 켠다
             d = bpy.data.lights.new(k, 'POINT'); d.energy = dict(lamp=95, bulb=60, wall=26)[k] * (k_ if k != 'wall' else 1.4); d.color = (1., .80, .56) if k != 'lamp' else (1., .90, .74); d.shadow_soft_size = .09; o = bpy.data.objects.new(k, d); o.location = v
         sc.collection.objects.link(o); L.append(o)
     return s, L

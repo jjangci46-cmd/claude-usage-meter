@@ -28,7 +28,7 @@ def P(n, x, y, z=0., r=0., s=1.): PUT.append((n, x, y, z, r, s))
 
 class Loop:
     """네모 둘레를 도는 벽면. inner 면 방 안쪽을 본다. holes: {번호: (변, a0, a1, z0, z1, 아치)}"""
-    def __init__(L, x0, x1, y0, y1, r, holes, inner=False, step=.9, seed=0):
+    def __init__(L, x0, x1, y0, y1, r, holes, inner=False, step=1.25, seed=0):
         L.b = (x0, x1, y0, y1); L.inner = inner; L.holes = holes; L.seed = seed; C = []; w, l = x1 - x0, y1 - y0; L.h = {}
         E = dict(S=(x0, y0, 1, 0, w, 0, -1), E=(x1, y0, 0, 1, l, 1, 0), N=(x1, y1, -1, 0, w, 0, 1), W=(x0, y1, 0, -1, l, -1, 0)); s = 0.
         for k in 'SENW':
@@ -60,7 +60,7 @@ class Loop:
         return d
 
 
-def zrows(holes, z0, z1, step=.9):
+def zrows(holes, z0, z1, step=1.25):
     """높이 줄. 구멍의 위아래 모서리를 지난다"""
     T = {z0, z1, .35}
     for sd, a0, a1, a, b, ar in holes: T |= {v for v in ((a - .06, a) if a > .01 else ()) + ((b, b + ar + .07) if ar else (b, b + .06)) if z0 < v < z1}
@@ -128,12 +128,13 @@ def leaf(m, x, y, a, w, h, z=.05, t=.035):
 
 
 SIDE = dict(S=(0, -1), N=(0, 1), E=(1, 0), W=(-1, 0)); OPP = dict(S='N', N='S', E='W', W='E')
+uu = lambda c: c[0] + c[1]                                                                      # 벽을 따라 이어지는 값. 한 바퀴 돌아도 맞물린다
 def house(name, R, h=3.1, mat='stucco', imat='clay', rooms=(), ops=(), rot=0., ph=.55, floor='mud', seed=1, vigas=None, plinth=None, gaps=(), batter=.09, ceil=2.72, rough=.035, zone=None, doorm='doorb', lift=0., horn=0.):
     """집 한 채. R = (x0, x1, y0, y1). ops: (방|'o', 변, a0, a1, z0, z1, 아치, 맞은편 방, 꾸밈). 방이 없으면 속이 찬 건물"""
     i0, q0, l0, p0 = len(PT), len(S.Q), len(S.LIGHTS), len(PUT); x0, x1, y0, y1 = R; H = {k: o for k, o in enumerate(ops)}; oh = {k: (o[1], *o[2:7]) for k, o in H.items() if o[0] == 'o'}; A = Loop(*R, .16, oh, seed=seed); AZ = zrows([(o[1], *o[2:7]) for o in ops if o[0] == 'o'], -.12, h + .02)
-    def off(c, z): k = float(ss(0, .3, A.near(c, z))); return batter * max(0, 1 - z / h) ** 1.3 + rough * float(fb(c[4] * .55, z * .7, seed)) * k + .05 * max(0, 1 - z / .5) ** 2 * (.5 + float(vn(c[4] * .8, 0, seed))) * k
+    def off(c, z): k = float(ss(0, .3, A.near(c, z))); return batter * max(0, 1 - z / h) ** 1.3 + rough * float(fb(uu(c) * .55, z * .7, seed)) * k + .05 * max(0, 1 - z / .5) ** 2 * (.5 + float(vn(uu(c) * .8, 0, seed))) * k
     def zt(c):
-        t = h + ph + .05 * float(fb(c[4] * .35, 3.3, seed + 5))
+        t = h + ph + .05 * float(fb(uu(c) * .35, 3.3, seed + 5))
         if horn: u = min(abs(c[0] - x0) + abs(c[1] - y0), abs(c[0] - x1) + abs(c[1] - y0), abs(c[0] - x0) + abs(c[1] - y1), abs(c[0] - x1) + abs(c[1] - y1)); t += horn * (1 - float(ss(.55, .95, u)))       # 모서리마다 솟은 뿔
         for sd, a, b in gaps:
             if c[7] is not None and c[6] == sd and a - .01 <= c[7] <= b + .01: t = h + .09
@@ -147,16 +148,16 @@ def house(name, R, h=3.1, mat='stucco', imat='clay', rooms=(), ops=(), rot=0., p
     face(mat, A, AZ + [h + ph * .55], off, zt, [(.055, .0), (.012, .035), (0., .10), (0., pt - .10), (.012, pt - .035), (.055, pt), (10 + h - .05, pt)]); sheet('mudroof', x0 + pt - .08, x1 - pt + .08, y0 + pt - .08, y1 - pt + .08, h, 1.6, .03, .55, seed=seed)
     RL = []
     for k, r in enumerate(rooms):
-        rh = {i: ((o[1], *o[2:7]) if o[0] == k else (OPP[o[1]] if o[0] != 'o' else o[1], *o[2:7])) for i, o in H.items() if o[0] == k or o[7] == k}; B = Loop(*r, .05, rh, True, 1.2, seed + k + 1); BZ = zrows([v for v in rh.values()], -.02, ceil, 1.2)
-        ob = lambda c, z, B=B, k=k: -.0 + .014 * float(fb(c[4] * .7, z * .8, seed + k + 9)) * float(ss(0, .3, B.near(c, z))) + .03 * max(0, 1 - z / .25) ** 2; face(imat if isinstance(imat, str) else imat[k], B, BZ, ob, den=.95); RL.append((B, BZ, ob)); sheet(floor if isinstance(floor, str) else floor[k], r[0] - .22, r[1] + .22, r[2] - .22, r[3] + .22, .035, 1.5, .008, .95, seed=seed + k); sheet('reed', r[0] - .1, r[1] + .1, r[2] - .1, r[3] + .1, ceil - .02, 3., .0, .7, True); w, l = r[1] - r[0], r[3] - r[2]; n = int(max(w, l) / .62)
+        rh = {i: ((o[1], *o[2:7]) if o[0] == k else (OPP[o[1]] if o[0] != 'o' else o[1], *o[2:7])) for i, o in H.items() if o[0] == k or o[7] == k}; B = Loop(*r, .05, rh, True, 1.6, seed + k + 1); BZ = zrows([v for v in rh.values()], -.02, ceil, 1.6)
+        ob = lambda c, z, B=B, k=k: -.0 + .014 * float(fb(uu(c) * .7, z * .8, seed + k + 9)) * float(ss(0, .3, B.near(c, z))) + .03 * max(0, 1 - z / .25) ** 2; face(imat if isinstance(imat, str) else imat[k], B, BZ, ob, den=.95); RL.append((B, BZ, ob)); sheet(floor if isinstance(floor, str) else floor[k], r[0] - .22, r[1] + .22, r[2] - .22, r[3] + .22, .035, 1.5, .008, .95, seed=seed + k); sheet('reed', r[0] - .1, r[1] + .1, r[2] - .1, r[3] + .1, ceil - .02, 3., .0, .7, True); w, l = r[1] - r[0], r[3] - r[2]; n = int(max(w, l) / .62)
         for i in range(n):                                                                         # 천장의 통나무 들보
-            v = (i + .5) / n + RS.uniform(-.012, .012); q = RS.uniform(.055, .075); a, b = ((r[0] - .1, r[2] + l * v), (r[1] + .1, r[2] + l * v)) if w <= l else ((r[0] + w * v, r[2] - .1), (r[0] + w * v, r[3] + .1)); tube('timber', [(*a, ceil - .09), (*b, ceil - .09 + RS.uniform(-.02, .02))], q, 7, .5)
+            v = (i + .5) / n + RS.uniform(-.012, .012); q = RS.uniform(.055, .075); a, b = ((r[0] - .1, r[2] + l * v), (r[1] + .1, r[2] + l * v)) if w <= l else ((r[0] + w * v, r[2] - .1), (r[0] + w * v, r[3] + .1)); tube('timber', [(*a, ceil - .09), (*b, ceil - .09 + RS.uniform(-.02, .02))], q, 6, .5)
         S.LIGHTS.append(('room', [float((r[0] + r[1]) / 2), float((r[2] + r[3]) / 2), 1.95, float((r[1] - r[0]) * (r[3] - r[2]))]))
         if zone is not False and k == (zone or 0): ZONES.append([name, x0 + .4, x1 - .4, y0 + .4, y1 - .4, h, (r[0] + r[1]) / 2, (r[2] + r[3]) / 2])
     for i, o in H.items():
         a0, a1, z0, z1, ar, tgt = o[2:8]; dec = o[8] if len(o) > 8 else ''; LA = (A, AZ, off) if o[0] == 'o' else RL[o[0]]; LB = RL[tgt]; jamb(mat if o[0] == 'o' and not isinstance(mat, list) else 'clay', LA[0], LB[0], i, LA[2], LB[2], LA[1], LB[1], z0 < .1)
         nx, ny = SIDE[o[1]]; ca = min(LA[0].holes[i][1:3]), max(LA[0].holes[i][1:3]); bw = LA[0].b; wp = dict(S=bw[2], N=bw[3], W=bw[0], E=bw[1])[o[1]]; bi = LB[0].b; wi = dict(S=bi[2], N=bi[3], W=bi[0], E=bi[1])[LB[0].holes[i][0]]; at = lambda a, d: (a, d) if ny else (d, a); out = 1 if (nx + ny) > 0 else -1; dpt = abs(wp - wi)
-        if not ar: pa, pb = at(ca[0] - .22, wp + out * -.05), at(ca[1] + .22, wp + out * -.05); beam('timber', (*pa, z1 + .075), (*pb, z1 + .075), .17, .15, .7); pa, pb = at(ca[0] - .18, wi + out * .03), at(ca[1] + .18, wi + out * .03); beam('timber', (*pa, z1 + .065), (*pb, z1 + .065), .12, .13, .6)
+        if not ar: pa, pb = at(ca[0] - .22, wp + out * -.05), at(ca[1] + .22, wp + out * -.05); beam('timber', (*pa, z1 + .06), (*pb, z1 + .06), .17, .15, .7); pa, pb = at(ca[0] - .18, wi + out * .03), at(ca[1] + .18, wi + out * .03); beam('timber', (*pa, z1 + .05), (*pb, z1 + .05), .12, .13, .6)
         if z0 > .1:
             mid = wp - out * dpt * .45
             if 'b' in dec:                                                                         # 쇠창살
@@ -177,7 +178,7 @@ def house(name, R, h=3.1, mat='stucco', imat='clay', rooms=(), ops=(), rot=0., p
         for i in range(n + 1):
             u = a + .4 + (b - a - .8) * i / n + RS.uniform(-.06, .06); l = RS.uniform(.20, .42); z = h - .22 + RS.uniform(-.02, .02)
             if RS.rand() < .08: continue
-            p, q = ((u, e - ny * .1), (u, e + ny * l)) if ny else ((e - nx * .1, u), (e + nx * l, u)); pole('timber', (*p, z), (*q, z - .01), RS.uniform(.055, .075), 8, .5)
+            p, q = ((u, e - ny * .1), (u, e + ny * l)) if ny else ((e - nx * .1, u), (e + nx * l, u)); pole('timber', (*p, z), (*q, z - .01), RS.uniform(.055, .075), 6, .5)
     if lift:
         for k in range(i0, len(PT)): PT[k][1] = PT[k][1] + [0, 0, lift]
         for k in range(q0, len(S.Q)): m, V_, d, uv = S.Q[k]; S.Q[k] = (m, [p + [0, 0, lift] for p in V_], d, uv)
@@ -188,16 +189,16 @@ def freewall(x0, y0, x1, y1, h=2.4, t=.42, mat='adobe', ops=(), ruin=0., seed=3,
     """홀로 선 흙담. ruin 이 크면 윗부분이 무너져 있다. prof(거리) = 높이"""
     i0, q0, l0, p0 = len(PT), len(S.Q), len(S.LIGHTS), len(PUT); n = hypot(x1 - x0, y1 - y0); a = np.degrees(np.arctan2(y1 - y0, x1 - x0)); H = {}
     for k, (a0, a1, z0, z1, ar) in enumerate(ops): H[2 * k] = ('S', a0, a1, z0, z1, ar); H[2 * k + 1] = ('N', a0, a1, z0, z1, ar)
-    L = Loop(0, n, -t / 2, t / 2, .12, H, step=.7, seed=seed); Z = zrows(list(H.values()), -.12, h * .92, .7)
+    L = Loop(0, n, -t / 2, t / 2, .12, H, step=.95, seed=seed); Z = zrows(list(H.values()), -.12, h * .92, 1.)
     def zt(c): u = c[7] if c[6] in 'SN' and c[7] is not None else (0 if 'W' in c[6] or 'N' in c[6] and c[0] < n / 2 else n); u = float(np.clip(c[0], 0, n)); v = prof(u) if prof else h; return max(.28, v - ruin * h * float(ss(.45, .75, vn(u * .42, 1.7, seed))) - (.10 + ruin * .22) * float(vn(u * 1.9, 5.1, seed)))
-    off = lambda c, z: .07 * max(0, 1 - z / h) + rough * float(fb(c[4] * .6, z * .8, seed)) * float(ss(0, .25, L.near(c, z))) + .06 * max(0, 1 - z / .4) ** 2 * float(vn(c[4], 0, seed)); face(mat, L, Z, off, zt, [(.06, 0.), (.02, .05), (0., t * .32), (.0, t * .5 - .004)], den)
+    off = lambda c, z: .07 * max(0, 1 - z / h) + rough * float(fb(uu(c) * .6, z * .8, seed)) * float(ss(0, .25, L.near(c, z))) + .06 * max(0, 1 - z / .4) ** 2 * float(vn(uu(c), 0, seed)); face(mat, L, Z, off, zt, [(.06, 0.), (.02, .05), (0., t * .32), (.0, t * .5)], den)
     for k in range(len(ops)):
         sd, a0, a1, z0, z1, ar = H[2 * k]; Ca = sorted([L.C[j] for j in L.h[2 * k]], key=lambda c: c[7]); Cb = sorted([L.C[j] for j in L.h[2 * k + 1]], key=lambda c: c[7]); zz = lambda c, z: z + ar * (1 - (2 * c[5][1] - 1) ** 2) ** .5 if ar and abs(z - z1) < 1e-6 else z; cen = np.array([(a0 + a1) / 2, 0, (z0 + z1) / 2]); ZZ = [z for z in Z if z0 - (.2 if z0 < .1 else 1e-6) <= z <= z1 + 1e-6]
         def strip(La, Lb):
             G = np.array([La, Lb]); m_ = np.cross(G[0][1] - G[0][0], G[1][0] - G[0][0]); patch(mat, G if m_ @ (cen - G.reshape(-1, 3).mean(0)) > 0 else G[:, ::-1], None, .8)
         for e in (0, -1): strip([L.at(Ca[e], z, off(Ca[e], z) - .045) for z in ZZ], [L.at(Cb[e], z, off(Cb[e], z) - .045) for z in ZZ])
         strip([L.at(c, zz(c, z1), off(c, z1) - .045) for c in Ca], [L.at(c, zz(c, z1), off(c, z1) - .045) for c in Cb]); z0 > .1 and strip([L.at(c, z0, off(c, z0) - .045) for c in Ca], [L.at(c, z0, off(c, z0) - .045) for c in Cb])
-        not ar and beam('timber', (a0 - .2, 0, z1 + .06), (a1 + .2, 0, z1 + .06), t * .9, .12, .6)
+        not ar and beam('timber', (a0 - .2, 0, z1 + .035), (a1 + .2, 0, z1 + .035), t * .9, .12, .6)
     c, s = cos(radians(a)), sin(radians(a)); T = lambda p: np.stack([p[..., 0] * c - p[..., 1] * s + x0, p[..., 0] * s + p[..., 1] * c + y0, p[..., 2]], -1)
     for k in range(i0, len(PT)): PT[k][1] = T(PT[k][1])
     for k in range(q0, len(S.Q)): m, V, d, uv = S.Q[k]; S.Q[k] = (m, [T(p) for p in V], d, uv)
@@ -408,7 +409,7 @@ def details():
     for cx, cy, n, s in ((-34., 9., 26, 2.6), (-36.6, 13., 12, 1.6), (27.4, 8., 34, 3.4), (21., 12.4, 18, 2.4), (31.6, 9., 14, 1.8), (35.2, 72., 24, 2.8), (33.6, 65.6, 12, 1.6), (24.6, 13.8, 14, 1.8), (-36., 62.6, 10, 1.6), (-3.2, 73.4, 9, 1.2), (28.6, 32.6, 8, 1.2)):
         for _ in range(n): i0 = len(S.Q); l, w, h = R.uniform(.2, .36), R.uniform(.13, .18), R.uniform(.08, .12); box('adobe' if R.rand() < .7 else 'fstone', -l / 2, l / 2, -w / 2, w / 2, 0, h, .8, 'b'); x, y = cx + R.normal() * s * .5, cy + R.normal() * s * .5; S_move(i0, x, y, R.uniform(0, 360)); t = R.uniform(-.25, .25); [S.Q.__setitem__(k, (S.Q[k][0], [p + [0, 0, (p[0] - x) * t + .02] for p in S.Q[k][1]], S.Q[k][2], S.Q[k][3])) for k in range(i0, len(S.Q))]
     # 밤에 켜는 등: 문간의 등과 방 안의 전구
-    for x, y, z in ((-3.75, 8.4, 2.45), (4.0, 7.1, 2.4), (-12.75, 33.4, 2.7), (-22.6, 46.8, 3.0), (-8.6, 56.75, 2.45), (26.2, 45.75, 2.5), (31.7, 18.4, 2.4), (-26.8, 26., 2.35), (4.75, 60.2, 2.45), (-16.9, 5., 2.4), (13.3, 47.8, 2.9), (3.6, 1.1, 2.7), (39.2, 42.2, 2.7), (-39.2, 45.0, 2.7), (4.4, 79.0, 2.7), (4.15, 26.4, 2.4), (-22.4, 13.25, 2.4)): S.LIGHTS.append(('wall', [x, y, z])); box('steel', x - .05, x + .05, y - .05, y + .05, z + .04, z + .10, .3)
+    for x, y, z in ((-3.75, 8.4, 2.45), (4.0, 7.1, 2.4), (-12.75, 33.4, 2.7), (-22.6, 46.8, 3.0), (-8.6, 56.75, 2.45), (26.2, 45.75, 2.5), (31.7, 18.4, 2.4), (-26.8, 26., 2.35), (4.75, 60.2, 2.45), (-16.9, 5., 2.4), (13.3, 47.8, 2.9), (3.6, 1.1, 2.7), (39.2, 42.2, 2.7), (-39.2, 45.0, 2.7), (4.4, 79.0, 2.7), (4.15, 26.4, 2.4), (-22.4, 13.25, 2.4)): S.LIGHTS.append(('wall', [x, y, z])); box('dark', x - .05, x + .05, y - .05, y + .05, z + .04, z + .10, .3)
     for x, y, z in ((-7., 8.4, 2.45), (-27.6, 8.2, 2.4), (-16.4, 32.4, 2.75), (-27.4, 53., 3.4), (9., 6.4, 2.4), (28.2, 51.6, 2.6), (35.4, 27., 2.4), (9.6, 61.6, 2.4), (-8.6, 59.8, 2.4), (7., 24.8, 2.4)): S.LIGHTS.append(('bulb', [x, y, z])); wire((x, y, z + .32), (x, y, z + .02), 0, .007, 1); revolve('limew', x, y, [(.0, z - .06), (.028, z - .045), (.034, z - .01), (.016, z + .03), (.016, z + .07)], 8, .3)
 
 
@@ -416,7 +417,7 @@ def outside():
     """담 밖: 모래벌판과 멀리 보이는 집들"""
     N = 24; R0 = [(0, 0)]; g = lambda X, Y: np.maximum(0, np.hypot(np.maximum(np.abs(X) - 40, 0), np.maximum(np.abs(Y - 40) - 40, 0)))
     for i in range(N):
-        a0, a1 = 2 * pi * i / N, 2 * pi * (i + 1) / N; A, D = np.meshgrid(np.linspace(a0, a1, 4), np.linspace(0, 1, 15)); u, v = np.cos(A), np.sin(A); m = np.maximum(np.abs(u), np.abs(v)); Rr = 40 / m * (1 - D ** 1.7) + D ** 1.7 * 230 ; X, Y = u * Rr, v * Rr + 40; d = g(X, Y); Z = -.03 + ss(4, 40, d) * (1.2 * fb(X * .035, Y * .035, 5) + .4) + ss(60, 170, d) * (9 + 11 * vn(X * .013, Y * .013, 6)); patch('sand', np.stack([X, Y, Z], -1)[:, ::-1] if False else np.stack([X, Y, Z], -1), None, .07 if i % 1 == 0 else .07)
+        a0, a1 = 2 * pi * i / N, 2 * pi * (i + 1) / N; A, D = np.meshgrid(np.linspace(a0, a1, 4), np.linspace(0, 1, 15)); u, v = np.cos(A), np.sin(A); m = np.maximum(np.abs(u), np.abs(v)); Rr = 40 / m * (1 - D ** 1.7) + D ** 1.7 * 230 ; X, Y = u * Rr, v * Rr + 40; d = g(X, Y); Z = -.03 + ss(4, 40, d) * (1.2 * fb(X * .035, Y * .035, 5) + .4) + ss(60, 170, d) * (9 + 11 * vn(X * .013, Y * .013, 6)); patch('sand', np.stack([X, Y, Z], -1)[:, ::-1], None, .07)
     R = np.random.RandomState(9); n = 0
     for x, y, w, l, h, m, r in ((-58, 12, 11, 9, 3.4, 'adobe', 8), (-54, 30, 9, 10, 4.8, 'stucco', -5), (-60, 52, 12, 10, 3.2, 'limew', 12), (-56, 72, 9, 9, 3.6, 'adobe', -8), (58, 10, 10, 9, 3.4, 'stucco', 6), (56, 28, 9, 11, 5.4, 'adobe', -6), (60, 50, 11, 9, 3.3, 'ochre', 4), (55, 70, 9, 10, 3.6, 'stucco', -10), (-24, -14, 12, 9, 3.4, 'ochre', 5), (-6, -24, 10, 9, 3.2, 'adobe', -8), (22, -15, 11, 9, 4.9, 'stucco', 7), (40, -20, 9, 9, 3.3, 'limew', 0), (-30, 95, 11, 9, 3.4, 'limew', -4), (-8, 100, 9, 9, 5.2, 'stucco', 6), (20, 94, 11, 9, 3.3, 'adobe', 3), (40, 99, 10, 9, 3.6, 'ochre', -7), (-78, 40, 12, 10, 4., 'stucco', 3), (80, 38, 12, 10, 4., 'adobe', 0), (0, 124, 13, 10, 4.2, 'adobe', 2), (-40, -38, 12, 10, 4., 'stucco', 0)):
         far(x, y, w, l, h, m, r, n); n += 1
@@ -424,7 +425,7 @@ def outside():
 
 def far(x, y, w, l, h, m, r, k):
     """먼 집. 겉만 있다"""
-    i0, q0, l0, p0 = len(PT), len(S.Q), len(S.LIGHTS), len(PUT); L = Loop(x - w / 2, x + w / 2, y - l / 2, y + l / 2, .25, {}, step=3., seed=k); zt = lambda c: h + .5 + .08 * float(fb(c[4] * .4, 1., k)); face(m, L, [-.3, h * .5, h], lambda c, z: .1 * (1 - z / h), zt, [(.05, 0.), (0., .1), (0., .25), (.4, .3)], .16); sheet('mudroof', x - w / 2 + .2, x + w / 2 - .2, y - l / 2 + .2, y + l / 2 - .2, h + .05, 5., 0, .12)
+    i0, q0, l0, p0 = len(PT), len(S.Q), len(S.LIGHTS), len(PUT); L = Loop(x - w / 2, x + w / 2, y - l / 2, y + l / 2, .25, {}, step=3., seed=k); zt = lambda c: h + .5 + .08 * float(fb(uu(c) * .4, 1., k)); face(m, L, [-.3, h * .5, h], lambda c, z: .1 * (1 - z / h), zt, [(.05, 0.), (0., .1), (0., .25), (.4, .3)], .16); sheet('mudroof', x - w / 2 + .2, x + w / 2 - .2, y - l / 2 + .2, y + l / 2 - .2, h + .05, 5., 0, .12)
     for i in range(3):
         for sd in 'SNEW':
             nx, ny = SIDE[sd]; a = -.3 + .3 * i; e = .07; c = (x + nx * (w / 2 + e) + (a * w if ny else 0), y + ny * (l / 2 + e) + (a * l if nx else 0)); z = 1.1 if (i + k) % 3 else 0.; hh = 1.1 if z else 2.1; u = np.array([-ny, nx]) * .5; quad('dark', (c[0] - u[0], c[1] - u[1], z), (c[0] + u[0], c[1] + u[1], z), (c[0] + u[0], c[1] + u[1], z + hh), (c[0] - u[0], c[1] - u[1], z + hh), den=.15)

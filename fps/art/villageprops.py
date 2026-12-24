@@ -2,8 +2,8 @@
 import bpy, sys, os, json, numpy as np; from math import sin, cos, pi, radians; from mathutils import Matrix, Vector; from PIL import Image
 src, tx, out = sys.argv[1:4]
 T = dict(Barrel_01=1500, Barrel_02=1500, barrel_03=1473, wooden_crate_01=1800, wooden_crate_02=1800, concrete_road_barrier=2600, metal_toolbox=1800, cardboard_box_01=900, plastic_crate_02=1800, plastic_crate_01=1500, old_tyre=1200, old_military_crate=2200, propane_tank=1500, metal_jerrycan=1600, hand_truck=2600, covered_car=5200, Television_01=1200, painted_wooden_bench=630, cement_bag=844,
-         antique_ceramic_vase_01=1500, brass_pot_01=1100, brass_vase_03=900, ceramic_vase_01=1300, jug_01=1200, wicker_basket_01=2600, wicker_basket_02=2400, wooden_bucket_01=1100, wine_barrel_01=1700, wooden_table_02=196, WoodenTable_01=952, WoodenTable_02=1514, wooden_stool_01=1100, tea_set_01=3000, wooden_lantern_01=1500, planter_pot_clay=900, painted_wooden_chair_01=724, painted_wooden_table=600, painted_wooden_stool=676, painted_wooden_shelves=524, painted_wooden_cabinet=2227, Ottoman_01=1500, wooden_display_shelves_01=2200, GothicBed_01=4200, wooden_ladder=1500, watering_can_metal_01=1500,
-         dead_tree_trunk_02=4200, dry_branches_medium_01=3000, shrub_02=3600, rock_07=1100, namaqualand_boulder_02=2400, namaqualand_rocks_01=2600, stone_01=900, quiver_tree_02=9000)
+         antique_ceramic_vase_01=1500, brass_pot_01=1100, brass_vase_03=900, ceramic_vase_01=1300, jug_01=1200, wicker_basket_01=1500, wicker_basket_02=1400, wooden_bucket_01=1100, wine_barrel_01=1700, wooden_table_02=196, WoodenTable_01=952, WoodenTable_02=1514, wooden_stool_01=1100, tea_set_01=1600, wooden_lantern_01=1500, planter_pot_clay=900, painted_wooden_chair_01=724, painted_wooden_table=600, painted_wooden_stool=676, painted_wooden_shelves=524, painted_wooden_cabinet=2227, Ottoman_01=1500, wooden_display_shelves_01=1600, GothicBed_01=3000, wooden_ladder=1500, watering_can_metal_01=1500,
+         dead_tree_trunk_02=4200, dry_branches_medium_01=3000, rock_07=1100, namaqualand_boulder_02=2400, namaqualand_rocks_01=2600, stone_01=900, quiver_tree_02=9000)
 PICK = dict(old_military_crate=lambda q: q.endswith('_a')); L = {}
 bpy.ops.wm.read_factory_settings(use_empty=True)
 def fin(o, n, t):
@@ -61,7 +61,7 @@ palm('palm_01', 6.2, .55, 22, 1); palm('palm_02', 4.6, -.35, 19, 2)
 
 def bag():
     """모래주머니: 배가 부른 납작한 자루. 양 끝이 접혀 있다"""
-    nx, ny = 15, 14; V, U, F = [], [], []; R = np.random.RandomState(3); a, b, h = .27, .165, .068
+    nx, ny = 11, 10; V, U, F = [], [], []; R = np.random.RandomState(3); a, b, h = .27, .165, .068
     for j in range(ny + 1):
         for i in range(nx + 1):
             u = i / nx * 2 - 1; t = j / ny * 2 * pi; e = (1 - abs(u) ** 5) ** .5 * (1 - .14 * abs(u) ** 2); f = max(.10, e); y = b * f * np.sign(cos(t)) * abs(cos(t)) ** .72; z = h * f * np.sign(sin(t)) * abs(sin(t)) ** .85; n_ = 1 + .05 * sin(u * 9 + 2) * sin(t * 3) + .04 * sin(u * 17 + t * 2); V.append(np.array([a * u + .01 * sin(t * 2), y * n_, z * n_ + h - .010 * cos(u * 3)])); U.append((u * .5 * .9, j / ny * .8))
