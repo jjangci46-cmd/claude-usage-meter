@@ -35,8 +35,8 @@ export class Squad {
       rough: 'roughnessFactor = uRo[gI];', normal: `{ vec3 d = detN(uLa[gI], uDs[gI], gLum) * uDk[gI]; normal = normalize(normal + vSM * d); diffuseColor.rgb *= 1. + gLum * 1.8 * step(uDk[gI], 1.4); if (gI < 2) { vec3 T1 = dFdx(-vViewPosition), T2 = dFdy(-vViewPosition); vec2 a = dFdx(vU), b = dFdy(vU); float dt = a.x * b.y - b.x * a.y; vec3 tu = normalize((T1 * b.y - T2 * a.y) * sign(dt)), tv = normalize((T1 * -b.x + T2 * a.x) * sign(dt)); vec2 g = (gFold.xy - .5) * 2.6; normal = normalize(normal + tu * g.x - tv * g.y); } if (!gl_FrontFacing) diffuseColor.rgb *= .25; }`,
       baked: `{ vec3 wn = normalize((vec4(normal, 0.) * viewMatrix).xyz); bakedIrr = acube(wn) * 1.8 * mix(.30, 1., vAo); bakedSpec = clamp(dot(bakedIrr, vec3(.3, .6, .1)) / uRef, .02, 2.) * mix(.3, 1., vAo); }` }); return m;
   }
-  // 방패: 모형을 읽고, 없으면 휘어진 판으로 대신한다
-  async shield() { if (this.sh) return; const a = await lite('shield').catch(() => null); if (a) { this.sh = a; return; } const g = new T.PlaneGeometry(0.52, 0.92, 12, 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, (p.getX(i) ** 2) / 1.4 - 0.02); g.computeVertexNormals(); this.sh = { g, m: new T.MeshStandardMaterial({ color: '#1a1b1c', roughness: 0.6, side: T.DoubleSide }) }; }
+  // 방패: 살짝 휘어진 검은 판
+  shield() { if (this.sh) return; const g = new T.PlaneGeometry(0.52, 0.92, 12, 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, (p.getX(i) ** 2) / 1.4 - 0.02); g.computeVertexNormals(); this.sh = { g, m: new T.MeshStandardMaterial({ color: '#1a1b1c', roughness: 0.6, side: T.DoubleSide }) }; }
   gunMat(t, u) { const m = new T.MeshStandardMaterial({ map: t.base, normalMap: t.normal, roughnessMap: t.orm, metalnessMap: t.orm, aoMap: t.orm, roughness: 1, metalness: 1 }); patch(m, { key: 'mangun', uniforms: { uAC: u.uAC }, pars: AMB + 'uniform float uRef;', baked: '{ vec3 wn = normalize((vec4(normal, 0.) * viewMatrix).xyz); bakedIrr = acube(wn) * 1.8; bakedSpec = clamp(dot(bakedIrr, vec3(.3, .6, .1)) / uRef, .02, 2.); }' }); return m; }
 }
 export const AMB = 'uniform vec3 uAC[6];\nvec3 acube(vec3 n){ vec3 s = n * n; return s.x * (n.x < 0. ? uAC[1] : uAC[0]) + s.y * (n.y < 0. ? uAC[3] : uAC[2]) + s.z * (n.z < 0. ? uAC[5] : uAC[4]); }\n';
@@ -51,7 +51,7 @@ export class Man extends T.Group {
     this.pos = V(); this.yaw = 0; this.aimYaw = 0; this.aimPitch = 0; this.vel = V(); this.crouch = 0; this.ready = 1; this.ph = Math.random(); this.rec = 0; this.flinch = V(); this.flT = 0; this.t = Math.random() * 9; this.rel = 0; this.mv = 0; this.dead = null; this.w = { f: 0, b: 0, l: 0, r: 0 }; this.lean = 0;
   }
   // 방패를 든다. shd 는 얼마나 바로 세웠나
-  carry() { const h = this.S.sh; if (!h) return; this.shield = new T.Group(); const o = new T.Mesh(h.g, h.t ? this.S.gunMat(h.t, this.u) : h.m); o.castShadow = o.receiveShadow = true; o.frustumCulled = false; this.shield.add(o); this.add(this.shield); this.shd = 1; }
+  carry() { const h = this.S.sh; if (!h) return; this.shield = new T.Group(); const o = new T.Mesh(h.g, h.m); o.castShadow = o.receiveShadow = true; o.frustumCulled = false; this.shield.add(o); this.add(this.shield); this.shd = 1; }
   // 방패의 자리: 몸 앞 46cm, 오른쪽 어깨와 총은 드러난다
   hold(dt) {
     const s = this.shield, k = clamp(this.shd), cr = this.crouch; if (this.dead) { const D = this.dead; if (!D.sh) { D.sh = 1; this.sv = 0; this.sa = 0; } if (this.sa < 1.52) { this.sv += dt * 7.5 * (0.15 + Math.sin(Math.min(1.5, this.sa + 0.1))); this.sa = Math.min(1.52, this.sa + this.sv * dt); s.quaternion.setFromEuler(E.set(this.sa, this.shy, 0, 'YXZ')); const fl = D.world?.nav.ground ? D.world.nav.ground(s.position.x, s.position.z) : 0; s.position.y = fl + 0.03 + 0.46 * Math.cos(this.sa); if (this.sa >= 1.52) this.onDrop?.(s.position); } return; }

@@ -31,7 +31,7 @@ export class Run {
   draw() {
     const G = this.G, b = G.best('run'), S = this.sum, W = this.state === 'won', own = Object.entries(this.p).map(([k, n]) => PERKS[k][0] + (n > 1 ? ` ×${n}` : '')).join(', '); $('rh').textContent = W ? '다섯 작전을 모두 끝냈다' : this.state === 'pick' ? '능력을 하나 골라라' : '연속 작전';
     $('rp').textContent = W ? `${Math.floor(S.t / 60)}분 ${Math.floor(S.t % 60)}초 동안 ${S.kills}명을 쓰러뜨렸다. 그중 머리는 ${S.heads}명이다.` : this.state === 'pick' ? `${this.note}${own ? ` 가진 능력은 ${own}.` : ''}` : `다섯 작전을 한 목숨으로 이어서 한다. 하나를 끝낼 때마다 능력을 하나 고르고, 갈수록 적이 정확해진다.${b ? ` 최고 기록은 ${b[0] >= 5 ? '완주' : `${b[0]}개 완수`}, ${b[1]}명.` : ''}`;
-    $('rs').replaceChildren(...this.plan.map((q, i) => { const e = el('li', i < this.i ? 'did' : i === this.i ? 'now' : ''); e.append(el('b', '', MAPS[q.map].name), el('span', '', `${q.mode === 'hold' ? `물결 ${this.waves}번 버티기` : MODES[q.mode].name}, ${(MAPS[q.map].tname || {})[q.time] || TIMES[q.time].name}`)); return e; }));
+    $('rs').replaceChildren(...this.plan.map((q, i) => { const e = el('li', i < this.i ? 'did' : i === this.i ? 'now' : ''); e.append(el('b', '', MAPS[q.map].name), el('span', '', `${q.mode === 'hold' ? `물결 ${this.waves}번 버티기` : MODES[q.mode].name}, ${(MAPS[q.map].tn || {})[q.time] || TIMES[q.time].name}`)); return e; }));
     $('rc').replaceChildren(...(this.state === 'pick' ? this.cards : []).map(k => { const e = el('button', 'card'), n = this.p[k] || 0; e.append(el('b', '', PERKS[k][0] + (n ? ` ×${n + 1}` : '')), el('span', '', PERKS[k][1])); e.onclick = () => { this.take(k); G.go(); }; return e; })); $('rc').hidden = this.state !== 'pick'; $('rg').hidden = this.state === 'pick'; $('rg').textContent = W ? '새로 짜서 다시 한다' : '첫 작전으로 들어간다';
   }
 }

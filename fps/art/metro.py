@@ -2,7 +2,7 @@
 대합실(바닥 4.4m)과 승강장(1.1m), 선로(0m)는 위아래로 겹치지 않게 옆으로 펼치고 계단으로 잇는다. 사막 마을의 판(patch) 도구를 같이 쓴다"""
 import bpy, sys, os, json, numpy as np; from math import sin, cos, pi, radians, hypot, atan2, degrees; from mathutils import Matrix
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import stage as S, village as V, yard as Y; from stage import quad, box, beam, tube; from village import patch, revolve, P, fb, vn; from metrosigns import UV
-NEW = ['wtile', 'terr', 'gran', 'mosa', 'tact', 'stain', 'conc', 'ball', 'panel', 'sdoor', 'pipered', 'duct', 'lockm', 'seatc', 'body', 'trw', 'trfl', 'rubber', 'strap', 'sign', 'signon', 'signbat', 'tubeon', 'tubeoff', 'cartube', 'redlamp', 'cer', 'esc', 'tileb', 'dsteel', 'cpan', 'emlamp']; S.MATS += [m for m in NEW if m not in S.MATS]
+NEW = ['wtile', 'terr', 'gran', 'mosa', 'tact', 'stain', 'conc', 'ball', 'panel', 'sdoor', 'pipered', 'duct', 'lockm', 'seatc', 'body', 'trw', 'trfl', 'rubber', 'strap', 'sign', 'signon', 'signbat', 'tubeon', 'tubeoff', 'cartube', 'redlamp', 'cer', 'esc', 'tileb', 'dsteel', 'cpan', 'emlamp', 'mirr']; S.MATS += [m for m in NEW if m not in S.MATS]
 U, PF, CH, CP, CT = 4.4, 1.1, 7.4, 4.1, 5.3; PT, PUT = V.PT, V.PUT; RS = np.random.RandomState(41)
 ZONES = [['under', -45., 45., 0., 54., 9., 0., 18., U]]                                            # 이름, x0, x1, y0, y1, 높이, 재는 자리 x, y, 바닥
 def zone(n, x0, x1, y0, y1, h, z0, px=None, py=None): ZONES.append([n, x0, x1, y0, y1, h, (x0 + x1) / 2 if px is None else px, (y0 + y1) / 2 if py is None else py, z0])
@@ -130,6 +130,10 @@ def vending(x, y, z, r=0, n='vend'):
     with At(x, y, z, r): rbox('white' if n == 'vend' else 'pipered', -.5, .5, -.39, .39, .06, 1.86, .035, .02, 3, .8); box('rubber', -.46, .46, -.34, .36, 0, .06, .3); sg(n, (-.465, -.3925), (.465, -.3925), .10, 1.82, 'signbat', 1.6); [box('stain', *v, -.40, -.388, .09, 1.83, .4) for v in ((-.485, -.465), (.465, .485))]; lamp(0, -.50, 1.25, .8, .8, (.80, .92, 1.) if n == 'vend' else (1., .80, .62), 9, 4., (0, -1, 0))
 def tvm(x, y, z, r=0):
     with At(x, y, z, r): rbox('stain', -.44, .44, -.36, .36, 0, 1.92, .03, .02, 3, .8); sg('tvm', (-.40, -.364), (.40, -.364), .18, 1.78, 'sign', 1.6); rbox('stain', -.40, .40, -.52, -.34, .80, .86, .03, .012, 2, .6, bottom=True); box('rubber', -.42, .42, -.33, .33, -.01, .03, .3)
+def bin_(x, y, z, r=0):
+    """분리수거함: 스테인리스 통 둘과 뚜껑의 구멍"""
+    with At(x, y, z, r):
+        for e, m in ((-.30, 'pipered'), (.30, 'sdoor')): rbox('stain', e - .27, e + .27, -.24, .24, .03, .84, .05, .03, 4, .9); revolve('rubber', e, 0, [(.115, .842), (0., .843)], 16, .3); revolve('stain', e, 0, [(.15, .84), (.145, .855), (.12, .858), (.115, .842)], 16, .4); box(m, e - .17, e + .17, -.243, -.239, .52, .66, .5); box('rubber', e - .24, e + .24, -.21, .21, 0, .04, .3)
 def lockers(x, y, z, r=0, cols=5, seed=1):
     """물품 보관함: 문마다 틈과 열쇠. 몇 칸은 열려 있다"""
     q = np.random.RandomState(seed)
@@ -264,10 +268,10 @@ def shops():
         if i == 3: continue
         if i in (0, 4): shutter(a + .22, b - .22, 6.86, U, 2.2, 0, 1, .10 if i == 4 else 0); sg('shop2' if i == 0 else 'slip', (b - 1.2, 7.012), (a + 1.2, 7.012), U + 2.58, U + 2.58 + (b - a - 2.4) * .2143, 'signon' if i == 0 else 'sign'); continue
         E1('plain', (b - .1 if i == 2 else b, 1.4), (b - .1 if i == 2 else b, 6.8), U, U + 2.9, ()) if i == 2 else None; E1('plain', (a + .1, 6.8), (a + .1, 1.4), U, U + 2.9) if i == 1 else None; E1('plain', (a, 1.4), (b, 1.4), U, U + 2.9); down('cpan', a, b, 1.4, 6.8, U + 2.88, .7); Y.tiles('terr', a, b, 1.4, 6.9, cell=8, z=U)
-        up = 2.2 if i == 1 else 2.35; shutter(a + .22, (a + 3.4) if i == 1 else b - .22, 6.86, U, 2.2, up - .16, 1); i == 1 and shutter(a + 3.5, b - .22, 6.86, U, 2.2, 0., 1, .05); sg('shop1' if i == 1 else 'info', (b - 1.2, 7.012), (a + 1.2, 7.012), U + 2.58, U + 2.58 + (b - a - 2.4) * .2143 * (1 if i == 1 else 0), 'signon') if i == 1 else None
+        up = 2.2 if i == 1 else 2.35; shutter(a + .22, (a + 3.4) if i == 1 else b - .22, 6.86, U, 2.2, up - .16, 1); i == 1 and shutter(a + 3.5, b - .22, 6.86, U, 2.2, 0., 1, .05); sg('shop1' if i == 1 else 'info', (b - 1.2, 7.012), (a + 1.2, 7.012), U + 2.58, U + 2.58 + (b - a - 2.4) * .2143, 'signon') if i == 1 else None
         tubes((a + b) / 2, 4.2, U + 2.88, i == 1, 90)
     # 두 가게 사이의 뚫린 벽
-    x = -3.5; prof = [(1.4, 0), (3.0, 0), (3.15, .5), (3.05, 1.1), (3.3, 1.7), (3.7, 2.05), (4.3, 2.12), (4.75, 1.8), (4.95, 1.2), (4.85, .6), (5.0, 0), (6.8, 0)]; top = U + 2.9
+    x = -3.5; prof = [(1.4, 0), (3.0, 0), (3.15, .5), (3.06, .93), (3.19, 1.35), (3.12, 1.66), (3.38, 1.84), (3.52, 2.03), (3.88, 2.18), (4.21, 2.12), (4.38, 2.02), (4.72, 1.88), (4.95, 1.2), (4.85, .6), (5.0, 0), (6.8, 0)]; top = U + 2.9
     for (p, h0), (q, h1) in zip(prof[:-1], prof[1:]):
         z0, z1 = (U, U) if (p, q) in ((1.4, 3.0), (5.0, 6.8)) else (U + h0, U + h1)
         for e in (-1, 1): L = [(x + e * .09, p, z0), (x + e * .09, q, z1), (x + e * .09, q, top), (x + e * .09, p, top)]; quad('plain', *(L if e > 0 else L[::-1]), den=.8)
@@ -309,8 +313,9 @@ def hallkit():
         rubble(cx, cy, U, int(r * 9), r * 1.1, ('white', 'conc', 'white'), .16, int(cx * 3) % 50)
     box('duct', 9.2, 9.8, 16.2, 19.2, 7.0, 7.34, .4)
     with Tilt(12.4, 17.6, 6.55, 0, 33, 6): box('duct', -1.5, 1.5, -.33, .33, 0, .33, .5); box('duct', -1.52, -1.46, -.36, .36, -.03, .36, .3)
-    for q in (('metal_trash_can', -10.6, 10.1, 0, 0), ('metal_trash_can', 11.2, 9.5, 0, 0), ('metal_trash_can', -4.9, 25.5, 0, 0), ('korean_fire_extinguisher_01', 23.6, 7.5, 0, 0), ('korean_fire_extinguisher_01', -5.9, 7.3, 0, 0), ('korean_fire_extinguisher_01', -13.8, 25.7, 0, 0), ('potted_plant_01', -23.4, 17.4, 0, 0), ('potted_plant_01', 23.4, 18.6, 0, 60), ('security_camera_01', -23.8, 25.2, 2.55, 100), ('security_camera_01', 23.8, 7.3, 2.55, 280), ('security_camera_02', -6., 25.9, 2.6, 0),
+    for q in (('korean_fire_extinguisher_01', 23.6, 7.5, 0, 0), ('korean_fire_extinguisher_01', -5.9, 7.3, 0, 0), ('korean_fire_extinguisher_01', -13.8, 25.7, 0, 0), ('potted_plant_01', -23.4, 17.4, 0, 0), ('potted_plant_01', 23.4, 18.6, 0, 60), ('security_camera_01', -23.8, 25.2, 2.55, 100), ('security_camera_01', 23.8, 7.3, 2.55, 280), ('security_camera_02', -6., 25.9, 2.6, 0),
               ('concrete_road_barrier', 13.2, 22.6, 0, 6), ('concrete_road_barrier', -9.4, 16.9, 0, 88), ('concrete_road_barrier', 20.6, 17.4, 0, 94), ('wooden_crate_02', -14.4, 17.6, 0, 10), ('wooden_crate_02', -13.75, 17.7, 0, 4), ('wooden_crate_02', -14.1, 17.65, .46, 20), ('wooden_crate_02', 8.0, 10.6, 0, 88), ('wooden_crate_02', 8.0, 11.25, 0, 94), ('wooden_crate_02', 8.05, 10.9, .46, 80), ('old_military_crate', -21.4, 9.0, 0, 20), ('old_military_crate', -21.4, 9.0, .3, 30), ('hand_truck', 13.2, 7.5, 0, 180), ('cardboard_box_01', 12.2, 7.5, 0, 10), ('cardboard_box_01', 11.7, 7.55, 0, 50), ('cardboard_box_01', 12.2, 7.5, .34, 30), ('trashbag', -11.4, 10.3, 0, 20), ('trashbag', -22.9, 25.2, 0, 90), ('trashbag', -22.3, 25.4, 0, 200), ('vintage_suitcase', -7.6, 17.6, 0, 70), ('vintage_suitcase', .1, 20.4, 0, 20), ('Barrel_01', 22.8, 15.4, 0, 0)): P(q[0], q[1], q[2], U + q[3], q[4])
+    bin_(-10.6, 9.9, U); bin_(11.2, 9.5, U); bin_(-4.4, 25.7, U)
     V.bags(-17.6, 23., 4, 5, 6); V.bags(1.2, 22.7, -5, 4, 6); V.bags(-4.6, 17.2, 90, 4, 6)
     for k in range(len(PUT)):
         if PUT[k][0] == 'sandbag_01' and PUT[k][3] < 1.2: PUT[k] = (*PUT[k][:3], PUT[k][3] + U, *PUT[k][4:])
@@ -346,7 +351,7 @@ def west():
     # 역무실 세간
     emlamp(-29.4, 20.4, H); emlamp(-37.6, 12.6, H, .6); litter(-35., -25., 17., 25., U, 40, 4)
     for x, y, r in ((-27.0, 20.6, 90), (-29.6, 21.6, 0), (-31.4, 21.6, 0)): P('metal_office_desk', x, y, U, r)
-    props(U, ('GreenChair_01', -28.0, 20.4, 0, 80), ('GreenChair_01', -29.8, 22.7, 0, 200), ('SchoolChair_01', -31.6, 20.4, 0, 20), ('classic_laptop', -29.6, 21.5, .79, 180), ('desk_lamp_arm_01', -30.2, 21.7, .79, 40), ('steel_frame_shelves_01', -35.5, 23.6, 0, 90), ('steel_frame_shelves_01', -35.5, 24.8, 0, 90), ('cardboard_box_01', -35.5, 23.4, .73, 90), ('cardboard_box_01', -35.5, 24.6, .13, 84), ('cardboard_box_01', -35.5, 25.0, 1.32, 95), ('metal_trash_can', -26.0, 25.2, 0, 0), ('potted_plant_01', -25.0, 16.7, 0, 0), ('korean_fire_extinguisher_01', -24.7, 23.4, 0, 0), ('security_camera_01', -35.7, 16.3, 2.4, 45), ('plastic_monobloc_chair_01', -27.4, 17.4, 0, 150), ('trashbag', -34.8, 16.8, 0, 0), ('cardboard_box_01', -31.2, 21.7, .79, 12), ('metal_toolbox', -26.9, 21.3, .79, 80))
+    props(U, ('GreenChair_01', -28.0, 20.4, 0, 80), ('GreenChair_01', -29.8, 22.7, 0, 200), ('SchoolChair_01', -31.6, 20.4, 0, 20), ('classic_laptop', -29.6, 21.5, .79, 180), ('desk_lamp_arm_01', -30.2, 21.7, .79, 40), ('steel_frame_shelves_01', -35.5, 23.6, 0, 90), ('steel_frame_shelves_01', -35.5, 24.8, 0, 90), ('cardboard_box_01', -35.5, 23.4, .73, 90), ('cardboard_box_01', -35.5, 24.6, .13, 84), ('cardboard_box_01', -35.5, 25.0, 1.32, 95), ('potted_plant_01', -25.0, 16.7, 0, 0), ('korean_fire_extinguisher_01', -24.7, 23.4, 0, 0), ('security_camera_01', -35.7, 16.3, 2.4, 45), ('plastic_monobloc_chair_01', -27.4, 17.4, 0, 150), ('trashbag', -34.8, 16.8, 0, 0), ('cardboard_box_01', -31.2, 21.7, .79, 12), ('metal_toolbox', -26.9, 21.3, .79, 80))
     box('stain', -31.4, -27.0, 25.60, 25.98, U + 1.2, U + 1.26, .5); [box('white', -31.3 + i * 1.08, -30.32 + i * 1.08, 25.78, 25.96, U + 1.32, U + 2.0, .5) for i in range(4)]
     for i in range(4): u = UV['cctv']; w = (u[2] - u[0]) / 4; a = -31.26 + i * 1.08; quad('signbat', (a, 25.775, U + 1.36), (a + .9, 25.775, U + 1.36), (a + .9, 25.775, U + 1.96), (a, 25.775, U + 1.96), den=.6, uv=(u[0] + w * i, u[1], u[0] + w * (i + 1), u[3]))
     lamp(-29.2, 25.5, U + 1.6, 3.8, .5, (.6, .9, 1.), 3, .5, (0, -1, 0)); rbox('sdoor', -31.4, -27.0, 25.1, 25.95, U, U + .82, .02, .01, 2, .7)
@@ -370,17 +375,18 @@ def toiletroom(x0, x1, y0, y1, man, flip):
     """화장실 한 칸. flip 이면 세면대가 위쪽"""
     H = U + 2.6; Y.tiles('mosa', x0 - .1, x1, y0 - .1, y1 + .1, cell=6, z=U); down('cpan', x0, x1, y0, y1, H)
     e = -1 if flip else 1; yb = y1 if flip else y0; Yd = lambda d: yb + e * d                       # 세면대 벽에서 잰 거리
-    rbox('gran', x0 + 1.6, x0 + 4.8, *sorted((yb, Yd(.52))), U + .74, U + .84, .02, .012, 2, .9, bottom=True); box('stain', x0 + 1.6, x0 + 4.8, *sorted((yb, Yd(.02))), U + 1.05, U + 1.95, .7)
-    for i in range(3): x = x0 + 2.2 + i * 1.; P('metro_sink', x, Yd(.28), U + .84, 180 if flip else 0)
+    rbox('gran', x0 + 1.6, x0 + 4.8, *sorted((yb, Yd(.52))), U + .74, U + .84, .02, .012, 2, .9, bottom=True); box('stain', x0 + 1.58, x0 + 4.82, *sorted((yb, Yd(.014))), U + 1.03, U + 1.97, .4); box('mirr', x0 + 1.6, x0 + 4.8, *sorted((yb, Yd(.02))), U + 1.05, U + 1.95, .7)
+    for i in range(3): x = x0 + 2.2 + i * 1.; P('metro_sink', x, Yd(.27), U + .84, 0 if flip else 180)
     # 칸막이 세 칸과 소변기
     n = 3; w = .98; xs = x1 - .12 - n * w; dep = 1.45; far = y0 if flip else y1; f2 = 1 if flip else -1; Z0, Z1 = U + .12, U + 2.0
     for i in range(n + 1): box('panel', xs + i * w - .015, xs + i * w + .015, *sorted((far + f2 * .02, far + f2 * dep)), Z0, Z1, .7); box('stain', xs + i * w - .02, xs + i * w + .02, *sorted((far + f2 * (dep - .02), far + f2 * (dep + .02))), U, Z1 + .03, .4)
     for i in range(n):
-        a = (8, 74, 96)[i] if man else (92, 12, 60)[i]; P('metro_toilet', xs + (i + .5) * w, far + f2 * .36, U, 180 if not flip else 0)
+        a = (8, 74, 96)[i] if man else (92, 12, 60)[i]; P('metro_toilet', xs + (i + .5) * w, far + f2 * .42, U, 180 if flip else 0)
         with At(xs + i * w + .03, far + f2 * dep, 0, a if flip else -a): box('sdoor', 0, w - .32, -.015, .015, Z0, Z1, .8)
         box('panel', xs + (i + 1) * w - .27, xs + (i + 1) * w - .02, *sorted((far + f2 * (dep - .015), far + f2 * (dep + .015))), Z0, Z1, .6)
     box('stain', xs - .02, x1, *sorted((far + f2 * (dep - .02), far + f2 * (dep + .02))), Z1, Z1 + .04, .4)
-    if man: [P('metro_urinal', x0 + 1.5 + i * .82, far + f2 * .0, U + .32, 180 if not flip else 0) for i in range(4)]; [box('panel', x0 + 1.09 + i * .82, x0 + 1.11 + i * .82, *sorted((far, far + f2 * .42)), U + .5, U + 1.35, .5) for i in range(5)]
+    for i in range(3 if man else 0): x = x0 + 3.36 + i * .82; P('metro_urinal', x, far - .0, U + .32, 180 if flip else 0); rbox('stain', x - .05, x + .05, *sorted((far, far + f2 * .05)), U + 1.24, U + 1.36, .01, .006, 2, .4, bottom=True); tube('stain', [(x, far + f2 * .03, U + 1.08), (x, far + f2 * .03, U + 1.25)], .012, 7, .3)
+    man and [box('panel', x0 + 2.94 + i * .82, x0 + 2.96 + i * .82, *sorted((far, far + f2 * .42)), U + .5, U + 1.35, .5) for i in range(4)]
     tubes(x0 + 2.6, (y0 + y1) / 2, H, man); tubes(x0 + 6.6, (y0 + y1) / 2, H, not man); red(x0 + 6, yb + e * .02, U + 2.2, 180 if not flip else 0)
 
 
@@ -390,15 +396,15 @@ def east():
     E1('wtile', (24.2, 7.), (33., 7.), U, H + .7); W('wtile', 'plain', (33.1, 7.), (33.1, 26.1), U, H + .7, .2, [(10.6, 11.7, U, U + 2.12)]); W('wtile', 'wtile', (33.1, 15.1), (24.1, 15.1), U, H + .7, .2); frame('x', 33.1, 10.6, 11.7, U, 2.12, .2, 'sdoor'); door(33.22, 11.68, U, 10, win=False, label=None); sg('staff', (32.995, 10.5), (32.995, 9.7), U + 1.5, U + 1.767)
     sg('vent', (32.995, 11.8), (32.995, 10.5), U + 2.22, U + 2.22 + 1.3 * .3125)
     for i, x in enumerate((26., 28.55, 31.1)): lockers(x, 7.6 - .02, U, 180, 6, 7 + i)
-    lockers(28., 11.3, U, 0, 6, 11); lockers(28., 11.32, U, 180, 6, 12); lockers(30.54, 11.3, U, 0, 6, 13); lockers(30.54, 11.32, U, 180, 6, 14); poster('w1', 28.4, 14.998, U + .8, 0, 2.5); poster('p4', 31.6, 14.998, U + .7, 0, 1.1); bench(26.6, 14.4, U, 0, 3)
+    lockers(28., 10.75, U, 0, 6, 11); lockers(28., 11.88, U, 180, 6, 12); lockers(30.54, 10.75, U, 0, 6, 13); lockers(30.54, 11.88, U, 180, 6, 14); poster('w1', 28.4, 14.998, U + .8, 0, 2.5); poster('p4', 31.6, 14.998, U + .7, 0, 1.1); bench(26.6, 14.4, U, 0, 3)
     for x, y, on in ((26.4, 9.6, 1), (29.8, 9.3, 0), (31.6, 9.6, 1), (26.4, 13.2, 0), (30.4, 13.2, 1)): tubes(x, y, H, bool(on))
-    props(U, ('trashbag', 32.4, 14.3, 0, 0), ('vintage_suitcase', 25.4, 11.9, 0, 80), ('vintage_suitcase', 31.6, 9.4, 0, 10), ('metal_trash_can', 24.7, 7.5, 0, 0), ('cardboard_box_01', 32.4, 8.6, 0, 30), ('wooden_crate_02', 25.2, 9.2, 0, 0)); rubble(29.6, 9.4, U, 12, .9, ('white', 'conc'), .15, 8)
-    red(32.98, 13.4, U + 2.4, -90); red(24.22, 14.6, U + 2.4, 90); exitsign(28.4, 10.0, H - .3, 0, 'run', True, H); zone('lock', 24.2, 33., 7., 15., 2.9, U, 26.6, 10.4)
+    props(U, ('trashbag', 32.4, 14.3, 0, 0), ('vintage_suitcase', 25.4, 11.9, 0, 80), ('vintage_suitcase', 31.6, 9.4, 0, 10), ('cardboard_box_01', 32.4, 8.6, 0, 30), ('wooden_crate_02', 25.2, 9.2, 0, 0)); rubble(29.6, 9.4, U, 12, .9, ('white', 'conc'), .15, 8)
+    bin_(24.9, 7.7, U, 180); red(32.98, 13.4, U + 2.4, -90); red(24.22, 14.6, U + 2.4, 90); exitsign(28.4, 10.0, H - .3, 0, 'run', True, H); zone('lock', 24.2, 33., 7., 15., 2.9, U, 26.6, 10.4)
     # 화장실: 남자 y 15.2~20.6, 여자 y 20.8~26. 안쪽 벽이 무너져 이어진다
     toiletroom(24.2, 33., 15.2, 20.6, True, False); toiletroom(24.2, 33., 20.8, 26., False, True); E1('wtile', (33., 26.), (24.2, 26.), U, U + 2.8)
-    y = 20.7; prof = [(24.2, 0), (25.3, 0), (25.35, .7), (25.2, 1.3), (25.5, 1.9), (26.2, 2.15), (26.7, 1.9), (26.85, 1.2), (26.7, .5), (26.8, 0), (33., 0)]
+    y = 20.7; prof = [(24.2, 0), (25.3, 0), (25.36, .42), (25.24, .81), (25.33, 1.28), (25.28, 1.62), (25.52, 1.93), (25.71, 1.98), (25.94, 2.22), (26.30, 2.17), (26.47, 1.97), (26.72, 1.86), (26.80, 1.37), (26.71, .95), (26.88, .52), (26.8, 0), (33., 0)]
     for (p, h0), (q, h1) in zip(prof[:-1], prof[1:]):
-        full = (p, q) in ((24.2, 25.3), (26.8, 33.)); z0, z1 = (U, U) if full else (U + h0, U + h1); lo = (p, q) in ((25.3, 25.35), (26.7, 26.8))
+        full = (p, q) in ((24.2, 25.3), (26.8, 33.)); z0, z1 = (U, U) if full else (U + h0, U + h1); 
         for e in (-1, 1): yy = y + e * .1; L = [(p, yy, z0), (q, yy, z1), (q, yy, U + 2.8), (p, yy, U + 2.8)]; quad('wtile', *(L if e < 0 else L[::-1]), den=.8)
         if not full: quad('brick', *[(p, y - .1, z0), (p, y + .1, z0), (q, y + .1, z1), (q, y - .1, z1)], den=.6)
     rubble(26., 20.9, U, 30, 1.2, ('brick', 'brick', 'wtile'), .2, 15)
@@ -424,9 +430,10 @@ def vent():
     duct([(41.6, 14.2, U + 2.8), (41.6, 24.8, U + 2.8), (34.2, 24.8, U + 2.8)], .8, .6); duct([(36.2, 20.6, U + 2.8), (36.2, 11.2, U + 2.8), (40.4, 11.2, U + 2.8)], .7, .5)
     for q, m, r in (((33.5, 10.2, 33.5, 25.8), 'pipe', .07), ((33.75, 10.2, 33.75, 25.8), 'pipered', .05), ((43.8, 10.2, 43.8, 25.8), 'pipe', .09)): tube(m, [(q[0], q[1], U + 2.6), (q[2], q[3], U + 2.6)], r, 10, .3)
     # 송풍기 통
-    G = [[(38.9 + 1.0 * k, 17. + .62 * cos(t), U + .78 + .62 * sin(t)) for t in np.linspace(0, 2 * pi, 25)] for k in (0, .04, .5, .54, 1.0, 1.04, 1.6)]
-    for k in (1, 3, 5): G[k] = [(p[0], 17. + (p[1] - 17.) * 1.06, U + .78 + (p[2] - U - .78) * 1.06) for p in G[k]]
-    patch('sdoor', np.array(G), None, .7); [quad('rubber', (38.93 if e < 0 else 40.47, 17 + .6 * cos(t), U + .78 + .6 * sin(t)), (38.93 if e < 0 else 40.47, 17 + .6 * cos(t + pi / 8 * -e), U + .78 + .6 * sin(t + pi / 8 * -e)), (38.93 if e < 0 else 40.47, 17, U + .78), (38.93 if e < 0 else 40.47, 17, U + .78), den=.3) for e in (-1, 1) for t in np.arange(0, 2 * pi, pi / 8)]; [beam('dsteel', (39.2 + i * .9, 16.4, U + .1), (39.2 + i * .9, 17.6, U + .1), .1, .2, .4) for i in range(2)]
+    prof = [(0, 0), (0, .20), (.0, .60), (.02, .66), (.07, .67), (.09, .62), (.55, .62), (.56, .66), (.61, .66), (.62, .62), (1.5, .62), (1.52, .67), (1.57, .66), (1.59, .60), (1.59, .20), (1.59, 0)]; patch('sdoor', np.array([[(38.9 + d, 17. + r_ * cos(t), U + .78 + r_ * sin(t)) for t in np.linspace(0, 2 * pi, 25)] for d, r_ in prof]), None, .7)
+    for e, x in ((-1, 38.895), (1, 40.495)):                                                       # 바람 구멍의 철망
+        patchd('rubber', [[(x, 17. + r_ * cos(t), U + .78 + r_ * sin(t)) for t in np.linspace(0, 2 * pi, 25)] for r_ in (.02, .54)], (e, 0, 0), None, .4); [patchd('stain', [[(x + e * .01, 17. + r_ * cos(t), U + .78 + r_ * sin(t)) for t in np.linspace(0, 2 * pi, 25)] for r_ in (q, q + .012)], (e, 0, 0), None, .3) for q in (.10, .19, .28, .37, .46, .54)]; [beam('stain', (x + e * .012, 17. - .54 * cos(a), U + .78 - .54 * sin(a)), (x + e * .012, 17. + .54 * cos(a), U + .78 + .54 * sin(a)), .02, .008, .3) for a in np.arange(0, pi, pi / 4)]
+    [beam('dsteel', (39.2 + i * .9, 16.4, U + .1), (39.2 + i * .9, 17.6, U + .1), .1, .2, .4) for i in range(2)]; rbox('sdoor', 39.4, 39.9, 16.8, 17.2, U + 1.38, U + 1.62, .03, .02, 2, .5)
     props(U, ('metal_tool_chest', 34.0, 14.2, 0, 90), ('Barrel_01', 43.3, 19.2, 0, 0), ('Barrel_02', 43.3, 19.9, 0, 60), ('metal_jerrycan', 42.8, 20.4, 0, 20), ('power_box_01', 33.32, 16.2, 1.3, 90), ('power_box_01', 33.32, 17.1, 1.3, 90), ('utility_box_01', 43.7, 11.0, 0, 270), ('portable_generator', 38.6, 13.4, 0, 20), ('metal_toolbox', 37.9, 14.4, 0, 60), ('cardboard_box_01', 34., 23.0, 0, 10), ('cardboard_box_01', 34.1, 23.4, 0, 80), ('korean_fire_extinguisher_01', 39.6, 25.6, 0, 0)); [cabinet(40.2 + i * .84, 25.6, U, 0, .8, 2.1, .7, i) for i in range(4)]
     for x, y, on in ((38.6, 12.6, 1), (38.9, 18.6, 1), (41.6, 20.4, 0), (38., 23.4, 1), (34.8, 13.6, 1)): tubes(x, y, U + 2.45, bool(on), 90, 1.0)
     red(33.32, 19., U + 2.3, 90); red(43.98, 16.6, U + 2.3, -90); red(37.8, 26.02, U + 2.75, 0); exitsign(37.8, 25.9, U + 2.45, 0, 'run'); zone('vent', x0, x1, y0, 26.6, 3.5, U, 38.9, 15.2)
@@ -462,7 +469,7 @@ def stairs_():
     # 뒷계단: 복도와 공조실에서 선로 높이까지
     for x0, x1, n in ((-39., -36.6, 'w'), (36.7, 39.3, 'e')):
         ye, f = stair(x0, x1, S0, U, (26, .16923), .27, 1.2, mid=False, m='floor'); Y.tiles('floor', x0, x1, ye, 34.6, z=0.); m = 'plain' if n == 'w' else 'block'; E1(m, (x0, 34.5), (x0, 26.4), 0, CH); E1(m, (x1, 26.4), (x1, 34.5), 0, CH); soff('conc', x0, x1, 26.4, 7.1, 34.5, 2.9, .6)
-        for k, on in ((.25, 1), (.8, n == 'e')):
+        for k, on in ((.25, 1), (.8, 1)):
             with Tilt((x0 + x1) / 2, 26.4 + 8.1 * k, 7.1 - 4.2 * k, -degrees(atan2(4.2, 8.1)), 0, 0): tubes(0, 0, 0, bool(on))
         red(x0 + .01, 30.4, 4.6, 90); zone('bk' + n, x0, x1, 26.4, 34.5, 7.2, 0., None, 31.)
 
@@ -493,19 +500,19 @@ def platform():
     for x, y, r, n in ((-30., 34.7, 180, 4), (-22.2, 34.7, 180, 4), (-10.8, 31.4, 180, 3), (22.6, 34.7, 180, 4), (28.6, 34.7, 180, 4), (3.0, 34.7, 180, 2), (-28., 37.6, 0, 3), (16.2, 37.6, 0, 3), (16.2, 36.9, 180, 3)): bench(x, y, PF, r, n)
     for x, n, w in ((-33.6, 'p3', 1.1), (-26.2, 'p1', 1.1), (-12.9, 'p4', .9), (-3.2, 'p5', .9), (13.3, 'p2', .9), (20.4, 'p4', 1.1), (31.8, 'p1', 1.1), (34.4, 'p3', 1.1)): poster(n, x, 34.001, PF + .7, 180, w)
     for x in (-30., 25.6): quad('sign', (x + 1.6, 34.006, PF + 1.75), (x - 1.6, 34.006, PF + 1.75), (x - 1.6, 34.006, PF + 2.45), (x + 1.6, 34.006, PF + 2.45), den=1.1, uv=UV['name'])
-    hydrant(-20.4, 34.0, PF, 180); hydrant(28.6 + 1.9, 34.0, PF, 180); vending(32.6, 34.44, PF, 180, 'vend')
+    bin_(-24.4, 34.35, PF, 180); bin_(26.0, 34.35, PF, 180); hydrant(-20.4, 34.0, PF, 180); hydrant(28.6 + 1.9, 34.0, PF, 180); vending(32.6, 34.44, PF, 180, 'vend')
     for x in (-20.4, 0., 20.4): board('name', x, 37.2, PF + 2.32, 2.4, 0, hang=CP)
     for x, r in ((-13.6, 0), (13.6, 0)): board('exit1' if x < 0 else 'exit2', x, 36.0, PF + 2.34, 1.5, 0, hang=CP, n2='exit1' if x < 0 else 'exit2')
     exitsign(-35.6, 36.1, PF + 2.5, 90, 'run', True, CP); exitsign(35.6, 38.2, PF + 2.5, 90, 'run', True, CP); exitsign(-16.8, 34.2, PF + 2.72, 180, 'run'); exitsign(16.8, 34.2, PF + 2.72, 180, 'runl'); exitsign(0, 34.2, PF + 2.72, 180, 'run')
     for x in (-34.9, -21.2, -8.2, 4.0, 20.9, 30.0): red(x, 34.012, PF + 2.35, 180)
-    props(PF, ('metal_trash_can', -24.6, 34.6, 0, 0), ('metal_trash_can', 26.2, 34.6, 0, 0), ('trashbag', -34.8, 34.8, 0, 0), ('trashbag', -34.2, 34.6, 0, 100), ('korean_fire_extinguisher_01', -12.9, 34.3, 0, 180), ('korean_fire_extinguisher_01', 12.6, 34.3, 0, 180), ('vintage_suitcase', -29.2, 37.9, 0, 40), ('vintage_suitcase', 17.6, 38.6, 0, 100), ('security_camera_02', -3.2, 34.2, 2.6, 180), ('security_camera_02', 21.2, 34.2, 2.6, 180), ('concrete_road_barrier', -12.6, 37.8, 0, 92), ('concrete_road_barrier', 12.2, 36.2, 0, 84), ('wooden_crate_02', -20.2, 38.6, 0, 4), ('wooden_crate_02', -20.2, 38.6, .46, 12), ('wooden_crate_02', -19.5, 38.7, 0, 90), ('wooden_crate_02', 21.4, 38.6, 0, 88), ('wooden_crate_02', 21.4, 39.25, 0, 92), ('old_military_crate', 28.0, 38.4, 0, 14), ('old_military_crate', 28.0, 38.4, .3, 4), ('Barrel_01', 5.6, 38.6, 0, 0), ('street_rat', -31.4, 35.4, 0, 40), ('cardboard_box_01', -5.2, 36.4, 0, 30), ('cardboard_box_01', -5.7, 36.6, 0, 66)); bags(-3.6, 38.6, PF, 88, 4, 6); bags(3.4, 36.4, PF, 86, 4, 6); bags(-26.0, 35.8, PF, 4, 4, 6)
+    props(PF, ('trashbag', -34.8, 34.8, 0, 0), ('trashbag', -34.2, 34.6, 0, 100), ('korean_fire_extinguisher_01', -12.9, 34.3, 0, 180), ('korean_fire_extinguisher_01', 12.6, 34.3, 0, 180), ('vintage_suitcase', -29.2, 37.9, 0, 40), ('vintage_suitcase', 17.6, 38.6, 0, 100), ('security_camera_02', -3.2, 34.2, 2.6, 180), ('security_camera_02', 21.2, 34.2, 2.6, 180), ('concrete_road_barrier', -12.6, 37.8, 0, 92), ('concrete_road_barrier', 12.2, 36.2, 0, 84), ('wooden_crate_02', -20.2, 38.6, 0, 4), ('wooden_crate_02', -20.2, 38.6, .46, 12), ('wooden_crate_02', -19.5, 38.7, 0, 90), ('wooden_crate_02', 21.4, 38.6, 0, 88), ('wooden_crate_02', 21.4, 39.25, 0, 92), ('old_military_crate', 28.0, 38.4, 0, 14), ('old_military_crate', 28.0, 38.4, .3, 4), ('Barrel_01', 5.6, 38.6, 0, 0), ('street_rat', -31.4, 35.4, 0, 40), ('cardboard_box_01', -5.2, 36.4, 0, 30), ('cardboard_box_01', -5.7, 36.6, 0, 66)); bags(-3.6, 38.6, PF, 88, 4, 6); bags(3.4, 36.4, PF, 86, 4, 6); bags(-26.0, 35.8, PF, 4, 4, 6)
     for (p, q, r) in dm:
         for i in range(int(r * 7)): slab(p + RS.normal() * r * .6, q + RS.normal() * r * .5, PF + .004 + RS.uniform(0, .02), .58, .58 if i % 3 else .3, RS.uniform(-3, 3), RS.uniform(-3, 3), RS.uniform(0, 360))
         rubble(p, q, PF, int(r * 9), r * 1.2, ('white', 'conc'), .15, int(p) % 31); [slab(p + cos(i * 2.) * r * .85, q + sin(i * 2.) * r * .7, CP - .25, .58, .58, 64, 0, degrees(i * 2.) + 90) for i in range(3)]; [tube('rubber', [(p + .3 * i, q, CP + .5), (p + .3 * i + .1, q + .1, CP), (p + .3 * i + .25, q + .1, CP - .5 - .3 * i)], .008, 5, .2) for i in range(3)]
     [emlamp(x, 37.9, CP) for x in (-28.2, -12.3, 11.7, 27.9)]; litter(a + 1, b - 1, 34.4, 39.4, PF, 70, 3)
     zone('pw', -36.4, -1.9, 34., 40.4, 3., PF, -21., 36.); zone('pe', -1.9, 36.4, 34., 40.4, 3., PF, 13., 36.4)
     # 자판기 자리: 벽이 물러난 곳
-    x0, x1, y0 = -12.4, -4.0, 30.6; Y.tiles('terr', x0, x1, y0, 33.9, z=PF); E1('wtile', (x0, 33.8), (x0, y0), PF, CP); E1('wtile', (x0, y0), (x1, y0), PF, CP); E1('wtile', (x1, y0), (x1, 33.8), PF, CP); down('cpan', x0, x1, y0, 33.8, PF + 2.8); [vending(-4.9 - i * 1.06, 31.0, PF, 180, 'vend' if i % 2 else 'vend2') for i in range(3)]; poster('w1', -10.4, 30.61, PF + .9, 180, 2.0); tubes(-6.4, 32.4, PF + 2.8, True); tubes(-10., 32.4, PF + 2.8, False); red(-12.38, 32.6, PF + 2.3, 90); P('metal_trash_can', -8.4, 31.0, PF, 0); zone('alc', x0, x1, y0, 33.8, 2.8, PF)
+    x0, x1, y0 = -12.4, -4.0, 30.6; Y.tiles('terr', x0, x1, y0, 33.9, z=PF); E1('wtile', (x0, 33.8), (x0, y0), PF, CP); E1('wtile', (x0, y0), (x1, y0), PF, CP); E1('wtile', (x1, y0), (x1, 33.8), PF, CP); down('cpan', x0, x1, y0, 33.8, PF + 2.8); [vending(-4.9 - i * 1.06, 31.0, PF, 180, 'vend' if i % 2 else 'vend2') for i in range(3)]; poster('w1', -10.4, 30.61, PF + .9, 180, 2.0); tubes(-6.4, 32.4, PF + 2.8, True); tubes(-10., 32.4, PF + 2.8, False); red(-12.38, 32.6, PF + 2.3, 90); bin_(-8.7, 30.9, PF, 180); zone('alc', x0, x1, y0, 33.8, 2.8, PF)
     # 고객 대기실: 유리벽, 난로와 의자
     x0, x1, y0 = 4.4, 12.4, 27.8; Y.tiles('lino', x0, x1, y0, 33.9, z=PF); E1('plain', (x0, 33.8), (x0, y0), PF, CP); E1('plain', (x0, y0), (x1, y0), PF, CP); E1('plain', (x1, y0), (x1, 33.8), PF, CP); down('cpan', x0, x1, y0, 33.8, PF + 2.8); [box('stain', x - .03, x + .03, 33.86, 33.94, PF + .8, PF + 2.2, .4) for x in (7.8, 8.9)]; quad('glass', (6.7, 33.9, PF + .82), (7.8, 33.9, PF + .82), (7.8, 33.9, PF + 2.2), (6.7, 33.9, PF + 2.2), den=.4); quad('glass', (8.9, 33.9, PF + .82), (10., 33.9, PF + .82), (10., 33.9, PF + 2.2), (8.9, 33.9, PF + 2.2), den=.4); door(5.02, 33.78, PF, 250); door(11.68, 33.78, PF, 280)
     bench(8.4, 28.4, PF, 180, 5); bench(4.95, 31.2, PF, 270, 4); bench(11.85, 31.2, PF, 90, 4); poster('p5', 8.4, 27.81, PF + 1.0, 180, .9); poster('p2', 10.4, 27.81, PF + 1.0, 180, .9); tubes(6.8, 30.6, PF + 2.8, False); tubes(10.2, 30.6, PF + 2.8, True); red(4.41, 29.2, PF + 2.3, 90); props(PF, ('Television_01', 5.0, 28.3, 0, 135), ('potted_plant_01', 11.8, 28.4, 0, 0), ('wooden_crate_02', 8.0, 31.0, 0, 10), ('cardboard_box_01', 8.7, 31.1, 0, 60), ('trashbag', 6.4, 28.5, 0, 0)); zone('wait', x0, x1, y0, 33.8, 2.8, PF)
@@ -572,7 +579,7 @@ def car(i, c):
         n = 6; w = (ib - ia - .8) / n
         for k in range(n):
             p, q = ia + .4 + w * k + .03, ia + .4 + w * (k + 1) - .03; on = (i * 5 + k * 3 + (y > YM) * 2) % 9 != 4; m = 'cartube' if on else 'tubeoff'; patchd(m, [[(x, y + d, h) for x in (p, q)] for d, h in ((-.075, 3.292), (-.06, 3.262), (0, 3.25), (.06, 3.262), (.075, 3.292))], (0, 0, -1), None, .4); on and lamp((p + q) / 2, y, 3.23, q - p, .12, WARM, 15)
-    emlamp(c - 4.4, YM - .36, 3.29, .7); emlamp(c + 4.4, YM + .36, 3.29, .7)
+    emlamp(c - 4.4, YM - .36, 3.29, 1.4); emlamp(c + 4.4, YM + .36, 3.29, 1.4)
     box('stain', ia + .3, ib - .3, YM - .16, YM + .16, 3.255, 3.295, .5, 't'); [box('rubber', ia + .35, ib - .35, YM + d - .012, YM + d + .012, 3.250, 3.256, .15) for d in (-.10, -.05, 0, .05, .10)]
     # 의자, 문, 광고
     for w, e in ((YA + .10, 1), (YB - .10, -1)):
@@ -673,7 +680,7 @@ def track():
         rbox('sdoor', -44.6, -44.25, y - w / 2, y + w / 2, .0, 4.3, .03, .02, 2, .8); [box('sdoor', -44.25, -44.12, y - w / 2 + .1, y + w / 2 - .1, z, z + .12, .5) for z in (.3, 1.1, 1.9, 2.7, 3.5)]; [box('sdoor', -44.25, -44.12, y + d - .05, y + d + .05, .1, 4.2, .5) for d in (-1.1, 0, 1.1)]; box('dsteel', -44.8, -44.0, y - w / 2 - .25, y - w / 2, 0, CT, .5); box('dsteel', -44.8, -44.0, y + w / 2, y + w / 2 + .25, 0, CT, .5); sg('num', (-44.11, y - .5), (-44.11, y + .5), 1.35, 1.85)
         for i in range(8): box('tact' if i % 2 else 'rubber', -44.13, -44.115, y - w / 2 + .1 + i * (w - .2) / 8, y - w / 2 + .1 + (i + 1) * (w - .2) / 8, .32, .42, .3)
     # 동쪽 끝: 무너진 천장
-    for x, y, rx, ry, h, k in ((44.2, 42.2, 4.2, 3.4, 3.4, 1), (44.4, 46.8, 4., 3.6, 3.0, 2), (41.6, 44.6, 2., 2.4, .8, 3)): V.mound(x, y, rx, ry, h, 'conc', 0, k, 14, 1.2, .45)
+    for x, y, rx, ry, h, k in ((44.2, 42.2, 4.2, 3.4, 3.4, 1), (44.4, 46.8, 4., 3.6, 3.0, 2), (41.6, 44.6, 2., 2.4, .8, 3)): V.mound(x, y, rx, ry, h, 'conc', 0, k, 24, 1.2, .85)
     for i in range(18): x, y = 42.6 + RS.uniform(-1.6, 2.), 41. + i * .46; slab(x, y, .4 + max(0, x - 41.2) * .75 + RS.uniform(0, .3), RS.uniform(.6, 1.5), RS.uniform(.5, 1.2), RS.uniform(-35, 35), RS.uniform(-50, 10), RS.uniform(0, 360), RS.uniform(.12, .25), 'conc')
     rubble(41.4, 44.6, .02, 90, 5.2, ('conc', 'conc', 'brick'), .45, 9); [tube('dsteel', [(43. + RS.uniform(-1, 1), y, CT - .1), (42.6 + RS.uniform(-1, .5), y + RS.uniform(-.3, .3), CT - RS.uniform(.6, 1.6))], .011, 5, .2) for y in np.arange(41.2, 49., .35)]
     [zone(*q) for q in (('tw', -44.2, 0., 43.5, 49.2, 5., 0., -20., 46.6), ('te', 0., 44.4, 43.5, 49.2, 5., 0., 20., 46.6))]
@@ -738,16 +745,15 @@ def assemble(lib_path, out_path, size=4096):
     for w, h, q, i in R: m = (S.Q if q == 'q' else PT)[i][0]; area[m] = area.get(m, 0) + w * h
     print('넓이', {k: round(v) for k, v in sorted(area.items(), key=lambda t: -t[1])[:14]}, round(sum(area.values())), flush=True)
     def fit(k, pad=2):
-        B = []
-        for w, h, q, i in R: w, h = min(size - 4, max(2, round(w * k))), min(size - 4, max(2, round(h * k))); B.append((h, w, q, i, True) if h > w else (w, h, q, i, False))
-        B.sort(key=lambda r: (-r[1], -r[0])); y = 0; at = {}; F = {}                              # 줄마다 남은 자리. 높이가 같은 줄부터 채운다
-        for w, h, q, i, t in B:
-            f = next((f for hh in range(h, h + 3) for f in F.get(hh, ()) if size - f[0] >= w + pad), None)
-            if f is None:
-                if y + h + pad > size: f = next((f for hh in sorted(F) if hh >= h for f in F[hh] if size - f[0] >= w + pad), None)
-                if f is None and y + h + pad > size: return None
-                if f is None: f = [0, y]; F.setdefault(h, []).append(f); y += h + pad
-            at[q, i] = (f[0] + pad / 2, f[1] + pad / 2, w, h, t); f[0] += w + pad
+        """빈 네모 목록에서 높이가 가장 딱 맞는 곳에 넣고, 남은 자리를 다시 둘로 쪼갠다"""
+        W_ = np.array([(max(w, h), min(w, h)) for w, h, *_ in R]) * k; W_ = np.clip(np.round(W_), 2, size - 4).astype(int) + pad; od = np.lexsort((-W_[:, 0], -W_[:, 1])); at = {}; C = 60000; X, Y_, FW, FH = (np.zeros(C, np.int64) for _ in range(4)); FW[0] = FH[0] = size; n = 1; bad = np.int64(1 << 40)
+        for i in od:
+            w, h = W_[i]; ok = (FW[:n] >= w) & (FH[:n] >= h)
+            if not ok.any(): return None
+            j = int(np.argmin(np.where(ok, (FH[:n] - h) * 8192 + FW[:n] - w, bad))); x, y, fw, fh = int(X[j]), int(Y_[j]), int(FW[j]), int(FH[j]); a, b, q, t = R[i]; at[q, t] = (x + pad / 2, y + pad / 2, w - pad, h - pad, bool(b > a)); r1, r2 = (x + w, y, fw - w, h), (x, y + h, fw, fh - h)
+            X[j], Y_[j], FW[j], FH[j] = r1
+            if min(r2[2:]) > pad + 1: X[n], Y_[n], FW[n], FH[n] = r2; n += 1
+            if min(r1[2:]) <= pad + 1: n -= 1; X[j], Y_[j], FW[j], FH[j] = X[n], Y_[n], FW[n], FH[n]
         return at
     lo, hi = 3., 60.
     for _ in range(9): mid = (lo + hi) / 2; lo, hi = (mid, hi) if fit(mid) else (lo, mid)
