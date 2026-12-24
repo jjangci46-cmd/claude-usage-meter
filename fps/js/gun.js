@@ -9,9 +9,12 @@ export async function loadParts(url) {
     g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('normal', new T.BufferAttribute(at(Int16Array, m.n), 3, true)); g.setAttribute('tangent', new T.BufferAttribute(at(Int16Array, m.t), 4, true)); g.setAttribute('uv', new T.BufferAttribute(at(Uint16Array, m.uv), 2, true)); g.setAttribute('kind', new T.BufferAttribute(at(Uint8Array, m.kind), 1)); g.setIndex(new T.BufferAttribute(at(m.w === 2 ? Uint16Array : Uint32Array, m.ix), 1)); g.computeBoundingSphere(); out[k] = { g, pivot: new T.Vector3(...m.pivot), atlas: m.atlas };
   } return out;
 }
-export const tex = (url, srgb, aniso = 8, max = 0) => new Promise(async (ok, no) => {
-  try { const b = await (await fetch(url)).blob(); let o = { colorSpaceConversion: 'none', imageOrientation: 'none' }; let im = await createImageBitmap(b, o); if (max && im.width > max) { im = await createImageBitmap(im, { ...o, resizeWidth: max, resizeHeight: Math.round((im.height * max) / im.width), resizeQuality: 'high' }); } const t = new T.Texture(im); t.colorSpace = srgb ? T.SRGBColorSpace : T.NoColorSpace; t.flipY = false; t.anisotropy = aniso; t.wrapS = t.wrapT = T.RepeatWrapping; t.generateMipmaps = true; t.minFilter = T.LinearMipmapLinearFilter; t.needsUpdate = true; ok(t); } catch (e) { no(e); }
-});
+// 그림은 한 번에 셋까지만 푼다. 그래픽카드로 올린 뒤에는 원본을 바로 버린다 (들고 있으면 수백 MB 를 먹는다)
+let busy = 0; const line = [], turn = () => new Promise(r => (busy < 3 ? (busy++, r()) : line.push(r))), done = () => { const n = line.shift(); n ? n() : busy--; }; export const GL = { r: null };
+export async function tex(url, srgb, aniso = 8, max = 0) {
+  const blob = await (await fetch(url)).blob(); await turn();
+  try { const o = { colorSpaceConversion: 'none', imageOrientation: 'none', premultiplyAlpha: 'none' }; let im = await createImageBitmap(blob, o); if (max && im.width > max) { const full = im; im = await createImageBitmap(full, { ...o, resizeWidth: max, resizeHeight: Math.round((full.height * max) / full.width), resizeQuality: 'high' }); full.close(); } const t = new T.Texture(im); t.colorSpace = srgb ? T.SRGBColorSpace : T.NoColorSpace; t.flipY = false; t.anisotropy = aniso; t.wrapS = t.wrapT = T.RepeatWrapping; t.generateMipmaps = true; t.minFilter = T.LinearMipmapLinearFilter; t.needsUpdate = true; if (GL.r) { GL.r.initTexture(t); t.source.data = { width: im.width, height: im.height }; im.close(); } return t; } finally { done(); }
+}
 
 // 아주 고운 결. 구운 그림으로는 담을 수 없는 0.1mm 알갱이를 이어지는 무늬로 덧입힌다
 let grainT;
@@ -36,7 +39,7 @@ const glass = (tint, op) => plain(new T.MeshPhysicalMaterial({ color: 0x000000, 
 
 export class Rifle extends T.Group {
   static async load(dir, max = 0) {
-    const L = ['A', 'B'].flatMap(k => ['base', 'orm', 'normal'].map(n => tex(`${dir}/${k}_${n}.webp`, n === 'base', 8, n === 'orm' ? Math.min(max || 2048, 2048) : max))), [P, ...t] = await Promise.all([loadParts(`${dir}/../m4.json`), ...L]); return new Rifle(P, { A: { base: t[0], orm: t[1], normal: t[2] }, B: { base: t[3], orm: t[4], normal: t[5] } });
+    const L = ['A', 'B'].flatMap(k => ['base', 'orm', 'normal'].map(n => tex(`${dir}/${k}_${n}.webp`, n === 'base', 8, n === 'base' ? max : Math.min(max || 2048, 2048)))), [P, ...t] = await Promise.all([loadParts(`${dir}/../m4.json`), ...L]); return new Rifle(P, { A: { base: t[0], orm: t[1], normal: t[2] }, B: { base: t[3], orm: t[4], normal: t[5] } });
   }
   constructor(P, M) {
     super(); this.mats = { A: gunMaterial(M.A), B: gunMaterial(M.B) }; this.part = {};

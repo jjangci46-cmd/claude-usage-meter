@@ -45,7 +45,7 @@ export class Hand extends T.Group {
     this.cur = { at: new T.Vector3(), q: j.bones.map(() => new T.Quaternion()) }; this.set(Object.keys(this.pose)[0]);
   }
   static async load() {
-    const [j, det, n, m, a] = await Promise.all([fetch('data/glove.json').then(r => r.json()), detail(), tex('data/glove/normal.webp', false), tex('data/glove/mask.webp', false), tex('data/glove/ao.webp', false)]), B = await bin(j.gz), gm = gloveMaterial({ normal: n, mask: m, ao: a }, det), sm = sleeveMaterial(det); return { L: new Hand(j, B, 'L', gm, sm), R: new Hand(j, B, 'R', gm, sm) };
+    const [j, det, n, m, a] = await Promise.all([fetch('data/glove.json').then(r => r.json()), detail(), tex('data/glove/normal.webp', false), tex('data/glove/mask.webp', false, 4, 1024), tex('data/glove/ao.webp', false, 4, 1024)]), B = await bin(j.gz), gm = gloveMaterial({ normal: n, mask: m, ao: a }, det), sm = sleeveMaterial(det); return { L: new Hand(j, B, 'L', gm, sm), R: new Hand(j, B, 'R', gm, sm) };
   }
   set(a, b = a, k = 0) { const A = this.pose[a], C = this.pose[b]; this.cur.at.lerpVectors(A.at, C.at, k); this.cur.q.forEach((q, i) => q.slerpQuaternions(A.q[i], C.q[i], k)); return this; }
   // 손목을 원점으로 한 옮김과 돌림을 더한 뒤 뼈를 갱신한다 (총 좌표계)
