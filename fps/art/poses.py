@@ -34,7 +34,7 @@ Hand.close = close
 class Gun:
     def __init__(s, gid):
         import importlib.util
-        s.id = gid; q = importlib.util.spec_from_file_location('g_' + gid, f'{A}/guns/{gid}.py'); sys.path.insert(0, f'{A}/guns'); s.M = importlib.util.module_from_spec(q); q.loader.exec_module(s.M); sys.path.pop(0); bpy.ops.wm.open_mainfile(filepath=f'{W}/{gid}.blend'); s.O = {o.name[4:].split('.')[0]: o for o in bpy.data.objects if o.type == 'MESH' and '|' in o.name}; s.S = {k: a3(-v[0], v[1], v[2]) for k, v in getattr(s.M, 'SOCKETS', {}).items()}; s.D = dict(getattr(s.M, 'DEFAULT', {})); s.act = dict(m4='ar', scar='ar', p90='p90', ak='ak', mp5='mp5', m870='pump', m24='bolt', m249='lmg').get(gid, 'pistol'); s.mem = {}
+        s.id = gid; q = importlib.util.spec_from_file_location('g_' + gid, f'{A}/guns/{gid}.py'); sys.path.insert(0, f'{A}/guns'); s.M = importlib.util.module_from_spec(q); q.loader.exec_module(s.M); sys.path.pop(0); bpy.ops.wm.open_mainfile(filepath=f'{W}/{gid}.blend'); s.O = {o.name[4:].split('.')[0]: o for o in bpy.data.objects if o.type == 'MESH' and '|' in o.name}; s.S = {k: a3(-v[0], v[1], v[2]) for k, v in getattr(s.M, 'SOCKETS', {}).items()}; s.D = dict(getattr(s.M, 'DEFAULT', {})); s.act = dict(m4='ar', scar='ar', p90='p90', ak='ak', mp5='mp5', m870='pump', m24='bolt', m249='lmg', svd='ak', m1014='semi', mgl='mgl', python='rev').get(gid, 'pistol'); s.mem = {}
     def mesh(s, names, at=(0, 0, 0)):
         V, F, n = [], [], 0
         for k in names:
@@ -85,7 +85,7 @@ def poses(g):
     """{'L': {이름: 손}, 'R': {...}}"""
     L, R = {}, {}; S, i = g.S, g.id
     if i in ('attach', 'nades'): return special(g)
-    G, E, T = S.get('grip'), S.get('gripend'), S['trigger']; side = g.act == 'pistol'; stocks = [k.split('/')[1].split('|')[0] for k in g.O if k.startswith('stock/') and k.endswith('|main')]; vary = {st: (S[f'stock/{st}:grip'], S[f'stock/{st}:gripend']) for st in stocks if f'stock/{st}:grip' in S}                 # 개머리판마다 손잡이가 다를 때
+    G, E, T = S.get('grip'), S.get('gripend'), S['trigger']; side = g.act in ('pistol', 'rev'); stocks = [k.split('/')[1].split('|')[0] for k in g.O if k.startswith('stock/') and k.endswith('|main')]; vary = {st: (S[f'stock/{st}:grip'], S[f'stock/{st}:gripend']) for st in stocks if f'stock/{st}:grip' in S}                 # 개머리판마다 손잡이가 다를 때
     for st in (vary or [None]):
         kw = dict(stock=st) if st else {}; h_ = g.hit(**kw); g0, e0 = vary[st] if st else (G, E); slope = nz(g0 - e0)[2]; o = dict(turn=-9, roll=4) if slope > .8 else dict(turn=-6, roll=10, low=8., back=60.); h = grip('R', h_, g0, e0, only=near(g.mesh([k for k in g.names(**kw) if k.startswith('body|main') or (st and k.startswith('stock/'))]), g0, e0), **({**o, 'th': (22., 26.), 'thumb': 17., 'arm': (-.60, -.20, -.77)} if side else o)); p = f'{i}/{st}' if st else i; f = 2; k = h.bones.index('finger2-1'); h.ang[k] = (radians(10), 0, 0); h.reach(2, T + (9.5, 1.5, -7 if not side else -5), (.12, .98, -.05), h_, gap=.6); R[p + ':fire'] = snap(h); h.reach(2, T + (19, 5.5, -3), (.45, .89, .0), h_, gap=.6); R[p + ':hold'] = snap(h); g.right = h
     if side:                                                                                       # 권총: 오른손 위에 왼손을 겹친다
@@ -95,7 +95,7 @@ def poses(g):
             fr = k.split('/')[1].split(':')[0]; H = S[k]; V, _ = g.mesh([q for q in g.names(front=fr) if q.startswith(('front/', 'body|pump'))]); m = np.abs(V[:, 0] - H[0]) < 14; zt = np.percentile(V[m][:, 2], 96) if m.any() else H[2] + 58; zc = max(H[2] + 20, min((H[2] + zt) / 2, H[2] + 29)); up = dict(d=(.94, -.30, .16), n=(-.20, -.40, .89), off=(-58, 34, -96), arm=(-.80, .34, -.50), th=(34, 26, -8), way=(0, 0, 1)) if g.act in ('bolt',) else {}; L[f'{i}/{fr}:hold'] = snap(cup(g.hit(front=fr), H, zc, **up))
         for k in [k for k in S if k.endswith(':hold') and k.startswith('stock/')]: st = k.split('/')[1].split(':')[0]; H = S[k]; L[f'{i}/{st}:sup'] = snap(cup(g.hit(stock=st), H, H[2] + 26, d=(.94, -.30, .16), n=(-.20, -.40, .89), off=(-58, 34, -96), arm=(-.80, .34, -.50), th=(34, 26, -8), way=(0, 0, 1)))
     M = S.get('maggrab')
-    if M is not None and g.act not in ('pump', 'bolt'):
+    if M is not None and g.act not in ('pump', 'bolt', 'semi', 'mgl'):
         mg = [k for k in g.names() if k.startswith('mag/')]; mh = g.hit(only=mg); h = Hand('L')
         if side: press(h, mh, M + (-8, 26, -92), (.10, -.12, .98), (.05, -.98, -.12), (-.62, .30, -.74), (0, -.3, 1)); h.close(mh, (2, 3, 4, 5), 1.5); h.reach(1, M + (-14, -4, -2), (.2, -.3, .9), mh, x0=(.1, .2, .2, 0.), hi=(.8, .8, .8, .6), k=5.)
         elif g.act == 'lmg': press(h, mh, M + (-20, 70, -100), (.55, -.30, .78), (.10, -.93, .36), (-.66, .36, -.66), (0, -1, .15)); h.close(mh, (2, 3, 4, 5), 1.5); h.reach(1, M + (-40, 40, -10), (.1, -.3, .95), mh, x0=(.1, .2, .2, 0.), hi=(.8, .8, .8, .6), k=5.)
@@ -107,11 +107,11 @@ def poses(g):
     if g.act == 'ak': K = g.pick('body|bolt', 1, -1); g.K = K; h = rest(Hand('L'), .15); h.place(K + (24, 82, -78), (-.05, -.76, .64), (-.98, -.05, -.10), (-.55, .60, -.58)); fist(h, (4, 5)); h.close(g.hit(), (2, 3), 1.0, lim=((.6, .9, .6),) * 5); L[i + ':rack'] = snap(h)
     if g.act == 'ar' and i != 'm4': h = Hand('L'); [h.ang.__setitem__((h.bones.index(f'finger{f}-{k}'), 0), v) for f in range(2, 6) for k, v in ((1, .15), (2, .25), (3, .1))]; h.place(T + (-41, 82, -6), (.80, -.50, .33), (-.35, -.93, -.05), (-.70, .45, -.55)); L[i + ':slap'] = snap(h)
     if g.act in ('mp5', 'p90'): K = g.pick('body|charge', 1, 1); g.K = K; h = rest(Hand('L'), .2); h.place(K + (20, 82, -34), (-.06, -.94, .34), (-.98, .06, -.05), (-.55, .62, -.56)); fist(h, (4, 5)); h.close(g.hit(), (2, 3), 1.0, lim=((.8, 1.0, .7),) * 5); L[i + ':rack'] = snap(h)
-    if side:
+    if g.act == 'pistol':
         V, _ = g.mesh(['body|bolt']); K = a3(V[:, 0].min() + 26, 0, V[:, 2].max()); h = Hand('L'); press(h, g.hit(), K + (-6, 66, 30), (.22, -.96, -.06), (.02, -.10, -.99), (-.58, .62, -.52), (0, -.05, -1)); h.close(g.hit(), (2, 3, 4, 5), 1.2); h.reach(1, K + (6, 17, -14), (.5, -.6, -.6), g.hit(), x0=(.1, .1, .2, 0.), hi=(.8, .8, .8, .6), k=5.); L[i + ':rackp'] = snap(h)
     if g.act == 'bolt':
         K = g.pick('body|bolt', 1, -1, 9.); g.K = K; h = Hand('R'); st = list(vary)[0] if vary else None; hk = g.hit(only=['body|bolt']); h.place(K + (-66, -34, -62), (.72, .30, .62), (.10, .84, .30), (-.80, -.36, -.48)); rest(h, .5); h.reach(2, K + (9, -2, 2), (-.1, .9, .3), hk, gap=.8, k=6.); h.reach(1, K + (-9, 3, 0), (.6, .5, .5), hk, gap=.8, x0=(.2, .2, .2, 0.), hi=(.9, .9, .9, .6), k=4.); L_ = snap(h); L_['K'] = K; R[i + ':bolt'] = L_
-    if g.act == 'pump':
+    if g.act in ('pump', 'semi', 'mgl'):
         K = S.get('port', S['eject'] * (1, 0, 0) + (10, 0, -34)); h = rest(Hand('L'), .75); h.place(K + (-70, 34, -78), (.66, -.30, .68), (.20, -.50, .84), (-.70, .40, -.58)); h.reach(1, K + (-22, 0, -14), (.8, -.2, .5), g.hit(), x0=(.1, .1, .1, 0.), hi=(.7, .7, .7, .6), k=4.); q = snap(h); q['obj'] = K + (22, 0, -14); L[i + ':shell'] = q
     if g.act == 'lmg': V, _ = g.mesh(['body|cover']); K = (V.min(0) + V.max(0)) / 2; K[2] = V[:, 2].max(); h = Hand('L'); press(h, g.hit(), K + (-30, 74, 34), (.30, -.94, -.05), (.0, -.12, -.99), (-.22, .74, -.63), (0, -.05, -1)); h.close(g.hit(), (2, 3, 4, 5), 1.2, lim=((.9, .9, .6),) * 5); L[i + ':cover'] = snap(h)
     return dict(L=L, R=R)

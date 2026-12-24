@@ -37,7 +37,7 @@ export class Weapon extends T.Group {
   constructor(id, build, A, X) {
     super(); this.gid = id; this.A = A; this.X = X; this.st = stats(id, build); this.build = this.st.build; this.part = {}; this.sock = {}; this.mat = gunMaterial(A.t); this.xmat = X && gunMaterial(X.t); this.skin(this.build.skin); this.assemble();
   }
-  skin(s) { const c = ATT.skin[s]?.c; this.mat.userData.pat.value = ATT.skin[s]?.pat || 0; for (const m of [this.mat, this.xmat]) if (m) { m.userData.tint.value.set(...(c || [0, 0, 0])); m.userData.tk.value = c ? (m === this.xmat ? 0.0 : 1) : 0; } }
+  skin(s) { const c = ATT.skin[s]?.c; this.mat.userData.pat.value = ATT.skin[s]?.pat || 0; for (const m of [this.mat, this.xmat]) if (m) { m.userData.tint.value.set(...(c || [0, 0, 0])); m.userData.tk.value = c ? (m === this.xmat ? 0.0 : this.gid === 'scar' ? 2 : 1) : 0; } }
   s(name) { return this.sock[name] || this.sock[`front/${this.build.front}:${name}`] || this.sock[`stock/${this.build.stock}:${name}`] || null; }
   put(key, g, mat, parent = this) { const o = new T.Mesh(g.g, mat); o.position.copy(g.pivot); o.userData.home = g.pivot.clone(); o.userData.key = key; o.receiveShadow = true; parent.add(o); return o; }
   assemble() {
