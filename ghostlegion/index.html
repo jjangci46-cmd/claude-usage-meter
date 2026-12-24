@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>고스트 레기온</title>
+<meta name="claude:search" content="브라우저에서 바로 하는 3인칭 3D 액션 성장 게임. 가장 낮은 E급 헌터 차도운이 던전에 버려져 죽었다가, 죽은 자의 이름을 적는 책을 빼앗아 돌아온다. 쌍단검 연계기, 순간 이동, 레벨과 능력치, 기술, 장비, 쓰러뜨린 적을 고스트로 일으켜 부리는 군대, 폐선의 쇠뱀과 목 없는 기사와 도깨비 왕, E급부터 S급까지 균열이 있다. 키보드와 마우스로 한다. Original dark urban fantasy third-person 3D action RPG, dual daggers, levelling and a ghost army, WebGL.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="cv" tabindex="-1" aria-label="게임 화면"></canvas>
+<div id="world"><div id="lock"></div><div id="exec"><kbd>왼쪽 클릭</kbd>처형</div></div>
+<div id="hud">
+  <div id="me">
+    <div id="lv"><b>1</b><i id="pt">I</i></div>
+    <div id="hp" class="bar"><s></s><u></u><em></em></div>
+    <div id="mp" class="bar"><u></u></div>
+    <div id="rg" class="bar"><u></u><kbd>V</kbd></div>
+    <div id="po" class="bar"><u></u></div>
+    <div id="inv"><span class="fl"><i></i><b id="flask">3</b><kbd>C</kbd></span><span id="crew"><i></i><b>0</b><kbd>G</kbd></span></div>
+  </div>
+  <div id="arms"><div id="skills"></div><div id="claw"><b>2</b><span class="bar"><u></u></span><kbd>E</kbd></div><div id="sw"><b></b><kbd>T</kbd></div><div id="guns"><div id="ammo"></div><kbd>R</kbd></div></div>
+  <div id="soul"><i></i><b>0</b></div>
+  <div id="hits"><b>0</b><span>연격</span></div><div id="sty"><b></b><span class="bar"><u></u></span></div>
+  <div id="boss"><b></b><div class="bar h"><s></s><u></u></div><div class="bar p"><u></u></div></div>
+  <div id="cross"><i></i><i></i><i></i><i></i></div>
+  <div id="qte"><b></b><span class="bar"><u></u></span></div>
+</div>
+<div id="xp" class="bar"><u></u></div>
+<div id="led"></div><div id="lvup"><b>1</b><span>레벨</span></div>
+<div id="skn"></div><div id="item"></div>
+<div id="pop"></div><div id="toast" aria-live="polite"></div><div id="hint"></div>
+<div id="bt"></div><div id="bb"></div>
+<div id="card"><p></p><h2></h2></div>
+<div id="narr"></div>
+<div id="sub"><b></b><p></p></div>
+<button id="skip">건너뛰기 <kbd>X</kbd></button>
+<div id="sheet"></div>
+<div id="load"><h1>고스트<br>레기온</h1><p>균열이 열리는 중</p><span class="bar"><u></u></span><small></small></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
