@@ -27,8 +27,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--ink); outli
 .set label { display: flex; align-items: center; gap: 12px; }
 .set input { width: 128px; accent-color: var(--red); height: 32px; }
 .set span { display: inline-flex; align-items: center; gap: 2px; }
-.set [data-q] { padding: 0 13px; color: var(--dim); border-radius: 3px; }
-.set [data-q][aria-pressed=true] { color: var(--ink); background: rgba(255, 255, 255, .15); font-weight: 600; }
+.set button { padding: 0 13px; color: var(--dim); border-radius: 3px; }
+.set button[aria-pressed=true] { color: var(--ink); background: rgba(255, 255, 255, .15); font-weight: 600; }
 #load i { display: block; width: min(420px, 70vw); height: 3px; background: rgba(255, 255, 255, .18); } #load i b { display: block; height: 100%; width: 0; background: var(--ink); transition: width .3s; }
 dl { display: grid; grid-template-columns: repeat(4, max-content); gap: 0 44px; } dt { grid-row: 2; font-size: 14.5px; color: var(--dim); } dd { font-size: clamp(24px, 3vw, 38px); font-weight: 700; letter-spacing: -.02em; }
 .hud { position: fixed; pointer-events: none; opacity: 0; transition: opacity .25s; text-shadow: 0 1px 3px rgba(0, 0, 0, .7); } body.play .hud { opacity: 1; }
@@ -59,7 +59,7 @@ dl { display: grid; grid-template-columns: repeat(4, max-content); gap: 0 44px; 
   <p>폐창고에 무장 용병이 들어왔다. 먼저 보는 쪽이 산다. PC 키보드와 마우스로 한다.</p>
   <button class="main" id="go">들어간다</button>
   <div class="keys"><span><b>W A S D</b>이동</span><span><b>왼쪽 단추</b>사격</span><span><b>오른쪽 단추</b>조준</span><span><b>R</b>재장전</span><span><b>Shift</b>달리기</span><span><b>C</b>앉기</span><span><b>Q E</b>몸 내밀기</span><span><b>F</b>총 살펴보기</span><span><b>B</b>연발 단발</span><span><b>T</b>손전등</span></div>
-  <div class="set"><label for="s1">마우스 감도<input id="s1" type="range" min="0.2" max="3" step="0.05"></label><label for="s2">소리<input id="s2" type="range" min="0" max="1" step="0.02"></label><span>화질<button data-q="low">낮음</button><button data-q="mid">보통</button><button data-q="high">높음</button></span></div>
+  <div class="set"><span>난이도<button data-l="easy">쉬움</button><button data-l="normal">보통</button><button data-l="hard">어려움</button></span><span>화질<button data-q="low">낮음</button><button data-q="mid">보통</button><button data-q="high">높음</button></span><label for="s1">마우스 감도<input id="s1" type="range" min="0.2" max="3" step="0.05"></label><label for="s2">소리<input id="s2" type="range" min="0" max="1" step="0.02"></label></div>
 </section>
 <section class="pane" id="pause" hidden><h2>멈췄다</h2><button class="main" id="on">계속한다</button><p>감도와 화질은 첫 화면에서 바꾼다. 소품과 재질 사진은 Poly Haven, 인체는 MakeHuman, 걸음은 CMU 동작 녹화, 그림 엔진은 three.js를 썼다.</p></section>
 <section class="pane" id="dead" hidden><h2>당했다</h2><p>한자리에 오래 서 있으면 옆으로 돌아온다. 맞으면 벽 뒤로 빠져 숨을 고른다.</p><button class="main" id="re">다시 들어간다</button></section>
