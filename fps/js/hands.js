@@ -55,7 +55,7 @@ export class Hand extends T.Group {
   set(a, b = a, k = 0) { const A = this.pose[a], C = this.pose[b]; this.cur.at.lerpVectors(A.at, C.at, k); this.cur.q.forEach((q, i) => q.slerpQuaternions(A.q[i], C.q[i], k)); return this; }
   // 손목을 원점으로 한 옮김과 돌림을 더한 뒤 뼈를 갱신한다 (총 좌표계)
   update(off, rot) {
-    const G = this.G; for (const i of this.order) { const g = G[i], h = this.head[i]; if (i === this.wrist) { g.q.copy(this.cur.q[i]); if (rot) g.q.premultiply(rot); g.t.copy(h).applyQuaternion(g.q).negate().add(this.cur.at); if (off) g.t.add(off); } else { const p = G[this.par[i]]; g.q.copy(p.q).multiply(this.cur.q[i]); g.t.copy(h).applyQuaternion(p.q).add(p.t).sub(v1.copy(h).applyQuaternion(g.q)); } }
+    const G = this.G; for (const i of this.order) { const g = G[i], h = this.head[i ? i : this.wrist]; if (i === this.wrist) { g.q.copy(this.cur.q[i]); if (rot) g.q.premultiply(rot); g.t.copy(h).applyQuaternion(g.q).negate().add(this.cur.at); if (off) g.t.add(off); } else { const p = G[this.par[i]]; g.q.copy(p.q).multiply(this.cur.q[i]); g.t.copy(h).applyQuaternion(p.q).add(p.t).sub(v1.copy(h).applyQuaternion(g.q)); } }
     this.bones.forEach((b, i) => b.matrixWorld.compose(G[i].t, G[i].q, ONE)); this.sk.update();
   }
 }

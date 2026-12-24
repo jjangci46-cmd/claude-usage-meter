@@ -1,6 +1,6 @@
 """볼트 저격총 (게임용 겉모습만). 공개 사진에서 잰 비율. m 은 기본 총열 끝(어깨)에서 뒤로 잰 mm, 총열 축이 z=0"""
 from kit import *
-from m870 import fin, moved, sdf, spl, slab, copy, puff, settle, lump, pin, round_x, ribs, RX, RY, TR
+from m870 import fin, moved, ahead, sdf, spl, slab, copy, puff, settle, lump, pin, round_x, ribs, RX, RY, TR
 NAME = '볼트 저격총'; DEFAULT = dict(front='std', stock='poly', mag='5')
 PH, AN, PO, PT, ST, RU, BR, CU, OD = 'phos', 'anod', 'poly', 'polytex', 'steel', 'rubber', 'brass', 'copper', 'od'
 RF, RB, RR, RAIL = 592., 774., 17.2, 29.6                                                          # 몸통 앞면, 뒤 다리 끝, 반지름, 레일 윗면
@@ -54,7 +54,7 @@ def bolt():
 
 def rounds():
     """7.62x51 한 발. 밑동이 x=0, 앞이 +x"""
-    f = Matrix.Scale(-1, 4, (1, 0, 0)); c = weighted(moved(lathe('case', [(.3, 0), (.3, 2.3), (0, 2.6), (0, 5.6), (.5, 6.0), (1.3, 6.0), (1.7, 5.2), (3.0, 5.2), (3.8, 5.95), (39.6, 5.72), (40.4, 5.5), (43.2, 4.5), (44.2, 4.35), (51.2, 4.32), (51.2, 3.8)], BR, seg=36), f)); b = weighted(moved(lathe('bul', [(50, 3.92), (54, 3.92), (58, 3.75), (62, 3.25), (66, 2.35), (69.4, 1.2), (70.8, .8), (70.9, 0)], CU, seg=32), f)); return [c, b]
+    c = weighted(ahead(lathe('case', [(.3, 0), (.3, 2.3), (0, 2.6), (0, 5.6), (.5, 6.0), (1.3, 6.0), (1.7, 5.2), (3.0, 5.2), (3.8, 5.95), (39.6, 5.72), (40.4, 5.5), (43.2, 4.5), (44.2, 4.35), (51.2, 4.32), (51.2, 3.8)], BR, seg=36))); b = weighted(ahead(lathe('bul', [(50, 3.92), (54, 3.92), (58, 3.75), (62, 3.25), (66, 2.35), (69.4, 1.2), (70.8, .8), (70.9, 0)], CU, seg=32))); return [c, b]
 
 
 # ------------------------------------------------------------------ 앞쪽

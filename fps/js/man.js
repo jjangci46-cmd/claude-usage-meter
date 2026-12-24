@@ -67,8 +67,10 @@ export class Man extends T.Group {
   }
   skin() { const S = this.S; this.bones.forEach((b, i) => { a1.copy(S.J[i]).applyQuaternion(this.R[i]).negate().add(this.P[i]); b.matrixWorld.compose(a1, this.R[i], ONE); }); this.sk.update(); }
   light(world) { a1.copy(this.P[2]); world.ambient(a1, this.u.uAC.value); }
-  // 가까우면 온전한 몸, 멀면 가벼운 몸. 화면 밖이면 그림자만
-  lod(cam, fr) { const p = this.P[0], d = cam.position.distanceTo(p); BS.center.copy(p); const vis = fr.intersectsSphere(BS), still = this.dead?.still > 0.8, n = (vis ? (d < 11 || (this.lodN === 1 && d < 12.5) ? 1 : 2) : 0) + (still ? 4 : 0); if (n === this.lodN) return; this.lodN = n; const near = (n & 3) === 1; this.body.visible = near; this.far.material = (n & 3) === 2 ? this.body.material : this.S.none; this.far.castShadow = !still; this.far.visible = !(still && (n & 3) !== 2); for (const g of this.gun.children) { g.castShadow = !still; g.visible = vis || !still; } }
+  // 가까우면 온전한 몸, 멀면 가벼운 몸. 화면 밖이면 그림자만, 멀리 화면 밖이면 아무것도. mag 는 조준경 배율
+  lod(cam, fr, mag = 1) {
+    const p = this.P[0], d = cam.position.distanceTo(p); BS.center.copy(p); const vis = fr.intersectsSphere(BS), still = this.dead?.still > 0.8, near = vis && (d / mag < 11 || (this.lodN === 1 && d / mag < 12.5)), sh = !still && d < 26, n = (vis ? (near ? 1 : 2) : 0) + (sh ? 4 : 0) + (still ? 8 : 0); if (n === this.lodN) return; this.lodN = n; this.visible = vis || sh; this.body.visible = near; this.far.visible = vis ? !near || sh : sh; this.far.material = near || !vis ? this.S.none : this.body.material; this.far.castShadow = sh; for (const g of this.gun.children) { g.castShadow = sh; g.visible = vis || sh; }
+  }
   muzzle(o) { return o.copy(this.W.mz).applyQuaternion(this.gun.quaternion).add(this.gun.position); }
   // 총알이 맞았나: { d, part, bone }
   hit(o, d, max) {

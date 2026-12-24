@@ -110,7 +110,7 @@ def poses(g):
         K = g.pick('body|bolt', 1, -1, 9.); g.K = K; h = Hand('R'); st = list(vary)[0] if vary else None; hk = g.hit(only=['body|bolt']); h.place(K + (-66, -34, -62), (.72, .30, .62), (.10, .84, .30), (-.80, -.36, -.48)); rest(h, .5); h.reach(2, K + (9, -2, 2), (-.1, .9, .3), hk, gap=.8, k=6.); h.reach(1, K + (-9, 3, 0), (.6, .5, .5), hk, gap=.8, x0=(.2, .2, .2, 0.), hi=(.9, .9, .9, .6), k=4.); L_ = snap(h); L_['K'] = K; R[i + ':bolt'] = L_
     if g.act == 'pump':
         K = S.get('load', S['eject'] * (1, 0, 0) + (10, 0, -34)); h = rest(Hand('L'), .75); h.place(K + (-70, 34, -78), (.66, -.30, .68), (.20, -.50, .84), (-.70, .40, -.58)); h.reach(1, K + (-22, 0, -14), (.8, -.2, .5), g.hit(), x0=(.1, .1, .1, 0.), hi=(.7, .7, .7, .6), k=4.); q = snap(h); q['obj'] = K + (22, 0, -14); L[i + ':shell'] = q
-    if g.act == 'lmg': V, _ = g.mesh(['body|cover']); K = (V.min(0) + V.max(0)) / 2; K[2] = V[:, 2].max(); h = Hand('L'); press(h, g.hit(), K + (-30, 74, 34), (.30, -.94, -.05), (.0, -.12, -.99), (-.58, .62, -.50), (0, -.05, -1)); h.close(g.hit(), (2, 3, 4, 5), 1.2, lim=((.9, .9, .6),) * 5); L[i + ':cover'] = snap(h)
+    if g.act == 'lmg': V, _ = g.mesh(['body|cover']); K = (V.min(0) + V.max(0)) / 2; K[2] = V[:, 2].max(); h = Hand('L'); press(h, g.hit(), K + (-30, 74, 34), (.30, -.94, -.05), (.0, -.12, -.99), (-.22, .74, -.63), (0, -.05, -1)); h.close(g.hit(), (2, 3, 4, 5), 1.2, lim=((.9, .9, .6),) * 5); L[i + ':cover'] = snap(h)
     return dict(L=L, R=R)
 
 
@@ -128,7 +128,8 @@ def special(g):
             if not any(q.startswith(k + '|') for q in g.O): print('없음', k); continue
             nm = [q for q in g.O if q.startswith(k + '|') and q.split('|')[1] in ('main', 'lever')]; V, F = g.mesh(nm); hit = tree(V, F); lo, hi = V.min(0), V.max(0); G = getattr(g.M, 'HOLD', {}).get(k); c = a3(*G) if G else (lo + hi) / 2; h = Hand('L')
             if n == 'nade': press(h, hit, c + (-60, 26, -40), (.80, -.18, .56), (.12, -.95, -.12), (-.72, .20, -.66), (.1, -1, 0)); h.close(hit, (2, 3, 4, 5), 1.2); h.reach(1, c + (-6, 12, 22), (.6, -.6, .5), hit, x0=(.1, .1, .2, 0.), hi=(.8, .8, .8, .6), k=4.)
-            else: h = grip('L', hit, c + (0, 0, 22), c + (0, 0, -40), thumb=14., turn=-10, back=60., low=18., out=18., arm=(-.80, -.30, -.50))
+            else:                                                                                  # 칼: 칼날이 앞, 손바닥이 오른쪽을 보게 쥔다
+                m = V[:, 0] < lo[0] + 105; q = V[m]; c = a3(lo[0] + 58, (q[:, 1].min() + q[:, 1].max()) / 2, (q[:, 2].min() + q[:, 2].max()) / 2); d_, n_ = (.42, -.30, .86), (.10, -.94, -.38); press(h, hit, c + (-44, 34, -78), d_, n_, (-.70, .34, -.62), (0, -.8, .35), gap=.8); h.close(hit, (2, 3, 4, 5), 1.0, lim=((1.6, 1.8, 1.2),) * 5); h.reach(1, c + (26, 4, 16), (.95, -.25, .15), hit, x0=(.2, .3, .3, 0.), hi=(.9, .9, .9, .6), k=5.)
             q = snap(h); q['obj'] = a3(0, 0, 0); L[n] = q
     return dict(L=L, R={})
 

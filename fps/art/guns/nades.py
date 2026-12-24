@@ -1,4 +1,4 @@
-"""던지는 것 셋과 전투칼. 원점은 몸통 가운데(칼은 손잡이 가운데), 위가 z, 안전 손잡이는 +x 쪽, 고리는 +y 쪽. 칼날은 +x, 날은 아래(-z)"""
+"""던지는 것 셋과 전투칼. 원점은 몸통 가운데(칼은 손잡이 가운데), 위가 z, 안전 손잡이는 +x 쪽(y 축으로 -90~-130도 돌며 젖혀진다), 고리는 +y 쪽(+y 로 뽑는다). 칼날은 +x, 날은 아래(-z)"""
 import attach as T; from kit import *
 NAME = '투척물'; ATTACH = True; DEFAULT = {}; SOCKETS = {}
 AN, ST, OL, OD, RU, YE, WH, MA, SS, BL, BR = 'anod', 'steel', 'olive', 'od', 'rubber', 'yellow', 'white', 'magal', 'stainless', 'blued', 'brass'
@@ -76,7 +76,7 @@ def frag():
     fin(h, .8, 3); L.append(h); L.append(weighted(ring('nk', [(33.6, 8.6), (33.6, 10.0), (34.2, 10.6), (35.8, 10.6), (36.4, 10.0), (36.4, 8.6)], BR, axis='z', seg=48))); L += [weighted(lathe('hp', [(-9.0, 0), (-9.0, 1.7), (9.0, 1.7), (9.0, 0)], ST, at=(-6.6, 0, 52.0), axis='y', seg=16))]
     for az in (pi * 1.12, -pi * .36):
         for s, q, z in (('GRENADE, HAND', 4.0, 15.2), ('FRAG, DELAY', 4.0, 8.4), ('LOT 0412-07', 3.0, -15.6)): L.append(wrap(s, q, z, az, R, YE, 1))
-    lv = lever([(-10.6, 50.2), (-9.8, 55.2), (-5.0, 57.4), (6, 57.8), (15.0, 56.6), (20.6, 53.2), (24.0, 47.0), (27.0, 37.0), (30.0, 26.0), (32.6, 14.0), (34.8, 2.0), (36.6, -9.0), (38.0, -18.6), (37.4, -21.6), (34.6, -23.0)], 38, f=((0, 5.6), (.30, 5.6), (.40, 2.0), (1, 1.5))); return dict(main=L, lever=[lv], pin=pull(46.0) + [clip(33.2, 32.6)])
+    lv = lever([(-10.6, 50.2), (-9.8, 55.2), (-5.0, 57.4), (6, 57.8), (15.0, 56.6), (20.6, 53.2), (24.0, 47.0), (27.0, 37.0), (30.0, 26.0), (32.6, 14.0), (34.8, 2.0), (36.6, -9.0), (38.0, -18.6), (37.4, -21.6), (34.6, -23.0)], 38, f=((0, 5.6), (.30, 5.6), (.40, 2.0), (1, 1.5))); return dict(main=L, lever=([lv], (-6.6, 0, 52.0)), pin=pull(46.0) + [clip(33.2, 32.6)])
 
 
 def flash():
@@ -91,7 +91,7 @@ def flash():
     L.append(weighted(lathe('bot', [(-H - 12.6, 0), (-H - 12.6, 8.8), (-H - 12.0, 9.6), (-H - 11.0, 9.6)], ST, axis='z', seg=36))); [L.append(weighted(lathe('ph', [(-H - 11.9, 0), (-H - 11.9, 1.6), (-H - 11, 1.6)], RU, at=(14.6 * cos(a), 14.6 * sin(a), 0), axis='z', seg=16))) for a in [pi / 3 * i + pi / 6 for i in range(6)]]
     L.append(weighted(lathe('nk', [(H + 9, 15.4), (H + 11.6, 15.4), (H + 12.4, 14.6), (H + 12.4, 0)], AN, axis='z', seg=44))); z = H + 12.4; L += fuze(z)
     for az in (pi, -pi / 3 + 0): L.append(wrap('FLASH', 5.2, 13.2, az, 19.2, WH)); L.append(wrap('STUN  DELAY', 2.6, -13.2, az, 19.2, WH))
-    lv = lever([(-10.4, z + 18.6), (-9.4, z + 23.0), (-4.5, z + 24.6), (6, z + 24.8), (12.0, z + 23.4), (17.0, z + 18), (20.6, z + 9), (23.6, z - 2), (25.2, z - 14), (25.4, z - 32), (25.0, z - 54), (23.6, z - 62), (24.4, z - 67), (26.8, z - 70)], 34); return dict(main=L, lever=[lv], pin=pull(z + 15.6))
+    lv = lever([(-10.4, z + 18.6), (-9.4, z + 23.0), (-4.5, z + 24.6), (6, z + 24.8), (12.0, z + 23.4), (17.0, z + 18), (20.6, z + 9), (23.6, z - 2), (25.2, z - 14), (25.4, z - 32), (25.0, z - 54), (23.6, z - 62), (24.4, z - 67), (26.8, z - 70)], 34); return dict(main=L, lever=([lv], (-6.6, 0, z + 19.0)), pin=pull(z + 15.6))
 
 
 def smoke():
@@ -100,7 +100,7 @@ def smoke():
     for i in range(4): a = pi / 4 + pi / 2 * i; L.append(weighted(lathe('hole', [(H - 1.6, 4.0), (H - .95, 4.0), (H - .85, 3.7), (H - .85, 0)], AN, at=(22.6 * cos(a), 22.6 * sin(a), 0), axis='z', seg=24)))
     L.append(weighted(lathe('bh', [(-H + 1.7, 7.4), (-H + .9, 7.4), (-H + .7, 7.0), (-H + .7, 0)], AN, axis='z', seg=32))); L += fuze(H + 2)
     for az in (pi, -pi / 3 + .1): L.append(wrap('SMOKE', 11.0, 24.0, az, R, WH)); L.append(wrap('WHITE', 7.0, 10.5, az, R, WH)); L.append(wrap('HAND GRENADE', 3.6, .5, az, R, YE)); L.append(wrap('LOT 0819-03', 3.2, -6.5, az, R, YE)); L.append(wrap('DO NOT INHALE', 3.2, -30, az, R, YE))
-    z = H + 2; lv = lever([(-10.4, z + 18.6), (-9.4, z + 23.0), (-4.5, z + 24.6), (6, z + 24.8), (12.5, z + 23.4), (19.0, z + 17.5), (26, z + 9.5), (32.4, z + 2.0), (35.4, z - 8), (35.8, z - 24), (35.4, z - 46), (33.4, z - 58), (34.0, z - 63), (36.6, z - 67)], 34); return dict(main=L, lever=[lv], pin=pull(z + 15.6))
+    z = H + 2; lv = lever([(-10.4, z + 18.6), (-9.4, z + 23.0), (-4.5, z + 24.6), (6, z + 24.8), (12.5, z + 23.4), (19.0, z + 17.5), (26, z + 9.5), (32.4, z + 2.0), (35.4, z - 8), (35.8, z - 24), (35.4, z - 46), (33.4, z - 58), (34.0, z - 63), (36.6, z - 67)], 34); return dict(main=L, lever=([lv], (-6.6, 0, z + 19.0)), pin=pull(z + 15.6))
 
 
 def knife():
@@ -125,4 +125,4 @@ def knife():
     pm = loft('pommel', [[(x, y, z) for y, z in T.oval(w, h, -h, 2.5, 40)] for x, w, h in ((-60.8, 11.2, 15.2), (-61.4, 12.0, 16.0), (-68.4, 12.4, 16.6), (-70.0, 11.8, 16.0), (-70.9, 10.4, 14.4))], ST); L.append(fin(pm, .25, 1, 40)); L.append(weighted(lathe('pin', [(-12.9, 0), (-12.9, 1.9), (12.9, 1.9), (12.9, 0)], SS, at=(-65.0, 0, 0), axis='y', seg=20))); return dict(main=L)
 
 
-def build(): return {k: {q: T.strip(v) if k != 'knife' else v for q, v in d.items()} for k, d in {'frag': frag(), 'flash': flash(), 'smoke': smoke(), 'knife': knife()}.items()}
+def build(): return {k: {q: v if q == 'lever' or k == 'knife' else T.strip(v) for q, v in d.items()} for k, d in {'frag': frag(), 'flash': flash(), 'smoke': smoke(), 'knife': knife()}.items()}
