@@ -31,6 +31,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--ink); outli
 .set button { padding: 0 13px; color: var(--dim); border-radius: 3px; }
 .set button[aria-pressed=true] { color: var(--ink); background: rgba(255, 255, 255, .15); font-weight: 600; }
 #load i { display: block; width: min(420px, 70vw); height: 3px; background: rgba(255, 255, 255, .18); } #load i b { display: block; height: 100%; width: 0; background: var(--ink); transition: width .3s; }
+#rgoal { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 8px; max-width: 1060px; } .goal { display: grid; padding: 9px 14px; border-radius: 3px; background: rgba(255, 255, 255, .07); color: var(--dim); font-size: 14.5px; } .goal b { font-weight: 600; } .goal.on { background: rgba(255, 255, 255, .20); color: var(--ink); } #rec { background: rgba(12, 14, 10, .82); align-content: safe center; } #rnum { grid-template-columns: repeat(6, max-content); } .opts .lock { opacity: .42; }
 dl { display: grid; grid-template-columns: repeat(5, max-content); gap: 0 44px; } dt { grid-row: 2; font-size: 14.5px; color: var(--dim); } dd { font-size: clamp(24px, 3vw, 38px); font-weight: 700; letter-spacing: -.02em; }
 .hud { position: fixed; pointer-events: none; opacity: 0; transition: opacity .25s; text-shadow: 0 1px 3px rgba(0, 0, 0, .7); } body.play .hud { opacity: 1; }
 #ammo { right: clamp(18px, 3vw, 46px); bottom: clamp(16px, 3.4vh, 38px); display: grid; justify-items: end; gap: 6px; font-variant-numeric: tabular-nums; } #ammo div { display: flex; align-items: baseline; gap: 12px; } #gn { font-size: 15px; font-weight: 600; } #nades { font-size: 14px; color: var(--dim); } #nades span { padding-bottom: 2px; border-bottom: 2px solid transparent; } #nades .sel { color: var(--ink); border-color: var(--ink); } #nades .no { opacity: .4; } #am { font-size: 40px; font-weight: 700; line-height: 1; letter-spacing: -.03em; } #am.low { color: var(--red); } #ammo small { font-size: 15px; color: var(--dim); }
@@ -75,14 +76,15 @@ details summary { cursor: pointer; font-size: 15px; color: var(--dim); min-heigh
   <div class="pick">
     <span>장소</span><div class="seg"><button data-m="warehouse">폐창고</button><button data-m="yard">산업단지</button></div>
     <span>작전</span><div class="seg"><button data-o="clear">소탕</button><button data-o="sneak">침투</button><button data-o="hold">생존</button><button data-o="range">사격 연습장</button></div>
-    <span>시간</span><div class="seg"><button data-t="day">낮</button><button data-t="night">밤</button></div>
+    <span>시간</span><div class="seg"><button data-t="day">낮</button><button data-t="night">밤</button><button data-t="rain">비 오는 밤</button></div>
     <span>난이도</span><div class="seg"><button data-l="easy">쉬움</button><button data-l="normal">보통</button><button data-l="hard">어려움</button><button data-l="hell">지옥</button></div>
   </div>
   <p id="note2"></p>
-  <div class="row"><button class="main" id="go">들어간다</button><button class="sub" id="toarms">무기 조립: <span id="k1"></span>, <span id="k2"></span></button></div>
+  <div class="row"><button class="main" id="go">들어간다</button><button class="sub" id="toarms">무기 조립: <span id="k1"></span>, <span id="k2"></span></button><button class="sub" id="torec">기록</button></div>
   <details><summary>조작 보기</summary><div class="keys"><span><b>W A S D</b>이동</span><span><b>왼쪽 단추</b>사격</span><span><b>오른쪽 단추</b>조준</span><span><b>1 2 휠</b>총 바꾸기</span><span><b>R</b>재장전</span><span><b>G</b>던지기</span><span><b>3</b>던질 것 고르기</span><span><b>V</b>칼</span><span><b>N</b>야간투시경</span><span><b>T</b>손전등</span><span><b>Shift</b>달리기</span><span><b>C</b>앉기</span><span><b>Q E</b>몸 내밀기</span><span><b>X</b>붕대</span><span><b>B</b>연발 단발</span><span><b>F</b>총 살펴보기</span><span><b>ESC</b>멈춤, 메인으로</span></div></details>
   <div class="set"><span>화질<button data-q="low">낮음</button><button data-q="mid">보통</button><button data-q="high">높음</button></span><label for="s1">마우스 감도<input id="s1" type="range" min="0.2" max="3" step="0.05"></label><label for="s2">소리<input id="s2" type="range" min="0" max="1" step="0.02"></label></div>
 </section>
+<section class="pane" id="rec" hidden><h2>기록과 도전 과제</h2><dl id="rnum"></dl><div id="rgoal"></div><div class="row"><button class="main back">돌아가기</button></div></section>
 <section class="pane" id="arms" hidden>
   <div class="panel"><div class="seg"><button id="t1">주무장</button><button id="t2">부무장</button></div><div id="glist"></div></div>
   <div style="position:relative"><p id="wait" hidden>꺼내는 중</p></div>

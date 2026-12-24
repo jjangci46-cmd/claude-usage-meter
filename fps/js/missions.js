@@ -17,7 +17,7 @@ export const MAPS = {
     intel: [{ n: '창고 안쪽 사무실', p: [-37.4, 0.8, -54.0] }, { n: '사무동 북쪽 방', p: [24.2, 0.8, -32.0] }, { n: '사무동 남쪽 방', p: [31.6, 0.8, -20.6] }, { n: '차고 작업대', p: [-0.6, 0.8, -91.0] }, { n: '경비실', p: [8.0, 0.8, -3.4] }, { n: '컨테이너 안', p: [14.0, 0.3, -44.6] }, { n: '연료 탱크 옆', p: [-26.6, 0.3, -82.0] }], exit: [1.8, -2.6] },
 };
 export const MODES = { clear: { name: '소탕', note: '안에 있는 적을 전부 쓰러뜨린다.' }, hold: { name: '생존', note: '끝없이 몰려온다. 몇 차례나 버티는지 겨룬다.' }, sneak: { name: '침투', note: '문서 세 개를 찾아 정문으로 빠져나온다. 들키면 증원이 온다.' }, range: { name: '사격 연습장', note: '적이 없다. 총과 부품을 마음껏 시험한다.' } };
-export const TIMES = { day: { name: '낮' }, night: { name: '밤' } };
+export const TIMES = { day: { name: '낮' }, night: { name: '밤' }, rain: { name: '비 오는 밤' } };
 const by = (o, lv) => o[lv] ?? o.hard; // 지옥은 어려움과 같은 머릿수로 시작한다
 
 class Base {
@@ -33,6 +33,7 @@ class Clear extends Base {
   start() { const G = this.G, big = this.M.posts.length > 12, P = [...this.M.posts], cut = by({ easy: 0.72, normal: 0.9, hard: 1 }, G.lv); this.big = big; if (big) for (const p of P) { if (p[3] !== 'heavy' && p[3] !== 'sniper' && R() > cut) continue; this.put(p); } else for (const p of P.slice(0, 4)) this.put(p); this.waves = big ? [] : [['rifle', 'smg', 'm4', 'shot', 'rifle'], ['rifle', 'm4', 'shot', 'smg', 'heavy', 'rifle']]; this.qrf = big ? 2 : 0; this.total = this.left() + this.waves.reduce((a, w) => a + w.length, 0); G.say(big ? '조용히 들어가면 유리하다' : '들키기 전에 먼저 쏴라', 3); }
   label() { return ['남은 적', Math.max(0, this.left() + this.waves.reduce((a, w) => a + w.length, 0))]; }
   alert() { if (!this.big || this.alarmed) return; this.alarmed = true; this.stage = 1; this.at = this.t + rnd(16, 26); this.G.say('들켰다. 곧 증원이 온다', 2.6); }
+  last() { return !this.G.queue.length && !this.waves.length && !(this.at && this.qrf) && !this.G.foes.some(f => !f.dead); }
   update(dt) {
     const G = this.G; this.t += dt; const alive = G.foes.filter(f => !f.dead); if (this.big) { if (this.at && this.t > this.at && this.qrf > 0) { this.qrf--; this.stage = Math.min(2, this.stage + 1); const L = this.qrf ? ['rifle', 'smg', 'rifle', 'shot'] : ['m4', 'smg', 'shot', 'heavy', 'rifle']; G.queue.push(...L.slice(0, by({ easy: 3, normal: 4, hard: 5 }, G.lv))); G.say('증원이 들어온다', 2.6); this.at = this.qrf ? this.t + rnd(50, 75) : 0; } if (!alive.length && !G.queue.length && !(this.at && this.qrf && this.alarmed && this.t < this.at && false)) { this.wt = (this.wt || 0) + dt; if (this.wt > 1.6) { G.finish(true); } } else this.wt = 0; return; }
     if (G.queue.length || alive.length > (this.stage === 0 ? 0 : 1)) { this.wt = 0; return; } this.wt = (this.wt || 0) + dt; if (this.waves.length) { if (this.wt > (this.stage === 0 ? 4 : 2.5)) { this.stage++; this.wt = 0; G.queue.push(...this.waves.shift()); G.resupply(1); G.say(this.waves.length ? '증원이 들어온다' : '마지막이다. 전부 몰려온다', 3); } } else if (!alive.length && this.wt > 1.6) G.finish(true);
