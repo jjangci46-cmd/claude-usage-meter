@@ -7,7 +7,7 @@ def put(a):
     global off
     b = a.tobytes(); pad = (4 - len(b) % 4) % 4; A.append(b + b'\0' * pad); o = off; off += len(b) + pad; return [o, int(a.size)]
 enc = lambda v: np.clip(np.round(v * 32767), -32767, 32767).astype(np.int16); srgb = lambda a: np.where(a <= .0031308, a * 12.92, 1.055 * np.maximum(a, 1e-9) ** (1 / 2.4) - .055)
-def tomap(a): return srgb(np.clip(a / LMK, 0, 1))
+def tomap(a): return srgb(np.clip(a / LMK, 0, 1) ** .5)                                             # 제곱근으로 담아 어두운 곳의 단계를 촘촘히 한다. 게임이 다시 제곱한다
 def mesh(me, uv2=None, split=True):
     me.calc_loop_triangles(); n = len(me.loops); li = np.empty(n, np.int32); me.loops.foreach_get('vertex_index', li); co = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3); nr = np.empty(n * 3, np.float32); me.corner_normals.foreach_get('vector', nr); nr = nr.reshape(-1, 3); g = lambda i: (lambda q: (me.uv_layers[i].data.foreach_get('uv', q), q.reshape(-1, 2))[1])(np.empty(n * 2, np.float32)); uv = g(0); u2 = g(uv2) if uv2 else np.zeros((n, 2), np.float32); tri = np.empty(len(me.loop_triangles) * 3, np.int32); me.loop_triangles.foreach_get('loops', tri); mi = np.empty(len(me.loop_triangles), np.int32); me.loop_triangles.foreach_get('material_index', mi)
     key = np.concatenate([li[:, None], np.round(nr, 2), np.round(uv, 5), np.round(u2, 6)], 1); u, ix, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); return co[li[ix]] @ C.T, nr[ix] @ C.T, uv[ix], u2[ix], inv.reshape(-1)[tri], mi, li[ix]
@@ -25,9 +25,12 @@ def lightmap(tag):
     """네모마다 따로 문질러 알갱이를 없앤다. 옆 네모와 섞이지 않는다"""
     a, b = np.load(f'{bk}/lm_ind{tag}.npy'), np.load(f'{bk}/lm_dir{tag}.npy'); size = a.shape[0]; w = ((a[..., 3] > .5) | (b[..., 3] > .5)).astype(np.float32); ind, dr = np.minimum(a[..., :3], 30), np.minimum(b[..., :3], 60); out_ = np.zeros_like(ind); me = arch.data; uv = np.empty(len(me.loops) * 2, np.float32); me.uv_layers['LM'].data.foreach_get('uv', uv); uv = uv.reshape(-1, 2) * size
     for p in me.polygons:
-        q = uv[p.loop_start:p.loop_start + p.loop_total]; x0, y0 = np.floor(q.min(0) - .6).astype(int); x1, y1 = np.ceil(q.max(0) + .6).astype(int); x0, y0 = max(x0, 0), max(y0, 0); S = (slice(y0, y1), slice(x0, x1)); m = w[S]; k = np.maximum(gaussian_filter(m, SI, mode='nearest'), 1e-3)[..., None]; k2 = np.maximum(gaussian_filter(m, SD, mode='nearest'), 1e-3)[..., None]; out_[S] = gaussian_filter(ind[S] * m[..., None], (SI, SI, 0), mode='nearest') / k + gaussian_filter(dr[S] * m[..., None], (SD, SD, 0), mode='nearest') / k2
+        q = uv[p.loop_start:p.loop_start + p.loop_total]; x0, y0 = np.floor(q.min(0) - .6).astype(int); x1, y1 = np.ceil(q.max(0) + .6).astype(int); x0, y0 = max(x0, 0), max(y0, 0); S = (slice(y0, y1), slice(x0, x1)); m = w[S]; out_[S] = soft(ind[S], m, SI, SI * 4.5) + soft(dr[S], m, SD, SD * 8)
     s_ = out_[::-1]; e = tomap(s_) * 255 + np.random.RandomState(1).rand(size, size, 1) - .5; f = f'{out}/map/{name}_{"night" if tag else "day"}.webp'; Image.fromarray(np.clip(e + .5, 0, 255).astype(np.uint8)).save(f, quality=90, method=5); print('빛 지도', os.path.getsize(f) // 1024, 'KB', '최대', out_.max().round(2), '평균', out_[w > 0].mean().round(3))
-SI, SD = (2.2, 1.0) if BIG else (1.0, .8)
+SI, SD = (3.6, 1.3) if BIG else (1.0, .8)
+def soft(a, m, s, c):
+    """밝기는 조금, 색은 많이 문지른다. 표본이 적어 생기는 색 얼룩이 사라진다"""
+    g = lambda x, q: gaussian_filter(x * m, q, mode='nearest') / np.maximum(gaussian_filter(m, q, mode='nearest'), 1e-3); L = a @ np.array([.3, .6, .1], a.dtype); l = np.maximum(g(L, s), 0); d = np.maximum(g(L, c), 1e-6); return np.stack([g(a[..., i], c) / d * l for i in range(3)], -1)
 pr = {}
 for o in sorted([o for o in bpy.data.objects if o.name[0] == 'P' and o.name[1:4].isdigit()], key=lambda o: o.name): pr.setdefault(o.name[5:].split('.')[0], []).append(o)
 from scipy.spatial import cKDTree as KD
@@ -60,7 +63,7 @@ def lights(tag):
         b2 = bad.copy()
         for i in np.argwhere(bad): s = tuple(slice(max(0, v - 1), v + 2) for v in i); ok = ~bad[s]; q[tuple(i)] = q[s][ok].mean(0) if ok.any() else q[tuple(i)]; b2[tuple(i)] = not ok.any()
         bad = b2
-    pr_ = dict(x=X.round(3).tolist(), y=Z.round(3).tolist(), z=(-Y).round(3).tolist(), d=put(q.astype(np.float32))); S_ = light.MOON if tag else light.SUN; f = f'{out}/map/{name}_{"night" if tag else "day"}.json'; json.dump(dict(lmk=LMK, sun=[S_.x, S_.z, -S_.y], light=J_l, probe=pr_, gz=base64.b64encode(gzip.compress(b''.join(A), 9)).decode()), open(f, 'w')); print(f, os.path.getsize(f) // 1024, 'KB')
+    pr_ = dict(x=X.round(3).tolist(), y=Z.round(3).tolist(), z=(-Y).round(3).tolist(), d=put(q.astype(np.float32))); S_ = light.MOON if tag else light.SUN; f = f'{out}/map/{name}_{"night" if tag else "day"}.json'; json.dump(dict(lmk=LMK, sq=1, sun=[S_.x, S_.z, -S_.y], light=J_l, probe=pr_, gz=base64.b64encode(gzip.compress(b''.join(A), 9)).decode()), open(f, 'w')); print(f, os.path.getsize(f) // 1024, 'KB')
 def inside(g):
     """기둥이나 짐 속에 파묻힌 측정점"""
     from mathutils.bvhtree import BVHTree; from mathutils import Vector

@@ -99,13 +99,14 @@ def poses(g):
         mg = [k for k in g.names() if k.startswith('mag/')]; mh = g.hit(only=mg); h = Hand('L')
         if side: press(h, mh, M + (-8, 26, -92), (.10, -.12, .98), (.05, -.98, -.12), (-.62, .30, -.74), (0, -.3, 1)); h.close(mh, (2, 3, 4, 5), 1.5); h.reach(1, M + (-14, -4, -2), (.2, -.3, .9), mh, x0=(.1, .2, .2, 0.), hi=(.8, .8, .8, .6), k=5.)
         elif g.act == 'lmg': press(h, mh, M + (-20, 70, -100), (.55, -.30, .78), (.10, -.93, .36), (-.66, .36, -.66), (0, -1, .15)); h.close(mh, (2, 3, 4, 5), 1.5); h.reach(1, M + (-40, 40, -10), (.1, -.3, .95), mh, x0=(.1, .2, .2, 0.), hi=(.8, .8, .8, .6), k=5.)
+        elif g.act == 'p90': press(h, mh, M + (-34, 52, 44), (.62, -.62, -.25), (.10, -.25, -.96), (-.62, .55, -.50), (0, -.2, -1)); h.close(mh, (2, 3, 4, 5), 1.5); h.reach(1, M + (-6, 20, -6), (.7, -.4, -.4), mh, x0=(.1, .2, .2, 0.), hi=(.8, .8, .8, .6), k=5.)
         else: press(h, mh, M + (3, 44, -86), (.42, -.10, .90), (.05, -1., -.10), (-.62, .36, -.70), (0, -1, 0)); h.close(mh, (2, 3, 4, 5), 1.5); h.reach(1, M + (-13, 6, -18), (.1, -.3, .95), mh, x0=(.1, .2, .2, 0.), hi=(.8, .8, .8, .6), k=5.)
         L[i + ':mag'] = snap(h)
     def rest(h, a=.35): [h.ang.__setitem__((h.bones.index(f'finger{f}-{k}'), 0), a) for f in range(2, 6) for k in (1, 2)]; h.ang[h.bones.index('finger1-2'), 0] = .3; return h
     def fist(h, L): [h.ang.__setitem__((h.bones.index(f'finger{f}-{k}'), 0), v) for f in L for k, v in ((1, 1.35), (2, 1.6), (3, .9))]; h.ang[h.bones.index('finger1-1'), 0] = .35; h.ang[h.bones.index('finger1-2'), 0] = .5; h.ang[h.bones.index('finger1-3'), 0] = .4; return h
     if g.act == 'ak': K = g.pick('body|bolt', 1, -1); g.K = K; h = rest(Hand('L'), .15); h.place(K + (24, 82, -78), (-.05, -.76, .64), (-.98, -.05, -.10), (-.55, .60, -.58)); fist(h, (4, 5)); h.close(g.hit(), (2, 3), 1.0, lim=((.6, .9, .6),) * 5); L[i + ':rack'] = snap(h)
     if g.act == 'ar' and i != 'm4': h = Hand('L'); [h.ang.__setitem__((h.bones.index(f'finger{f}-{k}'), 0), v) for f in range(2, 6) for k, v in ((1, .15), (2, .25), (3, .1))]; h.place(T + (-41, 82, -6), (.80, -.50, .33), (-.35, -.93, -.05), (-.70, .45, -.55)); L[i + ':slap'] = snap(h)
-    if g.act == 'mp5': K = g.pick('body|charge', 1, 1); g.K = K; h = rest(Hand('L'), .2); h.place(K + (20, 82, -34), (-.06, -.94, .34), (-.98, .06, -.05), (-.55, .62, -.56)); fist(h, (4, 5)); h.close(g.hit(), (2, 3), 1.0, lim=((.8, 1.0, .7),) * 5); L[i + ':rack'] = snap(h)
+    if g.act in ('mp5', 'p90'): K = g.pick('body|charge', 1, 1); g.K = K; h = rest(Hand('L'), .2); h.place(K + (20, 82, -34), (-.06, -.94, .34), (-.98, .06, -.05), (-.55, .62, -.56)); fist(h, (4, 5)); h.close(g.hit(), (2, 3), 1.0, lim=((.8, 1.0, .7),) * 5); L[i + ':rack'] = snap(h)
     if side:
         V, _ = g.mesh(['body|bolt']); K = a3(V[:, 0].min() + 26, 0, V[:, 2].max()); h = Hand('L'); press(h, g.hit(), K + (-6, 66, 30), (.22, -.96, -.06), (.02, -.10, -.99), (-.58, .62, -.52), (0, -.05, -1)); h.close(g.hit(), (2, 3, 4, 5), 1.2); h.reach(1, K + (6, 17, -14), (.5, -.6, -.6), g.hit(), x0=(.1, .1, .2, 0.), hi=(.8, .8, .8, .6), k=5.); L[i + ':rackp'] = snap(h)
     if g.act == 'bolt':

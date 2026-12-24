@@ -66,7 +66,7 @@ export class Man extends T.Group {
     const t0 = a2.set(0, 1, 0).applyQuaternion(q0.copy(S.FI['hand' + c]).invert()), t1 = t0.clone().applyQuaternion(q1), t2 = t0.applyQuaternion(hq); t1.addScaledVector(l, -t1.dot(l)).normalize(); t2.addScaledVector(l, -t2.dot(l)).normalize(); const tw = Math.atan2(a3.crossVectors(t1, t2).dot(l), t1.dot(t2)); R[ii].setFromAxisAngle(l, tw * 0.55).multiply(q1); R[ih].copy(hq); P[ih].copy(tgt);
   }
   skin() { const S = this.S; this.bones.forEach((b, i) => { a1.copy(S.J[i]).applyQuaternion(this.R[i]).negate().add(this.P[i]); b.matrixWorld.compose(a1, this.R[i], ONE); }); this.sk.update(); }
-  light(world) { a1.copy(this.P[2]); world.ambient(a1, this.u.uAC.value); }
+  light(world) { a1.copy(this.P[2]); world.ambient(a1, AL); const k = this.li ? 0.4 : 1; this.li = 1; this.u.uAC.value.forEach((c, i) => c.lerp(AL[i], k)); }
   // 가까우면 온전한 몸, 멀면 가벼운 몸. 화면 밖이면 그림자만, 멀리 화면 밖이면 아무것도. mag 는 조준경 배율
   lod(cam, fr, mag = 1) {
     const p = this.P[0], d = cam.position.distanceTo(p); BS.center.copy(p); const vis = fr.intersectsSphere(BS), still = this.dead?.still > 0.8, near = vis && (d / mag < 11 || (this.lodN === 1 && d / mag < 12.5)), sh = !still && d < 26, n = (vis ? (near ? 1 : 2) : 0) + (sh ? 4 : 0) + (still ? 8 : 0); if (n === this.lodN) return; this.lodN = n; this.visible = vis || sh; this.body.visible = near; this.far.visible = vis ? !near || sh : sh; this.far.material = near || !vis ? this.S.none : this.body.material; this.far.castShadow = sh; for (const g of this.gun.children) { g.castShadow = sh; g.visible = vis || sh; }
@@ -106,7 +106,7 @@ export class Man extends T.Group {
   }
   dispose() { this.body.material.dispose(); this.gun.children.forEach(o => o.material.dispose()); this.sk.dispose(); }
 }
-const BS = new T.Sphere(V(), 1.4), E = new T.Euler(), s1 = V(), s2 = V(), s3 = V();
+const AL = Array.from({ length: 6 }, () => new T.Color()), BS = new T.Sphere(V(), 1.4), E = new T.Euler(), s1 = V(), s2 = V(), s3 = V();
 export function ray2seg(o, d, a, b, r) { // 광선과 굵은 선분
   s1.copy(b).sub(a); s2.copy(o).sub(a); const bb = s1.dot(s1), bd = s1.dot(d), bo = s1.dot(s2), rd = d.dot(s2), oo = s2.dot(s2), A = bb - bd * bd, Bq = bb * rd - bo * bd, Cq = bb * oo - bo * bo - r * r * bb, h = Bq * Bq - A * Cq; if (h >= 0 && A > 1e-9) { const t = (-Bq - Math.sqrt(h)) / A, y = bo + t * bd; if (y > 0 && y < bb && t > 0) return t; } let best = Infinity; for (const c of [a, b]) { s3.copy(c).sub(o); const t = s3.dot(d), s = s3.lengthSq() - t * t; if (t > 0 && s < r * r) best = Math.min(best, t - Math.sqrt(r * r - s)); } return best;
 }

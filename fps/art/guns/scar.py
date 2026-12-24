@@ -6,7 +6,7 @@ TN, TX, PH, BL, ST, PO, PT, AN, RU, BR = 'tan', 'tantex', 'phos', 'blued', 'stee
 ZT, MF, MR, HW = 38.0, 205.0, 655.0, 19.4                                                          # 윗레일 높이, 윗몸통 앞끝과 뒤끝, 반폭
 EYE, MI, MS = ZT + 33.4, 634.0, 186.0                                                              # 가늠선 높이, 가늠자와 가늠쇠 자리
 NS = 45                                                                                            # 윗레일 칸 수
-SOCKETS = {'optic': (520, 0, ZT), 'optic0': (440, 0, ZT), 'optic1': (590, 0, ZT), 'irons': (MI, 0, EYE), 'eject': (470, -20, 9), 'grip': (609, 0, -58), 'gripend': (641, 0, -124), 'trigger': (567, 0, -46), 'maggrab': (463, 0, -104), 'butt': (905, 0, -34),
+SOCKETS = {'optic': (520, 0, ZT), 'optic0': (440, 0, ZT), 'optic1': (590, 0, ZT), 'irons': (MI, 0, EYE), 'eject': (470, -20, 9), 'grip': (609, 0, -58), 'gripend': (641, 0, -124), 'trigger': (564.4, 0, -46), 'maggrab': (463, 0, -104), 'butt': (905, 0, -34),
            'front/std:muzzle': (14, 0, 0), 'front/std:under': (296, 0, -34), 'front/std:right': (272, -27, 0), 'front/std:left': (272, 27, 0), 'front/std:top': (236, 0, ZT), 'front/std:hold': (300, 0, -34),
            'front/short:muzzle': (90, 0, 0), 'front/short:under': (296, 0, -34), 'front/short:right': (262, -27, 0), 'front/short:left': (262, 27, 0), 'front/short:top': (236, 0, ZT), 'front/short:hold': (300, 0, -34),
            'front/long:muzzle': (-87, 0, 0), 'front/long:under': (256, 0, -34), 'front/long:right': (232, -27, 0), 'front/long:left': (232, 27, 0), 'front/long:top': (160, 0, ZT), 'front/long:hold': (290, 0, -34)}
@@ -89,7 +89,7 @@ def grip():
     def ring(u, d=0, dn=0):
         a, b = Vector((float(f[0](u)), float(f[1](u)))), Vector((float(f[2](u)), float(f[3](u)))); c, h = (a + b) / 2, (b - a) / 2; k = 1 - d / h.length; w = float(W_(u)) - d; n = 2 / (4.0 if u < .06 else 2.7); g = lambda t: np.sign(cos(t)) * abs(cos(t)) ** n; return [(-(c.x + h.x * k * g(t) + dn * .45), w * np.sign(sin(t)) * abs(sin(t)) ** n, c.y + h.y * k * g(t) - dn) for t in [2 * pi * i / N_ for i in range(N_)]]
     for u in [0, .05, .1, .15, .2, .26, .32, .38, .43, .47, .51, .55, .62, .7, .78, .86, .93, 1]: R_.append(ring(u))
-    R_ += [ring(1, 0, 3.0), ring(1, .7, 3.8), ring(1, 2.4, 4.2)]; L = [weighted(loft('grip', R_, TX))]
+    R_ += [ring(1, .1, 2.2), ring(1, .9, 3.6), ring(1, 2.4, 4.4), ring(1, 5.0, 4.8)]; L = [weighted(loft('grip', R_, TX))]
     return L
 
 
