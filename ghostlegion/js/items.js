@@ -10,7 +10,7 @@ export const SWORDS = {
 };
 export const CHARMS = {
   coat: { n: '꿰맨 가죽', d: '최대 체력 +60', hp: 60, cost: 260 }, bell: { n: '진혼 방울', d: '마력이 40% 빨리 찬다', mp: 1.4, cost: 420 }, glove: { n: '쇠사슬 장갑', d: '쳐 내기 판정이 넉넉해진다', parry: 0.07, cost: 300 }, shoe: { n: '맹수의 발톱', d: '회피 뒤 틈이 짧고, 간발의 회피가 쉬워진다', dodge: 1, cost: 380 },
-  magnet: { n: '투척 띠', d: '던진 단검 피해 +35%, 두 자루 더', gun: 1.35, ammo: 2, cost: 340 }, clip: { n: '검은 송곳니', d: '치명타 확률 +15%', crit: 0.15, cost: 620 }, stamp: { n: '사형수의 표식', d: '처형하면 체력 40을 더 얻는다', exec: 40, cost: 300 }, fuse: { n: '꺼져 가는 심장', d: '체력이 40% 아래면 피해 +35%', low: 1.35, cost: 560 }, purse: { n: '마석 주머니', d: '마석을 40% 더 얻는다', soul: 1.4, cost: 480 }, tea: { n: '재생하는 살점', d: '싸움이 끝나면 체력이 조금씩 찬다', regen: 1, cost: 360 }, hour: { n: '남의 한 시간', d: '치명타 확률 +20%, 마력이 30% 빨리 찬다', crit: 0.2, mp: 1.3, cost: 900 }, pearl: { n: '숨 쉬는 진주', d: '최대 체력 +110, 받는 피해 -8%', hp: 110, armor: 0.92, cost: 1100 }, vest: { n: '기사의 흉갑 조각', d: '받는 피해 -15%', armor: 0.85, cost: 700 },
+  magnet: { n: '투척 띠', d: '던진 단검 피해 +35%, 두 자루 더', gun: 1.35, ammo: 2, cost: 340 }, clip: { n: '검은 송곳니', d: '치명타 확률 +15%', crit: 0.15, cost: 620 }, stamp: { n: '사형수의 표식', d: '처형하면 체력 40을 더 얻는다', exec: 40, cost: 300 }, fuse: { n: '꺼져 가는 심장', d: '체력이 40% 아래면 피해 +35%', low: 1.35, cost: 560 }, purse: { n: '마석 주머니', d: '마석을 40% 더 얻는다', soul: 1.4, cost: 480 }, tea: { n: '재생하는 살점', d: '싸움이 끝나면 체력이 조금씩 찬다', regen: 1, cost: 360 }, hour: { n: '남의 한 시간', d: '치명타 확률 +20%, 마력이 30% 빨리 찬다', crit: 0.2, mp: 1.3, cost: 900 }, pearl: { n: '숨 쉬는 진주', d: '최대 체력 +110, 받는 피해 -8%', hp: 110, armor: 0.92, cost: 1100 }, leash: { n: '끊어진 목줄', d: '고스트의 피해와 체력 +25%', ghost: 1.25, cost: 1300 }, vest: { n: '기사의 흉갑 조각', d: '받는 피해 -15%', armor: 0.85, cost: 700 },
 };
 export const SKILLS = {
   flash: { n: '단숨', d: '눈에 보이지 않게 지나가며 벤다. 지나간 자리가 늦게 갈라진다.', cost: 32, lv: 2, up: ['한 줄을 벤다', '두 번 잇는다', '닿은 적의 자세를 크게 무너뜨린다'] },
@@ -39,16 +39,26 @@ export const NOTES = {
   i2: ['시장 규칙', '하나, 값은 해로 치른다. 둘, 흥정은 한 번. 셋, 주인의 저울 위에서는 거짓말을 하지 않는다. 넷, 병을 깬 자는 시장의 적이다.'],
   j1: ['방수 수첩', '3일째. 물이 벽처럼 서 있다. 대장은 먼저 올려 보냈다. 우리가 남아서 문을 막기로 했다. 대장은 모른다. 알면 안 간다.'],
   j2: ['불어 터진 사진', '마흔한 명이 웃고 있다. 가운데 빨간 머리만 카메라를 안 보고 옆 사람을 때리고 있다. 뒷면. “이레 대장 생일, 부산.”'],
+  k1: ['분실물 대장', '분실물, 개목걸이 412개. 습득 장소, 도착층 전체. 비고, 안쪽에 전부 사람 이름이 적혀 있음.'],
+  k2: ['기내 방송 녹음', '승객 여러분, 이 비행기의 승객은 한 분입니다. 나머지 좌석은… 비어 있지 않습니다. 돌아보지 마십시오.'],
+  l1: ['공연 안내문', '1부, 불 속으로 뛰어드는 도깨비. 2부, 눈을 가린 활쏘기. 3부, 주인을 찌른 기사. 어린이는 울어도 됩니다.'],
+  l2: ['회전목마 밑의 낙서', '형이 태워 줬다. 형은 안 탔다. 형은 책을 읽고 있었다. 형이 내 이름을 써 줬다. 처음으로.'],
+  m1: ['안뜰의 비문', '겨울 성 하르덴의 백성은 죽지 않는다. 왕께서 우리 이름을 모두 바치셨기 때문이다. 감사하라. 웃으라. 가면을 벗지 마라.'],
+  m2: ['경비병의 일기', '칼렌 단장이 물었다. 죽지 않게 되고 나서 웃어 본 적 있느냐고. 가면이 웃고 있어서 대답하지 못했다.'],
+  n1: ['열차 차림표', '오늘의 만찬. 전채, 침묵. 주요리, 책을 든 청년. 후식, 새로운 세계 질서. 알레르기가 있으시면 미리 말씀해 주십시오.'],
+  n2: ['화물 명세서', '품목, 봉인 상자 한 개. 내용물, 이름을 적는 책(예정). 수취인, 세계 헌터 연맹. 반송 불가.'],
+  o1: ['대출 규정', '이름은 빌려 갈 수 없습니다. 이름은 돌려줄 수도 없습니다. 이름을 찾으러 온 사람은 아직 없었습니다.'],
+  o2: ['책등 사이의 쪽지', '여기 적힌 사람은 바깥에서 조금씩 잊힌다. 처음엔 목소리, 다음엔 얼굴, 마지막에 이름. 사흘.'],
   d1: ['헌터 협회 급보', '도심에서 균열이 터졌다. S급은 모두 해외에 있다. 도착까지 여섯 시간. 그때까지 버틸 사람을 찾는다. 등급은 묻지 않는다.'],
 };
 export const LINE = { str: ['힘', '칼과 던진 단검의 피해가 오른다'], agi: ['민첩', '칼이 빨라지고 달리기가 빨라진다'], vit: ['체력', '최대 체력이 오르고 덜 아프다'], int: ['지배', '마력이 늘고, 고스트가 많아지고 강해진다'], sen: ['감각', '치명타와 쳐 내기 판정이 오른다'] };
 export const newInv = () => ({ swords: ['steel'], charms: [], sword: 'steel', worn: [null, null, null], sk: {}, slot: [null, null, null], lv: 1, xp: 0, pt: 0, st: { str: 0, agi: 0, vit: 0, int: 0, sen: 0 }, pot: 3, soul: 0, notes: [], crew: [], auth: false, awake: false, snake: false, task: null, best: {} });
 export const RANK = ['E', 'D', 'C', 'B', 'A', 'S'], RL = [1, 4, 9, 15, 21, 27], rankOf = lv => min(5, RL.filter(q => lv >= q).length - 1);
 export const crewMax = () => min(28, 5 + floor((G.inv.st.int + G.inv.lv) / 1.8));
-export const ghostK = () => 1 + G.inv.st.int * 0.03;
+export const ghostK = () => (1 + G.inv.st.int * 0.03) * G.inv.worn.reduce((k, c) => k * (CHARMS[c]?.ghost ?? 1), 1);
 // 지금 장비와 능력치로 계산한 힘. 깨어나기 전에는 한참 모자라다
 export function stats() {
   const v = G.inv, q = v.st, w = SWORDS[v.sword] ?? SWORDS.steel, C = v.worn.map(c => CHARMS[c]).filter(Boolean), sum = k => C.reduce((s, c) => s + (c[k] ?? 0), 0), mul = k => C.reduce((s, c) => s * (c[k] ?? 1), 1), weak = !v.awake;
-  return { w, hp: weak ? 58 : 96 + v.lv * 9 + q.vit * 11 + sum('hp') - (v.debt ? 45 : 0), atk: weak ? 0.30 : w.atk * (1 + v.lv * 0.032 + q.str * 0.044), sp: (weak ? 0.90 : 1) * w.sp * (1 + min(0.26, q.agi * 0.0075)), run: (weak ? 0.92 : 1) * (1 + min(0.18, q.agi * 0.006)), po: (weak ? 0.5 : 1) * w.po * (1 + q.str * 0.008), leech: 0, rage: 12, rageK: 1 + q.int * 0.012, mp: 90 + v.lv * 2 + q.int * 4, mpk: (1 + q.int * 0.02) * mul('mp'), gun: (1 + v.lv * 0.032 + q.str * 0.036) * mul('gun'), ammo: 5 + sum('ammo'), crit: weak ? 0 : 0.06 + min(0.34, q.sen * 0.009) + sum('crit'), parry: min(0.08, q.sen * 0.003) + sum('parry'), dodge: sum('dodge') || (q.agi >= 18 ? 1 : 0), exec: sum('exec'), low: mul('low'), soul: mul('soul'), regen: sum('regen'), air: 1, armor: mul('armor') * max(0.65, 1 - q.vit * 0.006), flask: v.pot };
+  return { w, hp: weak ? 58 : 96 + v.lv * 9 + q.vit * 11 + sum('hp') - (v.debt ? 45 : 0) - (v.half ? 60 : 0), atk: weak ? 0.30 : w.atk * (1 + v.lv * 0.032 + q.str * 0.044), sp: (weak ? 0.90 : 1) * w.sp * (1 + min(0.26, q.agi * 0.0075)), run: (weak ? 0.92 : 1) * (1 + min(0.18, q.agi * 0.006)), po: (weak ? 0.5 : 1) * w.po * (1 + q.str * 0.008), leech: 0, rage: 12, rageK: 1 + q.int * 0.012, mp: (90 + v.lv * 2 + q.int * 4) * (v.torn ? 0.82 : 1), mpk: (1 + q.int * 0.02) * mul('mp'), gun: (1 + v.lv * 0.032 + q.str * 0.036) * mul('gun'), ammo: 5 + sum('ammo'), crit: weak ? 0 : 0.06 + min(0.34, q.sen * 0.009) + sum('crit'), parry: min(0.08, q.sen * 0.003) + sum('parry'), dodge: sum('dodge') || (q.agi >= 18 ? 1 : 0), exec: sum('exec'), low: mul('low'), soul: mul('soul'), regen: sum('regen'), air: 1, armor: mul('armor') * max(0.65, 1 - q.vit * 0.006), flask: v.pot };
 }
 export function give(type, id) { const v = G.inv; if (type === 'sword' && !v.swords.includes(id)) { v.swords.push(id); return SWORDS[id]; } if (type === 'charm' && !v.charms.includes(id)) { v.charms.push(id); const i = v.worn.indexOf(null); if (i >= 0) v.worn[i] = id; return CHARMS[id]; } if (type === 'skill') { v.sk[id] = max(v.sk[id] ?? 0, 1); if (!v.slot.includes(id)) { const i = v.slot.indexOf(null); if (i >= 0) v.slot[i] = id; } return SKILLS[id]; } return null; }

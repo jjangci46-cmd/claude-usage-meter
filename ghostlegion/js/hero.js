@@ -123,7 +123,7 @@ export class Hero extends Fighter {
     if (evade && (st !== 'dodge' || this.sT > 0.26) && In.take('dodge')) return this.dodge(mv ? my : this.lock ? yawTo(this.p, this.lock.p) + PI : this.combat > 0 && this.pickFoe(5, 3.2) ? yawTo(this.p, this.pickFoe(5, 3.2).p) + PI : this.yaw, mv);
     if (evade && In.take('guard')) { const fast = G.time - this.lastQ < 0.42; this.lastQ = G.time; this.pw = (fast ? 0.12 : 0.22) + this.S.parry; this.go('guard'); this.comboT = 0.3; const L = this.layer('g', 'guard', MASK.up, true, 40); L.t = 0; Snd.sfx('roll', 1, 0.35); return; }
     if (G.inv.auth && !this.air && In.take('memory')) Crew.take(); if (G.inv.auth && In.take('use')) Crew.call();
-    for (let i = 0; i < 3; i++) if ((act || (st === 'atk' && !strike && t > 0.12)) && In.take('s' + (i + 1))) return this.skill(G.inv.slot[i]);
+    for (let i = 0; i < 3; i++) if ((act || (st === 'atk' && !strike && t > 0.12)) && In.take('s' + (i + 1))) { if (G.time < (this.mute ?? 0)) { Snd.sfx('click'); G.ui.pop('기술의 이름이 지워져 있다'); } else return this.skill(G.inv.slot[i]); }
     if ((act || (st === 'atk' && !strike)) && this.rg >= 100 && this.rage <= 0 && this.canRage && !this.air && In.take('rage')) return this.awaken(); if ((act || (st === 'atk' && !strike)) && !this.air && this.hasClaw && In.peek('claw')) { In.take('claw'); if (G.giant?.hookOn?.()) return G.giant.leapOn(); if (this.claws > 0) return this.swap(); Snd.sfx('click'); }
     if ((act || st === 'dodge') && In.take('potion')) this.drink();
     if (aim) { if (st !== 'aim') { this.go('aim'); const f = this.lock?.giant ? null : this.pickFoe(26, 0.5, G.cam.yaw); if (f && !f.giant) G.cam.assist = { f, t: 0.24 }; } if (In.take('atk') || (In.held.atk && this.gcd < -0.05)) this.shoot(); return; }

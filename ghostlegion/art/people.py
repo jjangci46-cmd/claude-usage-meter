@@ -7,7 +7,7 @@ from numpy import sin, cos, pi, radians
 from anime import Person, strands
 from forge import M, tube, box, ball, lathe, move, grid, rgb, loft
 from rig import B, NB, nz, V, axis, frame, ry, rx, rz
-from people2 import coat, longhair, plate, greaves, bracer, hairline, stubble, both, AGE, STEEL, LEB, BELT, sm
+from people2 import coat, longhair, lines, plate, greaves, bracer, hairline, stubble, both, AGE, STEEL, LEB, BELT, sm
 from troops import uniform, breast, center, DARK
 BLK = M('#141418', .6, 0, 'leather', tile=2.5); GUN = M('#3a3d46', .32, 1, 'metal', tile=1.6); BONE = M('#ddd2ba', .5, 0, 'rock', tile=4); IRON = M('#2c2e36', .34, 1, 'metal', tile=1.6); RUST = M('#6a4636', .55, .7, 'metal', tile=1.6); PALE = M('#d8f0ff', .3, 0, glow=1.0); BLOOD = '#8e1420'
 
@@ -337,5 +337,117 @@ def drown(out, name='drown', cap=False):
     cast.hold(s, anchor(1.12, 1.15) if cap else harpoon(), 'wpnR'); s.meta = dict(lining=[.10, .16, .15]); s.slim = 9000 if not cap else 13000; s.save(f'{out}/{name}.json')
 
 
-CAST = dict(dowun0=dowun0, dowun=dowun, yuna=yuna, mata=mata, ghoul=ghoul, boneman=boneman, headless=headless, dokk=dokk, jeok=lambda o: dokk(o, 'jeok', True), lost=lost, burden=burden, agent=agent, gubaek=gubaek, elf=elf, silvaen=silvaen, inkman=inkman, scribe=scribe, irae=irae, mangeun=mangeun, drown=drown, drowncap=lambda o: drown(o, 'drowncap', True))
+def links(s, P, bone, r=.014, mat=None, n=None, collar=False):
+    """사슬: 점들을 따라 엇갈린 고리"""
+    mat = mat or M('#4a4c54', .35, 1, 'metal', tile=2); P = [np.array(p, float) for p in P]; L = [np.linalg.norm(b - a) for a, b in zip(P, P[1:])]; T = sum(L); n = n or int(T / (r * 2.7)); c = np.concatenate([[0], np.cumsum(L)])
+    at = lambda t: np.array([np.interp(t, c, [p[k] for p in P]) for k in range(3)])
+    for i in range(n): t = T * (i + .5) / n; q = at(t); d = nz(at(min(T, t + .01)) - at(max(0, t - .01))); a = nz(np.cross(d, V(.13, .2, 1))); a = a if i % 2 else np.cross(d, a); v, f, u = tube([q + d * cos(h) * r * 1.7 + a * sin(h) * r for h in np.linspace(0, 2 * pi, 9)], r * .36, 5, False); s.put(v, f, mat, u, bone)
+    if collar: q = P[-1]; v, f, u = lathe([(.060, -.018), (.066, -.018), (.066, .018), (.060, .018)], 14); s.put(move(v, rx(70), q), f, M('#6a1a1c', .6, 0, 'leather', tile=4), u, bone, crease=40)
+
+
+def scythe(L=1.35):
+    """목줄 낫"""
+    m = cast.Mesh(); v, f, u = tube([(-.62, 0, 0), (0, .012, 0), (L, 0, 0)], .017, 9); m.add(v, f, M('#2a1e1a', .6, 0, 'leather', tile=5), u); P = []; N = 19
+    for i in range(N): t = i / (N - 1); a = .1 + 1.75 * t; R_ = .74; x = L - .04 + R_ * (1 - cos(a)) * -.42 + .05; y = -R_ * sin(a) * 1.02; w = .105 * (1 - t) ** .75 + .001; d = V(cos(a) * .35 + .4, .35 * sin(a), 0); d = d / np.linalg.norm(d); P.append([(x + d[0] * w, y + d[1] * w, 0), (x, y, .008 * (1 - t) + .0004), (x - d[0] * w * .3, y - d[1] * w * .3, 0), (x, y, -.008 * (1 - t) - .0004)])
+    v, f = loft(P); m.add(v, np.vstack([f, f[:, ::-1]]), M('#8a8e98', .2, 1, 'metal', tile=2), None, crease=20); v, f, u = tube([(p[0][0], p[0][1], 0) for p in P], .005, 5); m.add(v, f, M('#ff3a3a', .3, 0, glow=1.0), u); v, f = box((.10, .10, .06), (L, 0, 0), .012); m.add(v, f, GUN, crease=30); return m
+
+
+def kain(out):
+    """고스트 사냥꾼 카인. 남의 개목걸이를 훈장처럼 걸치고, 등에서 빈 목줄이 끌린다"""
+    s = Person('c', 1.93); c = coat(s, '#1c1822', '#0e0c12', '#6a1a24', None, hem=.24, gap=(.02, .16), chest='#2a2028', collar='#0e0c12', cuff='#6a1a24'); s.skirt_weights(BELT - .02, .6); pants(s, '#14121a', '#0c0b10', .45, '#0a0a0c'); s.hairtex = strands('#3a3428', '#8a8068', '#d8ccb0'); s.skin(f'{out}/kain.webp', iris=['#3a0a0a', '#b81c1c', '#ff6a4a', '#ffe8d8'], brow=['#4a4434', '#7a7058'], face=hairline('#6a6048', both(AGE, lines('#7a2a2a', [[(.30, .52), (.36, .68)], [(.33, .50), (.39, .66)]], 3, .8))), angry=.6, tint=(.90, .86, .88), size=1536)
+    ch = M('#5a5c66', .32, 1, 'metal', tile=2); lt = M('#6a1a1c', .6, 0, 'leather', tile=4); s.belt(BELT, LEB, .06, .020, GUN); bracer(s, BLK, GUN, a=.36); greaves(s, BLK, GUN, .50); longhair(s, M('#c8bca0', .7, 0, 'hair', tile=4), .34, 22, y=.02, w=.014, spread=.8); n = s.J('neck'); s.strap((.12, 1.46, .04), (-.14, 1.12, .10), lt, .040, .018); s.strap((-.12, 1.46, .04), (.14, 1.12, .10), lt, .040, .018)
+    for k, (y, r_) in enumerate(((n[1] - .015, .068), (n[1] - .050, .082))): v, f, u = lathe([(r_, -.014), (r_ + .008, -.014), (r_ + .008, .014), (r_, .014)], 22); s.put(move(v, rx(10), (0, y, n[2] + .012)), f, lt if k else BLK, u, 'neck' if not k else 'chest', crease=40); [s.put(*(lambda g: (g[0], g[1], ch, g[2]))(lathe([(.007, 0), (.001, .024)], 6)), 'chest') for _ in range(0)]
+    for i in range(9): a = -1.5 + .38 * i; p = V(sin(a) * .215, BELT - .04, cos(a) * .19); v, f, u = lathe([(.044, -.012), (.050, -.012), (.050, .012), (.044, .012)], 14); s.put(move(v, ry(np.degrees(a)) @ rx(78 + 6 * (i % 3)), p + V(0, -.05 - .02 * (i % 2), 0)), f, [lt, M('#2a4a5a', .6, 0, 'leather', tile=4), M('#5a4a2a', .6, 0, 'leather', tile=4)][i % 3], u, 'hips', crease=40)       # 뺏은 목걸이
+    links(s, [(.16, 1.42, .10), (.05, 1.30, .165), (-.10, 1.34, .145), (-.18, 1.44, .02)], 'chest', .012, ch); links(s, [(.18, 1.40, .04), (.02, 1.20, .17), (-.17, 1.24, .08)], 'chest', .012, ch)
+    for i in range(7): x = -.24 + .08 * i; e = 1 if x > 0 else -1; z = -.16; y0 = 1.36 - .05 * abs(i - 3); links(s, [(x * .5, y0, z), (x * 1.3, 1.0, z - .14 - .03 * (i % 2)), (x * 2.0, .56, z - .30 - .05 * (i % 3)), (x * 2.5, .16 + .05 * (i % 2), z - .50 - .10 * (i % 3))], 'chest' if False else 'hips', .013, ch, None, True)
+    [plate(s, e, 1.05, BLK, GUN, 3) for e in 'L']; cast.hold(s, scythe(), 'wpnR'); s.meta = dict(lining=[.42, .08, .10]); s.slim = 17000; s.save(f'{out}/kain.json')
+
+
+def kallen(out):
+    """목을 잃기 전의 칼렌. 은빛 판갑과 푸른 망토, 짧은 금발, 지친 눈"""
+    sv = M('#b8bec8', .24, 1, 'metal', tile=1.6); gd = M('#c8a050', .3, 1, 'metal', tile=3); s = Person('c', 1.92); coat(s, '#24304a', '#161d2e', '#c8a050', None, hem=.34, gap=(.03, .20), chest='#1c263c', collar='#161d2e', cuff='#161d2e'); s.skirt_weights(BELT - .02, .6); pants(s, '#1a2030', '#141826', .5, '#141418'); s.hairtex = strands('#6a4a1c', '#c89a4a', '#ffe0a0'); s.skin(f'{out}/kallen.webp', iris=['#0c1a30', '#2a5a98', '#7ab0e8', '#eaf6ff'], brow=['#7a5a28', '#a8803e'], face=hairline('#8a6a34', stubble('#8a6a3a', .5)), size=1536); breast(s, sv, gd, .022); s.cuirass(sv, gd, .016, (1.02, 1.24), True, .014); [plate(s, e, 1.6, sv, gd, 5) for e in 'LR']; bracer(s, sv, gd, a=.38); greaves(s, sv, gd, .56); s.belt(BELT, LEB, .06, .020, gd); s.skirt(sv, (1.05, .72), (.190, .170), .10, (0, 360), 6, 32, .003, 12); s.cape(M('#1f3a6a', .88, 0, 'plain', tile=2), 1.52, .10, .24, .56, z0=-.16, trim='#c8a050')
+    cast.hold(s, cast.sword(1.62, .098, .40, .40, M('#c0c6d0', .2, 1, 'metal', tile=1.6), gd, LEB, PALE), 'wpnR'); s.meta = dict(lining=[.16, .26, .46]); s.save(f'{out}/kallen.json')
+
+
+def gmask(s, k=1.0, crown=False, crack_=False):
+    """웃는 금가면. 눈구멍 안에서 흰 빛이 난다"""
+    gd = M('#d8aa4a', .22, 1, 'metal', tile=2); o = center(s); put = lambda v, f, m, u=None, **q: s.put(np.asarray(v) * k + o, f, m, u, 'head', **q)
+    v, f, u = lathe([(.022, -.165), (.066, -.130), (.100, -.060), (.114, .010), (.110, .070), (.086, .118), (.020, .150)], 30, lambda h, y: (.88, 1.16 + .06 * np.exp(-((h) / .18) ** 2) * (abs(y + .02) < .05))); q = v[f][:, :, 2].mean(1) > .030; put(v, f[q], gd, u, crease=80); put(v * V(.97, .98, .97), f[q][:, ::-1], M('#2a1c10', .8), u)
+    for e in (-1, 1): v, f, u = tube([(e * .018, .012, .137), (e * .040, .024 - .006, .130), (e * .064, .006, .112)], [.004, .009, .003], 7); put(v, f, PALE, u); v, f, u = tube([(e * .016, .040, .138), (e * .044, .054, .128), (e * .074, .036, .104)], [.004, .006, .002], 6); put(v, f, gd, u)
+    v, f, u = tube([(sin(a) * .058, -.078 - .026 * cos(a * 1.6), cos(a) * .100 + .032) for a in np.linspace(-1, 1, 13)], [.002 + .006 * cos(a * 1.5) ** 2 for a in np.linspace(-1, 1, 13)], 6); put(v, f, M('#120a06', .7), u)
+    if crown:
+        for i in range(15): a = -1.75 + .25 * i; L = (.30 if i % 2 else .18) * (1 + .35 * cos(a)); p = V(sin(a) * .108, .085, -.01 + .02 * cos(a)); d = nz(V(sin(a) * .95, .95 * cos(a) + .30, -.10)); v, f, u = tube([p, p + d * L * .5, p + d * L], [.013, .010, .001], 6, flat=(1.4, .6)); put(v, f, gd, u)
+        v, f, u = tube([(sin(a) * .112, .086 + .01 * cos(a), cos(a) * .122 - .012) for a in np.linspace(0, 2 * pi, 33)], .012, 8, False); put(v, f, gd, u)
+    return gd
+
+
+def sworn(out, name='sworn'):
+    """영생을 받은 백성. 해진 옷 위에 웃는 금가면"""
+    s = uniform(tall=1.78, base='#5a6472', dark='#323a46', trim='#a88a4a', hem=.42, gap=(.02, .12), chest='#434c5a', pants='#2c323c', shoes='#1c1a1a', piping=False); s.skin(f'{out}/{name}.webp', size=1024, tint=(.70, .72, .78)); o = center(s); v, f, u = lathe([(.112, -.17), (.124, -.10), (.126, .0), (.116, .08), (.084, .135), (.001, .150)], 26, lambda h, y: (.94, 1.0)); q = v[f][:, :, 2].mean(1) < .055; s.put(v + o, f[q], M('#3a4452', .92, 0, 'cloth', tile=3), u, 'head', crease=80); s.put(v * .97 + o, f[q][:, ::-1], M('#1a1e26', .92), u, 'head'); gmask(s); breast(s, M('#6a7080', .4, .9, 'metal', tile=2), M('#a88a4a', .4, .9, 'metal', tile=2), .010); s.belt(BELT, LEB, .044, .012, GUN); bracer(s, LEB, GUN, a=.46); s.cape(M('#48546a', .92, 0, 'cloth', tile=2), 1.46, .52, .12, .30, z0=-.13); cast.hold(s, cast.sword(.92, .050, .18, .22, M('#a8aeb8', .28, 1, 'metal'), M('#a88a4a', .4, .9, 'metal'), LEB), 'wpnR'); s.meta = dict(lining=[.20, .24, .32]); s.slim = 11000; s.save(f'{out}/{name}.json')
+
+
+def rhoden(out):
+    """영생왕 로덴. 온몸이 금으로 굳어 가는 왕. 햇살 관이 달린 웃는 가면"""
+    gd = M('#e0b050', .18, 1, 'metal', tile=1.6); s = uniform(tall=1.94, base='#e8e2d2', dark='#b89a5a', trim='#e0b050', hem=.12, gap=(.0, .06), chest='#d8c89a', pants='#b89a5a', shoes='#8a6a34', piping=True); s.skin(f'{out}/rhoden.webp', size=1024, tint=(.98, .80, .42)); o = center(s); v, f, u = lathe([(.112, -.17), (.124, -.10), (.126, .0), (.116, .08), (.084, .135), (.001, .150)], 26, lambda h, y: (.94, 1.0)); q = v[f][:, :, 2].mean(1) < .055; s.put(v + o, f[q], gd, u, 'head', crease=80); gmask(s, 1.06, True); breast(s, gd, M('#fff2c0', .2, 1, 'metal', tile=2), .022); [plate(s, e, 1.6, gd, M('#fff2c0', .2, 1, 'metal', tile=2), 5) for e in 'LR']; bracer(s, gd, gd, a=.30); greaves(s, gd, gd, .56); s.belt(BELT, gd, .06, .020, gd); s.cape(M('#f0ece0', .85, 0, 'plain', tile=2), 1.52, .02, .26, .70, z0=-.16, trim='#e0b050'); n = s.J('neck'); v, f, u = tube([(sin(t) * .185, n[1] - .05 - .05 * max(0, cos(t)), n[2] + cos(t) * .145) for t in np.linspace(0, 2 * pi, 29)], [.045 + .005 * sin(i * 2.1) for i in range(29)], 10, False); s.put(v, f, M('#f4f1ea', .95, 0, 'hair', tile=3), u, 'chest')
+    r = np.random.RandomState(6)
+    for i in range(34): a, y = r.uniform(0, 2 * pi), r.uniform(1.0, 1.45); d = nz(V(sin(a), r.uniform(-.2, .5), cos(a))); p = V(sin(a) * .17, y, cos(a) * .14); L = r.uniform(.05, .15); v, f, u = tube([p, p + d * L], [.018, .001], 5); s.put(v, f, gd, u, 'chest', crease=20)
+    cast.hold(s, cast.sword(1.50, .105, .36, .44, M('#e8c878', .16, 1, 'metal', tile=1.6), gd, LEB, M('#fff2c0', .2, 0, glow=1.0)), 'wpnR'); s.meta = dict(lining=[.50, .36, .12]); s.slim = 17000; s.save(f'{out}/rhoden.json')
+
+
+def auguste(out):
+    """세계 1위 오귀스트 벨로아. 흰 연미 외투와 한쪽 어깨 망토, 은빛 세검"""
+    g = M('#d8c078', .24, 1, 'metal', tile=3); wh = M('#eceef4', .3, .6, 'metal', tile=2); s = Person('c', 1.86); coat(s, '#eceaf0', '#c8c6d2', '#d8c078', None, hem=.40, gap=(.02, .18), chest='#2a2c44', collar='#2a2c44', cuff='#2a2c44'); s.skirt_weights(BELT - .02, .6); pants(s, '#eceaf0', '#c8c6d2', .42, '#1a1a24'); s.hairtex = strands('#8a8ca0', '#ccd0e0', '#ffffff'); s.skin(f'{out}/auguste.webp', iris=['#1a1040', '#5a3ab0', '#b08aff', '#f4eaff'], brow=['#9a9cb0', '#c4c8d8'], face=hairline('#a8aabc'), size=1536); s.belt(BELT, M('#2a2c44', .6, 0, 'leather', tile=4), .044, .014, g); [plate(s, e, .95, wh, g, 3) for e in 'R']; bracer(s, wh, g, 'R'); greaves(s, wh, g, .50); s.cape(M('#2a2c64', .85, 0, 'plain', tile=2), 1.48, .44, .20, .36, z0=-.13, trim='#d8c078')
+    m = cast.Mesh(); v, f, u = tube([(-.10, 0, 0), (.09, 0, 0)], .014, 9); m.add(v, f, M('#2a2c44', .6, 0, 'leather', tile=6), u); v, f = loft([[(x, w, 0), (x, 0, w * .5), (x, -w, 0), (x, 0, -w * .5)] for x, w in ((.10, .014), (.60, .011), (1.15, .006), (1.24, .0008))]); m.add(v, f, M('#e8ecf4', .1, 1, 'metal', tile=2), None, crease=20); v, f, u = tube([(.12, 0, 0), (1.18, 0, 0)], .0040, 5); m.add(v, f, M('#c8a8ff', .2, 0, glow=1.0), u)
+    for q in range(4): a0 = q * pi / 2; v, f, u = tube([(.11 - .20 * t, .075 * sin(pi * t) * cos(a0 + t), .075 * sin(pi * t) * sin(a0 + t)) for t in np.linspace(0, 1, 11)], .0055, 6); m.add(v, f, g, u)
+    v, f, u = lathe([(.050, 0), (.046, .012), (.014, .018)], 18); m.add(move(v, rz(-90), (.09, 0, 0)), f, g, u); cast.hold(s, m, 'wpnR'); s.meta = dict(lining=[.16, .16, .38]); s.save(f'{out}/auguste.json')
+
+
+def revolver():
+    gm = M('#c8ccd6', .22, 1, 'metal', tile=3); dk = M('#2a2c34', .3, 1, 'metal', tile=3); m = cast.Mesh(); v, f, u = tube([(.06, .045, 0), (.34, .045, 0)], .016, 10); m.add(v, f, gm, u); v, f, u = tube([(.35, .045, 0), (.352, .045, 0)], .010, 8); m.add(v, f, M('#ff7a2a', .3, 0, glow=.9), u); v, f, u = tube([(.03, .038, 0), (.12, .038, 0)], .030, 12); m.add(v, f, dk, u, crease=30); v, f = box((.16, .040, .022), (.05, .012, 0), .005); m.add(v, f, gm, crease=30); v, f = box((.050, .12, .026), (-.02, -.045, 0), .008); m.add(move(v, rz(-14)), f, M('#5a2a1a', .5, 0, 'planks', tile=4), crease=30); v, f = box((.30, .010, .006), (.20, .066, 0), .002); m.add(v, f, dk, crease=30); return m
+
+
+def maya(out):
+    """세계 2위 마야 오르테가. 붉은 가죽 외투, 탄띠, 은빛 쌍권총"""
+    g = M('#c8a050', .3, 1, 'metal', tile=3); rl = M('#7a1c1a', .5, 0, 'leather', tile=2); s = Person('a', 1.76); s.hairtex = strands('#0e0a0a', '#2a1c1a', '#6a4a3a'); recolor(s, '#8a2420', '#2a1614', '#c8a050', '#1c1a20'); s.skin(f'{out}/maya.webp', iris=['#1a1004', '#6a4a14', '#d8a040', '#fff0d0'], brow=['#1a1210', '#2a1e1a'], face=hairline('#1a1210'), size=1536, whole=True, tint=(.86, .70, .60)); breast(s, M('#2a2226', .5, .2, 'leather', tile=2), g, .010); s.belt(BELT, LEB, .05, .016, g); s.strap((.12, 1.44, .04), (-.15, 1.06, .10), LEB, .038, .016); bracer(s, rl, g); greaves(s, M('#2a2226', .5, .2, 'leather', tile=2), g, .50); [plate(s, e, .80, rl, g, 2) for e in 'LR']; s.skirt(rl, (BELT, .36), (.155, .135), .09, (58, 302), 10, 30, .012, 8)
+    for i in range(11): t = i / 10; p = V(.12 - .27 * t, 1.42 - .36 * t, .125 + .035 * sin(pi * t)); v, f, u = tube([p + V(0, -.016, 0), p + V(0, .020, .004)], .0075, 6); s.put(v, f, g, u, 'chest')
+    cast.hold(s, revolver(), 'wpnR'); cast.hold(s, revolver(), 'wpnL'); s.meta = dict(lining=[.42, .12, .10]); s.save(f'{out}/maya.json')
+
+
+def saseo(out):
+    """사서. 머리 대신 펼친 책, 등 뒤에 책을 든 여윈 팔 넷, 사람 키만 한 열쇠"""
+    pap = M('#e4d8bc', .82, 0, 'plain', tile=2); lt = M('#2a3a30', .6, 0, 'leather', tile=2); g = M('#b8923e', .3, 1, 'metal', tile=2); ink = M('#0c0c12', .3); s = uniform(tall=1.96, base='#1c2822', dark='#101814', trim='#b8923e', hem=.06, gap=(.0, .04), chest='#24342a', pants='#101814', shoes='#0a0c0a', piping=True); s.skin(f'{out}/saseo.webp', size=1024, tint=(.62, .60, .52)); o = center(s) + V(0, .05, -.02); put = lambda v, f, m, u=None, **k: s.put(np.asarray(v) + o, f, m, u, 'head', **k); n = s.J('neck')
+    v, f, u = tube([(0, -.24, -.01), (0, -.10, -.02)], [.045, .030], 9); put(v, f, ink, u)
+    for e in (-1, 1):                                                                               # 펼친 책
+        R_ = []; N = 9
+        for i in range(N): t = i / (N - 1); x = e * .30 * t; z = .055 * sin(pi * min(1, t * 1.25)) + .02 - .11 * t; R_.append([(x, .20, z), (x, .20, z - .05 * (1 - .5 * t)), (x, -.20, z - .05 * (1 - .5 * t)), (x, -.20, z)])
+        v, f = loft(R_); put(v, np.vstack([f, f[:, ::-1]]), pap, None, crease=40); v, f = loft([[(e * .33 * t, .225, -.045 - .115 * t), (e * .33 * t, .225, -.060 - .115 * t), (e * .33 * t, -.225, -.060 - .115 * t), (e * .33 * t, -.225, -.045 - .115 * t)] for t in (0, .5, 1)]); put(v, np.vstack([f, f[:, ::-1]]), lt, None, crease=30)
+        for k in range(9): y = .150 - .036 * k; [put(*box((.10 if q else .08, .005, .004), (e * (.075 + .125 * q), y, .070 - .035 * q - (.03 * q)), .001)[:2], ink) for q in (0, 1)] if k not in (3, 4) else None
+        v, f, u = ball((.046, .030, .012), (e * .135, .028, .058), 14); put(v, f, ink, u); v, f, u = ball((.020, .020, .010), (e * .135, .028, .070), 10); put(v, f, M('#7affc0', .2, 0, glow=1.0), u)
+    v, f, u = tube([(0, .20, .0), (.02, .0, .072), (.0, -.20, .05), (.03, -.36, .10), (-.02, -.50, .08)], .010, 5, flat=(1.8, .3)); put(v, f, M('#8a1c24', .7, 0, 'cloth', tile=4), u)
+    s.skirt(M('#1c2822', .9, 0, 'cloth', tile=2), (BELT, .02), (.170, .155), .16, (0, 360), 12, 40, .014, 9); s.belt(BELT, lt, .06, .020, g); s.cape(M('#16201a', .92, 0, 'cloth', tile=2), 1.50, .02, .22, .50, z0=-.14, trim='#b8923e'); [plate(s, e, 1.1, lt, g, 3) for e in 'LR']; bk = M('#b8b09a', .7, 0, 'rock', tile=4)
+    for e in (-1, 1):
+        for k in range(2):
+            a = V(e * .10, 1.40 - .12 * k, -.16); b = a + V(e * .34, .22 - .30 * k, -.10); c = b + V(e * (.16 + .06 * k), .10 - .02 * k, .40); [s.put(*(lambda q: (q[0], q[1], bk, q[2]))(tube([p, q2], [.022, .016], 7)), 'chest', crease=80) for p, q2 in ((a, b), (b, c))]; v, f, u = ball((.03, .03, .03), tuple(b), 9); s.put(v, f, bk, u, 'chest')
+            T = ry(e * -20) @ rx(-20); v, f = box((.22, .29, .07), (0, 0, 0), .008); s.put(move(v, T, c + V(0, .04, .04)), f, [lt, M('#5a1c20', .6, 0, 'leather', tile=2), M('#1c2c4a', .6, 0, 'leather', tile=2), M('#4a3a1c', .6, 0, 'leather', tile=2)][k * 2 + (e > 0)], None, 'chest', crease=30); v, f = box((.205, .27, .055), (0, 0, .01), .004); s.put(move(v, T, c + V(e * .012, .04, .045)), f, pap, None, 'chest', crease=30)
+    m = cast.Mesh(); v, f, u = tube([(-.70, 0, 0), (1.10, 0, 0)], [.018, .024], 10); m.add(v, f, g, u); [m.add(*(lambda q: (q[0], q[1], g, q[2]))(tube([(1.10 + .17 + .17 * cos(a), .17 * sin(a), 0) for a in np.linspace(0, 2 * pi, 23)], .022, 8, False))) for _ in (0,)]; m.add(*(lambda q: (q[0], q[1], g, q[2]))(tube([(1.10 + .17 + .08 * cos(a), .08 * sin(a), 0) for a in np.linspace(0, 2 * pi, 17)], .012, 7, False)))
+    for x, h in ((-.68, .20), (-.56, .14), (-.44, .20)): v, f = box((.060, h, .026), (x, -h / 2, 0), .006); m.add(v, f, g, crease=30)
+    for i in range(7): a = -1.5 + .5 * i; q = V(1.27 + .19 * cos(a), .19 * sin(a), 0); v, f, u = tube([q, q + V(cos(a), sin(a), 0) * (.16 if i % 2 else .24)], [.020, .001], 6); m.add(v, f, M('#7affc0', .3, 0, glow=.8) if i == 3 else g, u)
+    cast.hold(s, m, 'wpnR'); s.meta = dict(lining=[.10, .16, .12]); s.slim = 16000; s.save(f'{out}/saseo.json')
+
+
+def first(out):
+    """책의 첫 주인. 흰 도포에 먹물이 번진 소매, 허리까지 오는 검은 머리, 반쪽짜리 검은 책과 먹물 칼"""
+    ink = M('#08080c', .10, .1, 'plain', tile=1); s = Person('c', 1.88); c = coat(s, '#e6e2d8', '#c8c2b4', None, None, hem=.12, gap=(.0, .05), tails=False, piping=False, chest='#f0ece2', collar='#1a1a20', cuff='#0c0c12'); n = np.sin(c.y * 21 + c.x * 9) * np.sin(c.x * 17 - c.y * 13); c.fill('#101016', c.M & (np.abs(c.x) > .42) & (n > -.35)); c.fill('#16161c', c.M & (c.y < .34) & (n > .15)); s.skirt_weights(BELT - .02, .5); pants(s, '#d8d2c4', '#c8c2b4', .4, '#14141a'); s.hairtex = strands('#050508', '#16161e', '#4a4a5c'); s.skin(f'{out}/first.webp', iris=['#000000', '#1a1a22', '#5a5a6c', '#d8d8e4'], brow=['#0a0a10', '#1a1a22'], face=hairline('#0a0a10'), tint=(.98, .94, .94), size=1536); longhair(s, M('#0c0c12', .5, 0, 'hair', tile=4), .74, 34, y=.03, w=.016, spread=.85); s.belt(BELT + .02, M('#1a1a20', .7, 0, 'cloth', tile=3), .07, .012, ink)
+    for e in 'LR': s.limb('fore' + e, 'hand' + e, (.05, .92), lambda t, h: .040 + .110 * t ** 1.4 * (1 + .5 * max(0, -cos(h))), M('#e6e2d8', .9, 0, 'cloth', tile=3) if e == 'L' else M('#14141a', .7, 0, 'cloth', tile=3), nt=7, nth=20, far=.45, bone='fore' + e)
+    s.skirt(M('#e6e2d8', .9, 0, 'cloth', tile=3), (BELT, .10), (.150, .130), .12, (22, 338), 11, 36, .012, 9, hem=lambda h: -.05 * abs(sin(radians(h * 2.3)))); s.cape(M('#101016', .9, 0, 'cloth', tile=2), 1.46, .04, .18, .46, z0=-.13)
+    m = cast.Mesh(); pap = M('#d8ccb0', .85, 0, 'plain', tile=3); lt = M('#0c0c12', .4, 0, 'leather', tile=3)               # 왼손의 찢어진 책
+    v, f = box((.30, .032, .21), (.10, .05, 0), .004); m.add(v, f, lt, crease=30); v, f = box((.28, .050, .195), (.105, .088, 0), .003); m.add(v, f, pap, crease=30); r = np.random.RandomState(3)
+    for i in range(12): z = -.095 + .017 * i; L = r.uniform(.02, .07); v = np.array([(-.036, .07, z), (-.036, .11, z), (-.036 - L, .09, z + .006), (-.036, .09, z + .016)]); m.add(v, np.array([(0, 2, 1), (0, 1, 2), (1, 2, 3), (1, 3, 2)]), pap, None, crease=10)
+    v, f = box((.02, .005, .12), (.12, .117, 0), .001); m.add(v, f, M('#ff3a2a', .3, 0, glow=.9), crease=30); cast.hold(s, m, 'wpnL')
+    m = cast.Mesh(); P = []; N = 21
+    for i in range(N): t = i / (N - 1); x = -.10 + 1.55 * t; w = .034 * (1 + .35 * sin(t * 17)) * (1 - t) ** .6 + .002; y = .03 * sin(t * 5.0); P.append([(x, y + w, 0), (x, y, .010 * (1 - t) + .001), (x, y - w, 0), (x, y, -.010 * (1 - t) - .001)])
+    v, f = loft(P); m.add(v, f, ink, None, crease=30); v, f, u = tube([(p[0][0], (p[0][1] + p[2][1]) / 2, .011) for p in P[3:-2]], .0045, 5); m.add(v, f, M('#ff3a2a', .3, 0, glow=1.0), u); cast.hold(s, m, 'wpnR'); s.meta = dict(lining=[.10, .10, .12]); s.save(f'{out}/first.json')
+
+
+CAST = dict(dowun0=dowun0, dowun=dowun, yuna=yuna, mata=mata, ghoul=ghoul, boneman=boneman, headless=headless, dokk=dokk, jeok=lambda o: dokk(o, 'jeok', True), lost=lost, burden=burden, agent=agent, gubaek=gubaek, elf=elf, silvaen=silvaen, inkman=inkman, scribe=scribe, irae=irae, mangeun=mangeun, kain=kain, kallen=kallen, sworn=sworn, rhoden=rhoden, auguste=auguste, maya=maya, saseo=saseo, first=first, drown=drown, drowncap=lambda o: drown(o, 'drowncap', True))
 if __name__ == '__main__': [CAST[n](sys.argv[1]) for n in sys.argv[2:] or CAST]
