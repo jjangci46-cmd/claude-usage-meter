@@ -53,7 +53,7 @@ export class Game {
   token(f) { if (f.side) return true; if (f.tg !== this.pl) { if (this.shoot2.has(f)) return true; if (this.shoot2.size >= 3) return false; this.shoot2.add(f); return true; } if (this.shooters.has(f)) return true; if (this.shooters.size >= this.mission.tokens(LEVEL[this.lv].guns)) return false; this.shooters.add(f); return true; }
   untoken(f) { this.shooters.delete(f); this.shoot2.delete(f); }
   lost(f) { this.untoken(f); this.say(`${f.K.name}가 쓰러졌다`, 2.4); this.snd.play('radio', 0.4, 0.8); this.crew.hud(); }
-  room() { let n = 0; for (const f of this.foes) if (!f.dead && (f.alert || f.sch)) n++; return LEVEL[this.lv].crowd + this.crew.alive * 2 - n; }
+  room() { let n = 0; for (const f of this.foes) if (!f.dead && (f.alert || f.sch)) n++; return LEVEL[this.lv].crowd + this.crew.alive - n; }
   alarm(who, d) { let k = this.room(); for (const f of this.foes) if (f !== who && !f.dead && !f.alert) { const l = f.m.pos.distanceTo(who.m.pos); if (l < 9 || (l < 24 && k-- > 0)) f.wake(this.pl.pos, d * rnd(0.4, 1.3)); else if (l < 38 && k-- > 0) f.heard(this.pl.pos, 0.6); } }
   onAlert(f) { this.mission.alert(f); }
   nearSpot(p, r) { let b = null, bd = 1e9; for (const c of this.covers) { const d = Math.abs(Math.hypot(c.x - p.x, c.z - p.z) - r) + R(); if (d < bd) { bd = d; b = c; } } return b; }

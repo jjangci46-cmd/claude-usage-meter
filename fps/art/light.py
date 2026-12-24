@@ -6,6 +6,7 @@ COL = dict(floor=(.20, .19, .175), block=(.30, .285, .25), iron=(.17, .175, .17)
 MOON = Vector((-cos(radians(48)) * .55, -cos(radians(48)) * .83, -sin(radians(48)))).normalized()
 # 사막 마을의 해: 더 높고 노랗다. 하늘 사진의 해 높이(43도)에 맞춘다
 SUN_V = Vector((cos(radians(43)) * .62, cos(radians(43)) * .785, -sin(radians(43)))).normalized()
+SOFT = False
 def sunof(name, night): return MOON if night else SUN_V if name == 'village' else SUN
 def setup(night=False):
     """재질, 하늘, 해(밤에는 달), 등. 돌려주는 것: (해, 등 목록)"""
@@ -26,7 +27,8 @@ def setup(night=False):
             P = [Vector(p) for p in v[:4]]; u, h = P[1] - P[0], P[3] - P[0]; d = bpy.data.lights.new(k, 'AREA'); d.shape = 'RECTANGLE'; d.size, d.size_y = u.length, h.length; d.cycles.is_portal = True; o = bpy.data.objects.new(k, d); n = u.cross(h).normalized(); cn = sum(P, Vector()) / 4; n = n if (Vector(v[4]) - cn).dot(n) > 0 else -n; X = u.normalized(); M = Matrix((X, (-n).cross(X), -n)).transposed().to_4x4(); M.translation = cn - n * .12; o.matrix_world = M
         elif k == 'room':                                                                            # 낮에 방 안을 조금 밝히는 빛
             if night: continue
-            d = bpy.data.lights.new(k, 'POINT'); d.energy = 4.5 * v[3]; d.color = (1., .92, .80); d.shadow_soft_size = .5; o = bpy.data.objects.new(k, d); o.location = v[:3]
+            if SOFT: d = bpy.data.lights.new(k, 'AREA'); d.size = v[3] ** .5 * .8; d.energy = 2.2 * v[3]; d.color = (1., .92, .80); o = bpy.data.objects.new(k, d); o.location = (v[0], v[1], 2.45)     # 측정점은 등에 너무 가까우면 밝기를 잘못 읽는다
+            else: d = bpy.data.lights.new(k, 'POINT'); d.energy = 4.5 * v[3]; d.color = (1., .92, .80); d.shadow_soft_size = .5; o = bpy.data.objects.new(k, d); o.location = v[:3]
         elif k == 'flood':
             if not night: continue
             d = bpy.data.lights.new(k, 'SPOT'); d.energy = 900; d.color = (1., .72, .42); d.spot_size = radians(138); d.spot_blend = .6; d.shadow_soft_size = .12; o = bpy.data.objects.new(k, d); o.location = v

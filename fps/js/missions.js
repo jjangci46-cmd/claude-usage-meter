@@ -16,7 +16,7 @@ export const MAPS = {
       [-1.4, -70.4, 0, 'sniper'], [0.4, -82, 0, 'heavy'], [-10, -79.6, 0.3, 'rifle', [[-10, -79], [9.6, -80]]], [8.6, -87, -0.4, 'shot'],
       [-23.6, -78, 0.7, 'rifle', [[-23.6, -76], [-23.4, -90]]], [-40, -66, 0.9, 'm4', [[-41, -66], [-16, -67.4]]], [33, -73, -0.6, 'rifle', [[36, -70], [20, -71], [33, -82]]], [24, -84.6, -0.4, 'smg']],
     intel: [{ n: '창고 안쪽 사무실', p: [-37.4, 0.8, -54.0] }, { n: '사무동 북쪽 방', p: [24.2, 0.8, -32.0] }, { n: '사무동 남쪽 방', p: [31.6, 0.8, -20.6] }, { n: '차고 작업대', p: [-0.6, 0.8, -91.0] }, { n: '경비실', p: [8.0, 0.8, -3.4] }, { n: '컨테이너 안', p: [14.0, 0.3, -44.6] }, { n: '연료 탱크 옆', p: [-26.6, 0.3, -82.0] }], exit: [1.8, -2.6] },
-  village: { name: '사막 마을', note: '좁은 골목과 시장 광장, 드나드는 집 열한 채. 옥상 세 곳은 바깥 계단으로 오른다.', start: [0.6, -2.0, 0], modes: ['clear', 'take', 'sneak', 'hold'], times: ['day', 'night'],
+  village: { name: '사막 마을', note: '좁은 골목과 시장 광장, 드나드는 집 열한 채. 옥상 세 곳은 바깥 계단으로 오른다.', start: [0.6, -2.0, 0], thin: 0.82, modes: ['clear', 'take', 'sneak', 'hold'], times: ['day', 'night'],
     entry: [[1.0, -78.4], [38.6, -39.0], [-38.6, -42.0], [-37.4, -2.0], [37.6, -2.0], [-37.0, -78.0], [35.8, -78.3], [38.4, -60.0], [-38.4, -23.0], [16.2, -1.8], [-16, -78.2], [30.4, -78.0]],
     posts: [
       [0.8, -27.0, 0, 'rifle', [[0.6, -27], [-0.6, -17.6], [3.6, -33.0]]], [-12.2, -14.3, 0.8, 'smg'], [-7.2, -8.0, -0.9, 'shot'], [16.0, -9.0, -0.3, 'rifle', [[16.0, -7.8], [16.2, -25]]],
@@ -35,13 +35,14 @@ class Base {
   constructor(G, M) { this.G = G; this.M = M; this.t = 0; this.stage = 0; this.alarmed = false; }
   kinds() { return ['ak', 'm4', 'mp5', 'm870', 'm24', 'm249']; }
   put(P, o = {}) { const G = this.G, [x, z, y, k, w] = P, q = G.world.nav.dist(x, z) > 0.34 ? { x, z } : G.nearSpot(V(x, 0, z), 0) || { x, z }; return G.add(q.x, q.z, y ?? 0, { kind: k, patrol: w, ...o }); }
+  away(r = 16) { const [x, z] = this.M.start; return this.M.posts.filter(p => this.M.posts.length < 13 || Math.hypot(p[0] - x, p[1] - z) > r); }
   tokens(L) { return L[Math.min(L.length - 1, this.stage)]; }
   left() { return this.G.foes.filter(f => !f.dead).length + (this.G.queue?.length || 0); }
   mark() { return []; } alert() {} kill() {} label() { return ['남은 적', this.left()]; } update() {} end() {} keep() { return 9; }
 }
 // 소탕
 class Clear extends Base {
-  start() { const G = this.G, big = this.M.posts.length > 12, P = [...this.M.posts], cut = by({ easy: 0.66, normal: 0.8, hard: 0.95 }, G.lv) + G.size * 0.06; this.big = big; if (big) for (const p of P) { if (p[3] !== 'heavy' && p[3] !== 'sniper' && R() > cut) continue; this.put(p); } else for (const p of P.slice(0, 4)) this.put(p); this.waves = big ? [] : [['rifle', 'smg', 'm4', 'shot', 'rifle', ...['m4', 'smg'].slice(0, Math.ceil(G.size / 2))], ['rifle', 'm4', 'shot', 'smg', 'heavy', 'rifle', ...['rifle', 'm4', 'smg'].slice(0, G.size)]]; this.qrf = big ? 2 : 0; this.total = this.left() + this.waves.reduce((a, w) => a + w.length, 0); G.say(big ? '조용히 들어가면 유리하다' : '들키기 전에 먼저 쏴라', 3); }
+  start() { const G = this.G, big = this.M.posts.length > 12, P = this.away(), cut = (by({ easy: 0.66, normal: 0.8, hard: 0.95 }, G.lv) + G.size * 0.06) * (this.M.thin || 1); this.big = big; if (big) for (const p of P) { if (p[3] !== 'heavy' && p[3] !== 'sniper' && R() > cut) continue; this.put(p); } else for (const p of P.slice(0, 4)) this.put(p); this.waves = big ? [] : [['rifle', 'smg', 'm4', 'shot', 'rifle', ...['m4', 'smg'].slice(0, Math.ceil(G.size / 2))], ['rifle', 'm4', 'shot', 'smg', 'heavy', 'rifle', ...['rifle', 'm4', 'smg'].slice(0, G.size)]]; this.qrf = big ? 2 : 0; this.total = this.left() + this.waves.reduce((a, w) => a + w.length, 0); G.say(big ? '조용히 들어가면 유리하다' : '들키기 전에 먼저 쏴라', 3); }
   label() { return ['남은 적', Math.max(0, this.left() + this.waves.reduce((a, w) => a + w.length, 0))]; }
   alert() { if (!this.big || this.alarmed) return; this.alarmed = true; this.stage = 1; this.at = this.t + rnd(16, 26); this.G.say('들켰다. 곧 증원이 온다', 2.6); }
   last() { return !this.G.queue.length && !this.waves.length && !(this.at && this.qrf) && !this.G.foes.some(f => !f.dead); }
@@ -64,7 +65,7 @@ class Hold extends Base {
 // 침투
 class Sneak extends Base {
   start() {
-    const G = this.G, P = this.M.posts, cut = by({ easy: 0.6, normal: 0.78, hard: 1 }, G.lv); for (const p of P) if (p[3] !== 'heavy' && R() < cut) this.put(p); const L = [...this.M.intel].sort(() => R() - 0.5).slice(0, 3); this.docs = L.map(q => { const o = doc(); o.position.set(...q.p); const w = G.world, y = w.ray(V(q.p[0], 1.7, q.p[2]), V(0, -1, 0), 2, {}); o.position.y = y ? 1.7 - y.d + 0.012 : 0.012; G.scene.add(o); return { o, n: q.n, got: false }; }); this.got = 0; G.keen = by({ easy: 0.7, normal: 1, hard: 1.4 }, G.lv); G.say('문서 세 개를 찾아라. 들키지 않는 게 좋다', 4);
+    const G = this.G, P = this.away(), cut = by({ easy: 0.6, normal: 0.78, hard: 1 }, G.lv); for (const p of P) if (p[3] !== 'heavy' && R() < cut) this.put(p); const L = [...this.M.intel].sort(() => R() - 0.5).slice(0, 3); this.docs = L.map(q => { const o = doc(); o.position.set(...q.p); const w = G.world, y = w.ray(V(q.p[0], 1.7, q.p[2]), V(0, -1, 0), 2, {}); o.position.y = y ? 1.7 - y.d + 0.012 : 0.012; G.scene.add(o); return { o, n: q.n, got: false }; }); this.got = 0; G.keen = by({ easy: 0.7, normal: 1, hard: 1.4 }, G.lv); G.say('문서 세 개를 찾아라. 들키지 않는 게 좋다', 4);
   }
   label() { return this.got < 3 ? ['찾은 문서', `${this.got}/3`] : ['탈출', '정문']; }
   alert() { if (this.alarmed) return; this.alarmed = true; this.stage = 1; this.at = this.t + rnd(14, 22); this.G.snd.siren(true); this.G.say('들켰다. 경보가 울린다', 3); this.G.st.seen = 1; }
