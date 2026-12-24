@@ -9,6 +9,8 @@ export const KIND = {
   bone: { mesh: 'boneman', hp: 118, po: 68, idle: 'f_idle', run: 4.6, near: 2.5, ring: 3.4, wise: 0.32, soul: 9, xp: 48, k: 1.02, atk: [['f_chop', 14, 3], ['f_slash', 12, 3], ['f_combo', 12, 2], ['f_lunge', 20, 1.4, 'red']], blade: [0.2, 1.08] },
   bonemage: { mesh: 'boneman', hp: 84, po: 48, idle: 'f_idle', run: 3.6, near: 2.0, ring: 11, wise: 0.15, soul: 13, xp: 56, k: 1.02, atk: [['f_slash', 11, 1]], blade: [0.2, 1.08], far: 'cast' },
   boneking: { mesh: 'boneman', hp: 290, po: 120, idle: 'f_idle', run: 5.0, near: 2.8, ring: 3.2, wise: 0.5, soul: 24, xp: 130, k: 1.18, atk: [['f_combo', 15, 4], ['f_slash', 13, 2], ['f_leap', 27, 2, 'red'], ['f_lunge', 23, 2, 'red']], blade: [0.2, 1.1] },
+  lost: { mesh: 'lost', hp: 105, po: 56, idle: 'f_idle', run: 4.2, near: 2.2, ring: 3.2, wise: 0.05, soul: 8, xp: 44, k: 1.0, atk: [['f_chop', 13, 3], ['f_slash', 11, 3], ['f_lunge', 19, 1.6, 'red']], blade: [0.1, 0.88] },
+  agent: { mesh: 'agent', hp: 125, po: 62, idle: 'f_idle', run: 5.8, near: 2.5, ring: 3.6, wise: 0.46, soul: 14, xp: 62, k: 1.02, fast: 1.12, atk: [['f_slash', 13, 3], ['f_combo', 12, 3], ['f_chop', 14, 2], ['f_lunge', 21, 2, 'red']], blade: [0.12, 0.92] },
   dokk: { mesh: 'dokk', hp: 250, po: 130, idle: 'k_idle', run: 3.9, near: 2.9, ring: 4.0, wise: 0, soul: 22, xp: 92, k: 1.18, r: 0.58, heavy: 1, atk: [['k_slam', 26, 4], ['k_sweep', 19, 3], ['k_combo', 17, 1.5]], blade: [0.4, 1.0] },
   dokkmage: { mesh: 'dokk', hp: 150, po: 76, idle: 'k_idle', run: 3.2, near: 2.4, ring: 10, wise: 0, soul: 18, xp: 72, k: 1.10, r: 0.5, atk: [['k_sweep', 16, 1]], blade: [0.4, 1.0], far: 'throw' },
 };

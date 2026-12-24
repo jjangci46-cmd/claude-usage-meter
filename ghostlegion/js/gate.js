@@ -1,5 +1,5 @@
 // 균열: 등급을 골라 들어가는 반복 임무. 다섯 물결 뒤에 우두머리가 나온다
-import { G, slowmo } from './game.js'; import { Snd } from './sound.js'; import * as Sys from './sys.js'; import * as Crew from './legion.js'; import { Serpent } from './serpent.js'; import { Kallen, Jeok } from './bosses.js'; import { ch as c2 } from './c2.js'; import { ch as c3 } from './c3.js'; import { ch as c4, rift } from './c4.js'; import { CHARMS } from './items.js';
+import { G, slowmo } from './game.js'; import { Snd } from './sound.js'; import * as Sys from './sys.js'; import * as Crew from './legion.js'; import { Serpent } from './serpent.js'; import { Kallen, Jeok } from './bosses.js'; import { ch as c2 } from './c2.js'; import { ch as c3 } from './c3.js'; import { ch as c4, rift } from './c7.js'; import { CHARMS } from './items.js';
 import { wait, until, foe, back, ring, gift } from './tools.js'; import { rnd, PI, sin, cos, TAU, pick, min, yawTo } from './math.js';
 // [이름, 적 레벨, 뜻]
 export const GRADE = [['E급', 3, '너를 죽였던 등급이다'], ['D급', 7, '구울과 해골이 섞여 나온다'], ['C급', 12, '도깨비가 나온다'], ['B급', 18, '고스트 없이 들어가면 죽는다'], ['A급', 26, '살아 나온 헌터가 드물다'], ['S급', 38, '돌아온 사람이 없다']], NEED = [1, 4, 9, 15, 21, 27];

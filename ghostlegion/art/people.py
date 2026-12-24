@@ -144,5 +144,53 @@ def dokk(out, name='dokk', boss=False):
     s.meta = dict(lining=[.2, .12, .10]); s.slim = 9000 if not boss else 14000; s.save(f'{out}/{name}.json')
 
 
-CAST = dict(dowun0=dowun0, dowun=dowun, yuna=yuna, mata=mata, ghoul=ghoul, boneman=boneman, headless=headless, dokk=dokk, jeok=lambda o: dokk(o, 'jeok', True))
+def lost(out):
+    """버려진 짐꾼. 창백한 얼굴, 눈은 비어 있고, 제 키만 한 짐을 아직도 지고 있다. 손에는 부러진 등산 지팡이"""
+    s = Person('c', 1.76); c = coat(s, '#4c4a40', '#34332c', None, '#2a2924', hem=.84, gap=(.0, .04), tails=False, piping=False, chest='#565244', collar='#34332c', cuff='#34332c'); dirt(c, .45, 11); s.skirt_weights(BELT - .06, .70); p = pants(s, '#33322e', '#2a2926', .3, '#262320'); dirt(p, .35, 5); s.hairtex = strands('#3a3a3c', '#6a6a6e', '#a0a0a6'); s.skin(f'{out}/lost.webp', face=hairline('#4a4a4e'), iris=['#c8d4d8', '#dce6ea', '#eef4f6', '#ffffff'], brow=['#4a4a4e', '#66666a'], lash=['#2a2a2c', '#3a3a3e', '#55555a'], angry=.1, tint=(.80, .88, .90), size=1024)
+    s.strap((.10, 1.42, .03), (.12, 1.02, .05), LEB, .040, .014); s.strap((-.10, 1.42, .03), (-.12, 1.02, .05), LEB, .040, .014); s.belt(BELT, LEB, .04, .010, GUN); cl = [M(x, .92, 0, 'cloth', tile=3) for x in ('#4c4e3c', '#5a4632', '#3a4250')]
+    for k, (y0, w, h, d) in enumerate(((1.14, .36, .44, .22), (1.52, .40, .26, .26), (1.78, .32, .20, .24))): v, f = box((w, h, d), (0, y0, -.26 - .02 * k), .05); s.put(move(v, rz((-1) ** k * 3 * k), (0, 0, 0)), f, cl[k], None, 'chest', crease=30)
+    for y in (1.36, 1.68): v, f, u = tube([(-.19, y, -.14), (0, y + .02, -.12), (.19, y, -.14)], .012, 5); s.put(v, f, M('#b09a68', .9, 0, 'cloth', tile=5), u, 'chest')
+    v, f, u = tube([(-.26, 1.94, -.30), (.26, 1.94, -.30)], .075, 10); s.put(v, f, M('#6a5a42', .95, 0, 'cloth', tile=3), u, 'chest'); m = cast.Mesh(); v, f, u = tube([(-.20, 0, 0), (.50, .01, 0), (.74, 0, 0)], [.014, .015, .004], 7); m.add(v, f, M('#5a4632', .8, 0, 'planks', tile=3), u); v, f, u = tube([(.60, 0, 0), (.86, 0, 0)], [.012, .001], 6); m.add(v, f, GUN, u); cast.hold(s, m, 'wpnR'); s.meta = dict(lining=[.18, .18, .15]); s.slim = 9000; s.save(f'{out}/lost.json')
+
+
+def burden(out):
+    """서른일곱의 짐. 버려진 짐꾼들의 원한이 한 몸으로 뭉친 것. 등에 짐의 산을 지고, 얼굴 대신 등불 하나가 걸려 있다"""
+    col = '#6a7270'; sk = M(col, .7, 0, 'leather', tile=2); s = uniform(tall=1.88, base='#3a382f', dark='#2a2822', trim=None, hem=.60, gap=(.03, .12), chest='#46433a', pants='#2c2a26', shoes='#1e1c1a', sleeve='#3a382f', piping=False); dirt(s.coat, .5, 2); s.skin(f'{out}/burden.webp', size=512, tint=(.66, .74, .74)); rope = M('#b09a68', .9, 0, 'cloth', tile=5); cl = [M(x, .92, 0, 'cloth', tile=2.4) for x in ('#4c4e3c', '#5a4632', '#3a4250', '#6a5a44', '#4a3438', '#3c4a40')]; r = np.random.RandomState(3); o = center(s)
+    for e in 'LR': s.limb('arm' + e, 'fore' + e, (.05, 1.05), .070, cl[1], nt=7, nth=16, far=.3); s.limb('fore' + e, 'hand' + e, (-.05, .96), lambda t, h: .062 - .008 * t, M('#8a8474', .9, 0, 'cloth', tile=5), nt=9, nth=16, far=.3, bone='fore' + e); s.limb('thigh' + e, 'shin' + e, (.1, .95), .050, cl[2], nt=6, nth=16, far=.3)
+    s.cuirass(cl[0], None, .075, (1.02, 1.50), True, .090); n = s.J('neck')                              # 두건 속 어둠과 등불
+    v, f, u = lathe([(.150, -.20), (.165, -.10), (.170, .02), (.150, .12), (.090, .19), (.001, .22)], 24, lambda h, y: (.94, 1.05 + .22 * max(0, -cos(h)) * (y > .05))); keep = ~((v[f][:, :, 2].mean(1) > .070) & (np.abs(v[f][:, :, 0].mean(1)) < .105) & (v[f][:, :, 1].mean(1) < .13)); s.put(v + o, f[keep], cl[4], u, 'head', crease=80); s.put(v * V(.94, .97, .94) + o, f[keep][:, ::-1], M('#0a0a0c', .95), u, 'head')
+    v, f, u = ball((.044, .060, .044), (0, -.02, .060), 14); s.put(v + o, f, M('#cfe8ff', .2, 0, glow=1.0), u, 'head')
+    for y in (.045, -.085): v, f, u = lathe([(.001, .010), (.040, .008), (.050, -.004), (.001, -.006)], 14); s.put(v + o + V(0, y, .060), f, GUN, u, 'head', crease=40)
+    for i in range(4): a = pi / 2 * i + .78; v, f, u = tube([(sin(a) * .046, -.08, .06 + cos(a) * .046), (sin(a) * .046, .045, .06 + cos(a) * .046)], .004, 5); s.put(v + o, f, GUN, u, 'head')
+    B_ = [(0, 1.20, -.36, .62, .62, .40), (-.24, 1.66, -.34, .46, .40, .40), (.25, 1.62, -.36, .44, .34, .42), (0, 2.02, -.36, .62, .36, .44), (-.18, 2.34, -.34, .38, .30, .36), (.20, 2.32, -.38, .36, .28, .34), (.02, 2.62, -.36, .40, .28, .32), (-.42, 1.30, -.30, .28, .44, .30), (.43, 1.26, -.30, .28, .40, .30), (.05, 2.86, -.34, .28, .22, .26)]
+    for k, (x, y, z, w, h, d) in enumerate(B_): v, f = box((w, h, d), (0, 0, 0), .07); s.put(move(v, rz(r.uniform(-9, 9)) @ ry(r.uniform(-10, 10)), (x, y, z)), f, cl[k % 6], None, 'chest', crease=30)
+    for k in range(7): y = 1.3 + .22 * k; w = .40 - .025 * k; v, f, u = tube([(-w, y, -.10), (-w * .5, y + .03, -.60), (w * .5, y - .02, -.60), (w, y, -.10)], .016, 6); s.put(v, f, rope, u, 'chest')
+    for k in range(6): a, y = r.uniform(-1.2, 1.2), 1.5 + .22 * k; v, f, u = tube([(a * .3, y, -.55), (a * .3 + r.uniform(-.1, .1), y - .16, -.60)], .006, 4); s.put(v, f, rope, u, 'chest'); v, f, u = lathe([(.05, 0), (.06, .05), (.045, .10), (.001, .11)], 10); s.put(v + V(a * .3, y - .28, -.60), f, GUN, u, 'chest')
+    s.belt(BELT, LEB, .09, .040, GUN); greaves(s, LEB, GUN, .48); m = cast.Mesh(); v, f, u = tube([(-.40, 0, 0), (1.05, 0, 0)], .030, 9); m.add(v, f, M('#5a4632', .8, 0, 'planks', tile=2), u)
+    for i in range(3): v, f, u = tube([(1.00 + .10 * i, 0, 0), (1.22 + .06 * i, .26 - .10 * i, 0), (1.18 + .06 * i, .46 - .14 * i, 0), (1.00 + .06 * i, .52 - .16 * i, 0)], [.034, .028, .020, .002], 7); m.add(v, f, RUST, u, crease=50); v, f, u = tube([(1.00 + .10 * i, 0, 0), (1.22 + .06 * i, -.24 + .08 * i, 0), (1.14 + .06 * i, -.42 + .12 * i, 0)], [.034, .024, .002], 7); m.add(v, f, RUST, u, crease=50)
+    cast.hold(s, m, 'wpnR'); s.meta = dict(lining=[.14, .13, .11]); s.slim = 14000; s.save(f'{out}/burden.json')
+
+
+def agent(out):
+    """천금 길드의 검은 양복. 표정 없는 흰 가면, 외날검"""
+    s = uniform(tall=1.84, base='#17181d', dark='#0e0f12', trim=None, hem=.80, gap=(.02, .10), chest='#e8e6e0', pants='#15161a', shoes='#0a0a0c', tails=False, piping=False); c = s.coat; c.fill('#8e1420', c.M & (c.ax < .016) & (c.z > 0) & (c.y > 1.06) & (c.y < 1.44)); s.skin(f'{out}/agent.webp', size=512); o = center(s); put = lambda v, f, m, u=None, **k: s.put(np.asarray(v) + o, f, m, u, 'head', **k)
+    v, f, u = lathe([(.044, -.175), (.070, -.145), (.094, -.095), (.108, -.040), (.112, .020), (.108, .070), (.090, .110), (.050, .132), (.001, .140)], 26, lambda h, y: (.92, 1.10)); put(v, f, M('#121216', .6, 0, 'cloth', tile=4), u, crease=80); v, f, u = lathe([(.030, -.140), (.074, -.110), (.100, -.050), (.110, .010), (.106, .060), (.080, .094)], 26, lambda h, y: (.90, 1.16)); k = v[f][:, :, 2].mean(1) > .045; put(v, f[k], M('#ece8e0', .22, 0, 'plain', tile=1), u, crease=80)
+    for e in (-1, 1): v, f, u = tube([(e * .024, .010, .121), (e * .062, .016, .100)], [.007, .003], 6, flat=(1, .5)); put(v, f, DARK, u); v, f, u = tube([(e * .040, -.010, .119), (e * .044, -.070, .104)], [.0035, .001], 5); put(v, f, M('#8e1420', .5), u)
+    s.belt(BELT, BLK, .034, .010, M('#c89a3e', .3, 1, 'metal')); m = cast.Mesh(); q = cast.curved(.80, .022, .05, M('#c8ccd4', .16, 1, 'metal', tile=2), M('#ffffff', .14, 1, 'metal')); cast.hold(s, q, 'wpnR'); s.meta = dict(lining=[.4, .05, .08]); s.slim = 8000; s.save(f'{out}/agent.json')
+
+
+def gubaek(out):
+    """구백진. 천금 길드의 값 매기는 사람. 피 튄 흰 양복에 가죽 앞치마, 백발을 빗어 넘겼고, 사람만 한 도축 칼을 끈다"""
+    s = Person('c', 1.94); c = coat(s, '#d8d4ca', '#b8b2a6', None, None, hem=.66, gap=(.01, .08), tails=False, piping=False, chest='#22222a', collar='#b8b2a6', cuff='#b8b2a6'); n = np.sin(c.y * 63 + c.x * 31) * np.sin(c.x * 47 - c.y * 29); c.fill('#6a1018', c.M & (n > .78)); c.fill('#6a1018', c.M & (n > .5) & (np.abs(c.x) > .30)); s.skirt_weights(BELT - .02, .6); p = pants(s, '#cfcabf', '#b8b2a6', .4, '#2a1a14'); s.hairtex = strands('#1c0a0a', '#4a1814', '#a04a38'); s.skin(f'{out}/gubaek.webp', iris=['#1a1408', '#6a5418', '#d8b040', '#fff0c0'], brow=['#2a100e', '#4a1c18'], face=hairline('#2a100e', both(AGE, stubble('#8a8a90', 1.0))), angry=.5, tint=(.96, .90, .86), size=1536)
+    ap = M('#3a2018', .55, 0, 'leather', tile=2); nt, nh = 12, 11; v, uv = [], []
+    for i in range(nt):
+        for j in range(nh): t = i / (nt - 1); a = -.80 + 1.60 * j / (nh - 1); y = 1.40 - 1.0 * t; w = .13 + .07 * min(1, t * 2.2) + .03 * t; v.append((sin(a) * w * 1.15, y, .092 + .075 * cos(a) + .055 * t)); uv.append((a * .2, y))
+    v = np.array(v); F = grid(nt, nh); f0 = F[40]; F = F if np.cross(v[f0[1]] - v[f0[0]], v[f0[2]] - v[f0[0]])[2] > 0 else F[:, ::-1]; q = len(v); W = np.zeros((q, NB)); k = np.clip((1.02 - v[:, 1]) / .12, 0, 1); W[:, B['chest']] = 1 - k; W[:, B['hips']] = k * (1 - .5 * np.clip((.9 - v[:, 1]) / .4, 0, 1)); W[:, B['thighL']] = (k - W[:, B['hips']]) * (v[:, 0] > 0); W[:, B['thighR']] = (k - W[:, B['hips']]) * (v[:, 0] <= 0); s.put(np.vstack([v, v - V(0, 0, .008)]), np.vstack([F, F[:, ::-1] + q]), ap, np.vstack([uv, uv]), w=np.vstack([W, W]), crease=80)
+    g = M('#c89a3e', .28, 1, 'metal', tile=3); s.belt(BELT, LEB, .06, .040, g); s.strap((.09, 1.44, .02), (.10, 1.30, .10), LEB, .030, .016); s.strap((-.09, 1.44, .02), (-.10, 1.30, .10), LEB, .030, .016); [plate(s, e, .9, LEB, g, 2) for e in 'R']; bracer(s, LEB, g, a=.42)
+    m = cast.Mesh(); v, f, u = tube([(-.34, 0, 0), (.16, 0, 0)], .022, 9); m.add(v, f, M('#2a1a14', .8, 0, 'leather', tile=6), u); P = []; N = 15
+    for i in range(N): t = i / (N - 1); x = .18 + 1.16 * t; w = .30 + .06 * sin(t * pi); P.append([(x, .05, .013), (x, -w * .5, .010), (x, -w, .0008), (x, -w, -.0008), (x, -w * .5, -.010), (x, .05, -.013)])
+    v, f = loft(P); m.add(v, f, M('#6a6e78', .26, 1, 'metal', tile=1.2), None, crease=20); v, f, u = tube([(.20, -.300, 0), (.70, -.360, 0), (1.32, -.305, 0)], .008, 5); m.add(v, f, M('#ff3a2a', .3, 0, glow=.9), u); v, f, u = lathe([(.05, -.02), (.07, 0), (.05, .02)], 16); m.add(move(v, rx(90), (1.20, -.06, 0)), f, GUN, u); cast.hold(s, m, 'wpnR'); s.meta = dict(lining=[.4, .05, .08]); s.save(f'{out}/gubaek.json')
+
+
+CAST = dict(dowun0=dowun0, dowun=dowun, yuna=yuna, mata=mata, ghoul=ghoul, boneman=boneman, headless=headless, dokk=dokk, jeok=lambda o: dokk(o, 'jeok', True), lost=lost, burden=burden, agent=agent, gubaek=gubaek)
 if __name__ == '__main__': [CAST[n](sys.argv[1]) for n in sys.argv[2:] or CAST]

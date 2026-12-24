@@ -1,6 +1,6 @@
 // 사람 크기의 우두머리: 목 없는 기사 칼렌, 도깨비 왕 적귀
 import { sin, cos, clamp, lerp, damp, turn, wrap, hypot, d2, yawTo, fwd, add, sub, scl, norm, len, max, min, abs, rnd, pick, PI, TAU } from './math.js';
-import { Foe, lvDmg, lvHp } from './foes.js'; import { G, hitstop, slowmo } from './game.js'; import { Snd } from './sound.js'; import { spikes } from './beasts.js'; import { flame } from './legion.js';
+import { Foe, lvDmg, lvHp, lob } from './foes.js'; import { G, hitstop, slowmo } from './game.js'; import { Snd } from './sound.js'; import { spikes } from './beasts.js'; import { flame } from './legion.js';
 const RED = [9, 0.9, 0.35], GOLD = [7, 5.2, 2.2];
 export class Duelist extends Foe {
   constructor(kind, p, yaw, o = {}) { super(kind, p, yaw, o); this.noExec = true; this.execs = 0; this.boss = true; this.stage = 1; this.trailC = o.trailC ?? [5.2, 0.5, 1.3]; this.L = o.L; this.rim = 1.5; }
@@ -75,4 +75,27 @@ export class Jeok extends Duelist {
   sp2() { this.go('cast2'); this.lay = []; this.hipYaw = 0; this.play('roar', { fade: 0.15, force: true, sp: 0.62 }); this.tell2(); this.i = 0; Snd.at('horn', this.p, 0.7, 1.4); G.ui.skillName('도깨비불'); } sp3() { Math.random() < 0.5 ? this.sp2() : this.waves(2); }
   // 도깨비불이 비처럼 쏟아진다
   castBig(dt, d, to) { this.sT += dt; const t = this.sT, H = G.hero; if (t < 0.6) this.yaw = turn(this.yaw, to, 5, dt); for (let i = 0; i < 3; i++) { const a = t * 3 + i * 2.1, q = add(this.p, [sin(a) * 1.7, 2.2 + 0.4 * sin(t * 4 + i), cos(a) * 1.7]); G.R.put(3, q[0], q[1] + 0.5, q[2], 0.5, 5, 1.2, 0.5, 0.1, 0, 0.8, 0, 0, 0, i * 0.3); } const n = this.stage > 1 ? 16 : 11; if (t > 0.6 + this.i * 0.14 && this.i < n) { const f = scl(fwd(H.vyaw ?? 0), H.spd * 0.5), q = this.i % 2 ? add(H.p, [rnd(-6, 6), 0, rnd(-6, 6)]) : add(H.p, f); if (G.W.free(q[0], q[2], 0.3)) spikes(q, 1.4, { ...COAL, warn: 0.64 }); this.i++; } if (t > 3.1) { this.go('idle'); this.cd = rnd(0.5, 1.2); this.play('k_idle', { fade: 0.25 }); } void d; }
+}
+
+// ── 4장: 서른일곱의 짐 ── 느리지만 넓다. 짐을 던지고, 갈고리로 끌어당기고, 넘어지듯 덮친다
+const BURDEN = {
+  great: [['g1', 0.78, 18, { r: 4.4, a: 1.4 }], ['g2', 0.60, 18, { r: 4.4, a: 1.4 }], ['g3', 0.88, 30, { big: 1, r: 4.4, boom: 1 }]], slam: [['k_slam', 1.0, 32, { r: 4.3, big: 1, boom: 1, line: 1 }]], sweep: [['k_sweep', 0.76, 20, { r: 4.6, a: 1.6 }], ['g2', 0.60, 18, { r: 4.4, a: 1.5 }]], lunge: [['lunge', 0.74, 24, { far: 1, r: 4.0 }]], drop: [['plunge', 1.0, 34, { red: 1, big: 1, r: 5.0, a: 3.2, boom: 1, leap: 1 }]], heavy: [['h1', 1.05, 34, { red: 1, big: 1, r: 4.5 }]],
+};
+const GRIEF = { d: 13, n: 3, c: [2.0, 3.0, 4.0], glow: [0.16, 0.22, 0.28] };
+export class Burden extends Duelist {
+  constructor(p, yaw, o = {}) { super('burden', p, yaw, { K: { mesh: 'burden', hp: [2000, 3200, 4000][G.diff] * lvHp(), po: 300, idle: 'k_idle', run: 4.4, near: 3.8, ring: 5.6, wise: 0, soul: 240, xp: 700, k: 1.36, r: 0.8, blade: [0.4, 1.30], atk: [['k_slam', 14, 1]], boss: 1 }, boss: true, L: BURDEN, ...o }); this.trailC = [2.2, 3.4, 4.6]; this.nm = '서른일곱'; }
+  watch2(d, to) { return G.spam > 5 ? super.watch2(d, to) : false; } guard() { this.next(4); }
+  shock(g, o) { if (!o.boom) return; if (o.line) { const f = fwd(this.yaw); for (let i = 0; i < 7; i++) { const q = add(g, f, 1.8 + i * 1.7); if (G.W.free(q[0], q[2], 0.3)) spikes(q, 1.1, { ...GRIEF, warn: 0.34 + i * 0.09 }); } return; } const n = this.stage > 1 ? 10 : 7; for (let i = 0; i < n; i++) { const a = (i / n) * TAU + 0.3; spikes(add(g, [sin(a), 0, cos(a)], 5.0), 1.0, { ...GRIEF, warn: 0.55 }); } }
+  // 짐을 집어 던진다. 떨어질 자리가 미리 보인다
+  sp2() { this.go('cast2'); this.lay = []; this.hipYaw = 0; this.play('b_throw', { fade: 0.15, force: true, sp: 0.8 }); this.tell2(); this.i = 0; } sp3() { this.sp2(); }
+  castBig(dt, d, to) { this.sT += dt; const t = this.sT, H = G.hero, N = this.stage > 1 ? 5 : 3; if (t < 2.6) this.yaw = turn(this.yaw, to, 5, dt); if (this.i < N && t > 0.55 + this.i * 0.36) { const f = scl(fwd(H.vyaw ?? 0), H.spd * 0.5), q = this.i % 2 ? add(H.p, [rnd(-3, 3), 0, rnd(-3, 3)]) : add(H.p, f); lob(add(this.p, [0, 3.4, 0]), q, { d: 22 * lvDmg(), foe: this, r: 2.4, T: 1.0, c: [2.4, 3.4, 4.4] }); Snd.at('heavy', this.p, 0.8, 1.2); this.i++; if (this.i < N) this.play('b_throw', { fade: 0.08, force: true, at: 0.35, sp: 1.2 }); } if (t > 1.2 + N * 0.36) { this.go('idle'); this.cd = rnd(0.5, 1.2); this.play('k_idle', { fade: 0.25 }); } void d; }
+}
+// ── 5장: 값을 매기는 사람, 구백진 ── 도축 칼을 끌며 다가와 크게 휘두른다. 체력이 줄면 우리를 연다
+const GU = {
+  chop: [['k_slam', 0.80, 30, { r: 4.0, big: 1, boom: 1 }]], pair: [['g1', 0.56, 19, { r: 4.0, a: 1.4 }], ['g2', 0.40, 19, { r: 4.0, a: 1.4 }]], great: [['g1', 0.58, 18, { r: 4.0, a: 1.4 }], ['g2', 0.42, 18, { r: 4.0, a: 1.4 }], ['h1', 0.62, 28, { big: 1, r: 4.0 }]], lunge: [['lunge', 0.58, 22, { far: 1, r: 3.9 }], ['whirl', 0.44, 18, { r: 4.0, a: 3.2 }]], whirl: [['whirl', 0.52, 16, { r: 4.1, a: 3.2 }], ['whirl', 0.36, 16, { r: 4.1, a: 3.2 }], ['whirl', 0.36, 16, { r: 4.1, a: 3.2 }]], drop: [['plunge', 0.86, 32, { red: 1, big: 1, r: 4.4, a: 3.2, boom: 1, leap: 1 }]], heavy: [['h1', 0.95, 34, { red: 1, big: 1, r: 4.2 }]],
+};
+export class Gubaek extends Duelist {
+  constructor(p, yaw, o = {}) { super('gubaek', p, yaw, { K: { mesh: 'gubaek', hp: [2100, 3400, 4300][G.diff] * lvHp(), po: 260, idle: 'k_idle', run: 5.4, near: 3.4, ring: 5.0, wise: 0, soul: 300, xp: 800, k: 1.10, r: 0.55, blade: [0.3, 1.48], atk: [['k_slam', 14, 1]], boss: 1 }, boss: true, L: GU, ...o }); this.trailC = [6.5, 1.0, 0.6]; }
+  sp2() { Math.random() < 0.5 ? this.waves(this.stage > 1 ? 3 : 2) : this.flashCut(1); } sp3() { this.flashCut(G.diff > 0 ? 2 : 1); } guard() { this.evade(); }
+  look() { return G.cut ? this.md : [0.5, 0, 0.5]; }
 }
