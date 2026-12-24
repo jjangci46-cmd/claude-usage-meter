@@ -6,7 +6,7 @@ Object.assign(G, { npcs: [], hooks: [], walls: [], kills: 0, cp: 0, real: 0, slo
 const mend = r => (r?.inv?.st ? { ...r, got: r.got ?? {}, flags: r.flags ?? {}, inv: { ...newInv(), ...r.inv } } : null);
 const clone = o => JSON.parse(JSON.stringify(o)), fresh = () => ({ ch: 1, cp: 0, inv: newInv(), flags: {}, got: {}, t: 0, kills: 0, deaths: 0, diff: G.diff, clear: 0 });
 G.saveSet = () => store.set('set', { ...G.set, diff: G.diff });
-G.saveGame = () => { const r = G.run; if (!r) return; r.t = G.playT ?? 0; r.kills = G.kills; r.diff = G.diff; if (r.gate === undefined) { r.cp = G.cp; r.ch = G.ch; } const q = { ...r }; delete q.gate; store.set('run', q); };
+G.saveGame = () => { const r = G.run; if (!r) return; r.t = G.playT ?? 0; r.kills = G.kills; r.diff = G.diff; if (r.gate === undefined && G.mode === 'play') { r.cp = G.cp; r.ch = G.ch; } const q = { ...r }; delete q.gate; store.set('run', q); };
 
 // ── 부서지는 물건, 돌조각, 상자, 동전 ──
 const bits = []; let rocks = [];

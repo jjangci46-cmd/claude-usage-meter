@@ -58,7 +58,7 @@ const PUNCH = {
 };
 const GLASS = { d: 13, n: 3, c: [1.6, 5.4, 3.6], glow: [0.10, 0.52, 0.36] }, COAL = { d: 14, n: 3, c: [6, 2.0, 0.5], glow: [0.8, 0.26, 0.06] };
 export class Punch extends Duelist {
-  constructor(p, yaw, o = {}) { super('punch', p, yaw, { K: { mesh: 'punch', hp: [1150, 1650, 2100][G.diff] * lvHp(), po: 230, idle: 'idle', run: 5.2, near: 3.0, ring: 4.6, wise: 0, soul: 160, xp: 520, k: 1.06, blade: [0.2, 1.36], atk: [['atk1', 12, 1]], boss: 1 }, boss: true, L: PUNCH, ...o }); this.trailC = [1.4, 5.2, 3.4]; }
+  constructor(p, yaw, o = {}) { super('punch', p, yaw, { K: { mesh: 'punch', hp: [1300, 1950, 2500][G.diff] * lvHp(), po: 230, idle: 'idle', run: 5.2, near: 3.0, ring: 4.6, wise: 0, soul: 160, xp: 520, k: 1.06, blade: [0.2, 1.36], atk: [['atk1', 12, 1]], boss: 1 }, boss: true, L: PUNCH, ...o }); this.trailC = [1.4, 5.2, 3.4]; }
   // 바닥에 표 구멍을 찍는다: 장기판처럼 번갈아, 한 칸씩 비워 두고
   sp2(d) { if (this.stage > 1 && Math.random() < 0.6) this.holes(); else this.waves(this.stage > 1 ? 2 : 1); void d; } sp3() { Math.random() < 0.5 ? this.holes() : this.flashCut(G.diff > 0 && Math.random() < 0.4 ? 2 : 1); }
   holes() { this.go('cast2'); this.lay = []; this.hipYaw = 0; this.play('roar', { fade: 0.15, force: true, sp: 0.66 }); this.tell2(); this.i = 0; Snd.at('bell', this.p, 1.7, 1); G.ui.skillName('개표'); this.c0 = [...G.hero.p]; }
@@ -68,7 +68,7 @@ const IRON = {
   great: [['g1', 0.70, 18, { r: 4.4, a: 1.4 }], ['g2', 0.52, 18, { r: 4.4, a: 1.4 }], ['g3', 0.82, 30, { big: 1, r: 4.4, boom: 1 }]], slam: [['k_slam', 0.92, 30, { r: 4.2, big: 1, boom: 1, line: 1 }]], sweep: [['k_sweep', 0.70, 20, { r: 4.6, a: 1.6 }], ['g2', 0.55, 18, { r: 4.4, a: 1.5 }]], lunge: [['lunge', 0.66, 22, { far: 1, r: 4.0 }], ['whirl', 0.5, 18, { r: 4.4, a: 3.2 }]], drop: [['plunge', 0.92, 32, { red: 1, big: 1, r: 4.8, a: 3.2, boom: 1, leap: 1 }]], heavy: [['h1', 1.0, 34, { red: 1, big: 1, r: 4.5 }]],
 };
 export class Iron extends Duelist {
-  constructor(p, yaw, o = {}) { super('iron', p, yaw, { K: { mesh: 'iron', hp: [1900, 2700, 3300][G.diff] * lvHp(), po: 330, idle: 'k_idle', run: 5.2, near: 3.8, ring: 5.6, wise: 0, soul: 320, xp: 900, k: 1.52, r: 0.85, blade: [0.4, 1.36], atk: [['k_slam', 14, 1]], boss: 1 }, boss: true, L: IRON, ...o }); this.trailC = [6.5, 2.4, 0.5]; }
+  constructor(p, yaw, o = {}) { super('iron', p, yaw, { K: { mesh: 'iron', hp: [2200, 3300, 4100][G.diff] * lvHp(), po: 330, idle: 'k_idle', run: 5.2, near: 3.8, ring: 5.6, wise: 0, soul: 320, xp: 900, k: 1.52, r: 0.85, blade: [0.4, 1.36], atk: [['k_slam', 14, 1]], boss: 1 }, boss: true, L: IRON, ...o }); this.trailC = [6.5, 2.4, 0.5]; }
   watch2(d, to) { return G.spam > 5 ? super.watch2(d, to) : false; } guard() { this.evade(); }
   shock(g, o) { if (!o.boom) return; if (o.line) { const w = this.stage > 1 ? [-0.36, 0, 0.36] : [0]; for (const a of w) { const f = fwd(this.yaw + a); for (let i = 0; i < 7; i++) { const q = add(g, f, 1.8 + i * 1.8); if (G.W.free(q[0], q[2], 0.3)) spikes(q, 1.15, { ...COAL, warn: 0.32 + i * 0.09 }); } } return; } const n = this.stage > 1 ? 10 : 8; for (let i = 0; i < n; i++) { const a = (i / n) * TAU + 0.3; spikes(add(g, [sin(a), 0, cos(a)], 5.2), 1.1, { ...COAL, warn: 0.55 }); } }
   sp2() { this.go('cast2'); this.lay = []; this.hipYaw = 0; this.play('roar', { fade: 0.15, force: true, sp: 0.62 }); this.tell2(); this.i = 0; Snd.at('horn', this.p, 0.7, 1.4); G.ui.skillName('막장 폭파'); } sp3() { Math.random() < 0.5 ? this.sp2() : this.waves(2); }
