@@ -1,0 +1,26 @@
+// 분대원: 같이 다니며 싸우는 아군 셋. 머리는 적과 같은 것을 쓰고(foes.js), 여기서는 따라다니는 자리와 명령, 이름표를 맡는다
+import * as T from 'three'; import { Foe } from './foes.js';
+const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), R = Math.random, $ = id => document.getElementById(id), WHO = ['mate1', 'mate2', 'mate3'], SLOT = [[-1.5, 1.7], [1.7, 2.1], [0.2, 3.4]], ASK = { kill: ['하나 잡았다', '처리했다', '쓰러뜨렸다'], see: ['적이다', '적 발견', '저기 있다'], hit: ['맞았다', '엄호해 줘'], ok: ['알았다', '간다'], back: ['다시 왔다'] };
+export class Crew {
+  constructor(G) {
+    this.G = G; this.L = []; this.hold = null; const g = (this.g = new T.BufferGeometry()); g.setAttribute('position', new T.BufferAttribute(new Float32Array(9), 3).setUsage(T.DynamicDrawUsage)); this.u = { uC: { value: V(0.2, 0.9, 0.5) }, uH: { value: 1080 } };
+    this.m = new T.Points(g, new T.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, uniforms: this.u, vertexShader: 'uniform float uH; varying float vA; void main(){ vec4 c = modelViewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * c; float d = length(c.xyz); gl_PointSize = uH * .017; vA = smoothstep(.8, 2.5, d); }', fragmentShader: 'uniform vec3 uC; varying float vA; void main(){ vec2 p = gl_PointCoord * 2. - 1.; float e = abs(p.x) * .9 + p.y * .75; float k = smoothstep(.62, .50, e) * smoothstep(-.62, -.52, p.y); if (k < .02) discard; gl_FragColor = vec4(uC, k * vA * .85); }' })); this.m.frustumCulled = false; this.m.renderOrder = 9; this.m.visible = false;
+  }
+  get alive() { return this.L.filter(f => !f.dead).length; }
+  reset() { for (const f of this.L) { f.free(); this.G.scene.remove(f.m); f.m.dispose(); } this.L = []; this.hold = null; this.sayT = 0; this.m.visible = false; this.hud(); }
+  async load() { await this.G.squad.arm(['m4', 'm249', 'mp5']); }
+  spawn(n) { for (let i = 0; i < n; i++) this.put(i); this.hud(); }
+  put(i) { const G = this.G, p = this.spot(i, G.pl.pos, G.pl.yaw), f = new Foe(G, p.x, p.z, G.pl.yaw + Math.PI, { kind: WHO[i], mate: 1 }); f.slot = i; this.L[i] = f; return f; }
+  // 물결을 막아 낸 뒤: 쓰러진 사람이 다시 온다
+  back(n) { let k = 0; for (let i = 0; i < n; i++) { const f = this.L[i]; if (f && !f.dead) { f.hp = f.max; continue; } if (f) { this.G.scene.remove(f.m); f.m.dispose(); } this.put(i); k++; } if (k) this.say(this.L.find(f => f), 'back'); this.hud(); }
+  spot(i, at, yaw) { const N = this.G.world.nav, [x, z] = SLOT[i], s = Math.sin(yaw), c = Math.cos(yaw), ok = (a, b) => N.dist(a, b) > 0.36; for (const k of [1, 0.65, 0.35]) for (const m of [1, -1]) { const a = at.x + (c * x * m + s * z) * k, b = at.z + (-s * x * m + c * z) * k; if (ok(a, b)) return { x: a, z: b }; } return { x: at.x, z: at.z }; }
+  post(f) { const G = this.G; if (this.hold) { f.hs ||= this.near(this.hold, f); return f.hs; } f.hs = null; return this.spot(f.slot, G.pl.pos, G.pl.yaw); }
+  near(p, f) { let b = p, bd = 1e9; for (const s of this.G.covers) { const d = Math.hypot(s.x - p.x, s.z - p.z) + R() * 1.5; if (d < bd && d < 7 && !this.L.some(o => o !== f && o.hs && Math.hypot(o.hs.x - s.x, o.hs.z - s.z) < 1.3)) { bd = d; b = s; } } return { x: b.x, z: b.z }; }
+  // H 키: 바라보는 곳을 지키게 하거나 다시 따라오게 한다
+  order() { const G = this.G; if (!this.alive) return G.say(this.L.length ? '남은 분대원이 없다' : '혼자 들어왔다', 1.4); if (this.hold) { this.hold = null; G.say('분대, 따라와', 1.4); } else { const c = G.view.cam, o = c.getWorldPosition(V()), d = V(0, 0, -1).transformDirection(c.matrixWorld), h = G.world.ray(o, d, 60, {}), p = h ? o.addScaledVector(d, Math.max(0.5, h.d - 0.6)) : G.pl.pos.clone(), q = G.nearSpot(p, 0); this.hold = q && Math.hypot(q.x - p.x, q.z - p.z) < 6 ? { x: q.x, z: q.z } : { x: G.pl.pos.x, z: G.pl.pos.z }; for (const f of this.L) f.hs = null; G.say('분대, 저기를 지켜', 1.4); } for (const f of this.L) if (!f.dead && (f.st === 'follow' || f.next === 'follow')) { f.st = 'follow'; f.fw = 1; f.ft = 0; } G.snd.play('radio', 0.3); }
+  say(f, k) { if (!f || this.G.t < (this.sayT || 0)) return; this.sayT = this.G.t + 2.6; const L = ASK[k], e = $('feed'); e.textContent = `${f.K.name}: ${L[Math.floor(R() * L.length)]}`; e.classList.add('on'); clearTimeout(this.ft); this.ft = setTimeout(() => e.classList.remove('on'), 2200); this.G.snd.play('radio', 0.16, 1.1); }
+  hud() { const e = $('mates'), n = this.L.length; if (e.childElementCount !== n) { e.replaceChildren(...this.L.map(f => { const d = document.createElement('div'), b = document.createElement('b'), i = document.createElement('i'), s = document.createElement('s'); b.textContent = f.K.name; i.append(s); d.append(b, i); return d; })); } this.L.forEach((f, i) => { const d = e.children[i], k = Math.max(0, Math.ceil((f.hp / f.max) * 100)); if (d.k !== k) { d.k = k; d.className = k ? '' : 'no'; d.lastChild.firstChild.style.width = k + '%'; } }); }
+  update(dt) {
+    const G = this.G; for (const f of this.L) f.update(dt); if ((this.ht = (this.ht || 0) - dt) <= 0) { this.ht = 0.2; this.hud(); } const P = this.g.attributes.position; let n = 0; if (G.mode === 'play') for (const f of this.L) if (!f.dead) P.setXYZ(n++, f.m.pos.x, f.m.pos.y + 2.02 - 0.5 * f.m.crouch, f.m.pos.z); this.g.setDrawRange(0, n); P.needsUpdate = true; this.m.visible = n > 0; const e = G.view.lens.u.uEx.value; this.u.uC.value.set(0.10, 0.62, 0.34).multiplyScalar(1.5 / Math.max(0.01, e)); this.u.uH.value = G.view.r.domElement.height;
+  }
+}

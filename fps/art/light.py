@@ -2,7 +2,7 @@
 import bpy, json, numpy as np; from math import radians, sin, cos; from mathutils import Vector, Matrix
 SUN = Vector((cos(radians(37)) * .88, -cos(radians(37)) * .475, -sin(radians(37)))).normalized(); SUN_E, SKY = 13., 1.05
 COL = dict(floor=(.20, .19, .175), block=(.30, .285, .25), iron=(.17, .175, .17), steel=(.10, .13, .11), plaster=(.42, .40, .37), shutter=(.26, .27, .28), contain=(.035, .075, .11), wood=(.30, .21, .13), dark=(.03, .03, .03), pipe=(.20, .20, .20), trim=(.17, .17, .16), ground=(.34, .32, .28), glass=(.5, .5, .5), lampglow=(1, 1, 1), skyglass=(1, 1, 1), road=(.10, .10, .10), yard=(.20, .195, .185), brick=(.22, .10, .075), plain=(.46, .45, .42), lino=(.20, .21, .20), ceil=(.55, .54, .51), roof=(.16, .16, .16), door=(.20, .11, .06), paintw=(.30, .33, .30), white=(.55, .55, .53), fence=(.26, .25, .23), tankw=(.50, .50, .47), containr=(.17, .045, .03), containg=(.05, .11, .06), containw=(.30, .30, .28), floodglow=(.6, .6, .55),
-    sand=(.42, .30, .185), adobe=(.40, .275, .165), stucco=(.52, .44, .33), limew=(.62, .58, .50), ochre=(.46, .32, .17), clay=(.44, .34, .24), mudroof=(.36, .26, .165), flag=(.30, .235, .165), timber=(.20, .15, .10), doorb=(.07, .16, .18), doorg=(.10, .16, .10), reed=(.27, .19, .11), cloth=(.50, .43, .31), clothr=(.42, .15, .08), clothb=(.14, .22, .30), rug=(.24, .07, .05), fstone=(.34, .26, .17), tankb=(.03, .035, .04), bark=(.2, .15, .1), mud=(.34, .25, .16))
+    sand=(.42, .30, .185), adobe=(.40, .275, .165), stucco=(.52, .44, .33), limew=(.62, .58, .50), ochre=(.46, .32, .17), clay=(.56, .475, .365), mudroof=(.36, .26, .165), flag=(.30, .235, .165), timber=(.23, .175, .12), doorb=(.07, .16, .18), doorg=(.10, .16, .10), reed=(.36, .265, .165), cloth=(.50, .43, .31), clothr=(.42, .15, .08), clothb=(.14, .22, .30), rug=(.24, .07, .05), fstone=(.34, .26, .17), tankb=(.03, .035, .04), bark=(.2, .15, .1), mud=(.34, .25, .16))
 MOON = Vector((-cos(radians(48)) * .55, -cos(radians(48)) * .83, -sin(radians(48)))).normalized()
 # 사막 마을의 해: 더 높고 노랗다. 하늘 사진의 해 높이(43도)에 맞춘다
 SUN_V = Vector((cos(radians(43)) * .62, cos(radians(43)) * .785, -sin(radians(43)))).normalized()
@@ -24,6 +24,9 @@ def setup(night=False):
             if out: d.cycles.is_portal = True                                                       # 하늘빛은 하늘에서 오고, 이 네모는 길 안내만 한다
         elif k == 'port':                                                                            # 문과 창: 하늘빛의 길 안내. 다섯째 점이 방 안쪽
             P = [Vector(p) for p in v[:4]]; u, h = P[1] - P[0], P[3] - P[0]; d = bpy.data.lights.new(k, 'AREA'); d.shape = 'RECTANGLE'; d.size, d.size_y = u.length, h.length; d.cycles.is_portal = True; o = bpy.data.objects.new(k, d); n = u.cross(h).normalized(); cn = sum(P, Vector()) / 4; n = n if (Vector(v[4]) - cn).dot(n) > 0 else -n; X = u.normalized(); M = Matrix((X, (-n).cross(X), -n)).transposed().to_4x4(); M.translation = cn - n * .12; o.matrix_world = M
+        elif k == 'room':                                                                            # 낮에 방 안을 조금 밝히는 빛
+            if night: continue
+            d = bpy.data.lights.new(k, 'POINT'); d.energy = 2.6 * v[3]; d.color = (1., .92, .80); d.shadow_soft_size = .5; o = bpy.data.objects.new(k, d); o.location = v[:3]
         elif k == 'flood':
             if not night: continue
             d = bpy.data.lights.new(k, 'SPOT'); d.energy = 900; d.color = (1., .72, .42); d.spot_size = radians(138); d.spot_blend = .6; d.shadow_soft_size = .12; o = bpy.data.objects.new(k, d); o.location = v

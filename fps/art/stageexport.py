@@ -10,7 +10,7 @@ enc = lambda v: np.clip(np.round(v * 32767), -32767, 32767).astype(np.int16); sr
 def tomap(a): return srgb(np.clip(a / LMK, 0, 1) ** .5)                                             # 제곱근으로 담아 어두운 곳의 단계를 촘촘히 한다. 게임이 다시 제곱한다
 def mesh(me, uv2=None, split=True):
     me.calc_loop_triangles(); n = len(me.loops); li = np.empty(n, np.int32); me.loops.foreach_get('vertex_index', li); co = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3); nr = np.empty(n * 3, np.float32); me.corner_normals.foreach_get('vector', nr); nr = nr.reshape(-1, 3); g = lambda i: (lambda q: (me.uv_layers[i].data.foreach_get('uv', q), q.reshape(-1, 2))[1])(np.empty(n * 2, np.float32)); uv = g(0); u2 = g(uv2) if uv2 else np.zeros((n, 2), np.float32); tri = np.empty(len(me.loop_triangles) * 3, np.int32); me.loop_triangles.foreach_get('loops', tri); mi = np.empty(len(me.loop_triangles), np.int32); me.loop_triangles.foreach_get('material_index', mi)
-    key = np.concatenate([li[:, None], np.round(nr, 2), np.round(uv, 5), np.round(u2, 6)], 1); u, ix, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); return co[li[ix]] @ C.T, nr[ix] @ C.T, uv[ix], u2[ix], inv.reshape(-1)[tri], mi, li[ix]
+    key = np.concatenate([np.round(co[li], 4) if uv2 else li[:, None], np.round(nr, 2), np.round(uv, 5), np.round(u2, 6)], 1); u, ix, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); return co[li[ix]] @ C.T, nr[ix] @ C.T, uv[ix], u2[ix], inv.reshape(-1)[tri], mi, li[ix]
 def pack(P, N, U, U2, I, extra={}):
     lo, k = P.min(0), float((P.max(0) - P.min(0)).max()); ul, uk = U.min(0), float((U.max(0) - U.min(0)).max() or 1); r = dict(v=len(P), lo=lo.round(5).tolist(), k=k, ul=ul.round(5).tolist(), uk=uk, w=2 if len(P) < 65536 else 4, p=put(np.round((P - lo) / k * 65535).astype(np.uint16)), n=put(enc(N)), uv=put(np.round((U - ul) / uk * 65535).astype(np.uint16)), ix=put(I.astype(np.uint16 if len(P) < 65536 else np.uint32)), **extra)
     if U2 is not None: r['u2'] = put(np.round(U2 * 65535).astype(np.uint16))
@@ -24,8 +24,11 @@ NM = 'glass', 'skyglass'; sc = bpy.context.scene; ZN = json.loads(sc['zones']) i
 def lightmap(tag):
     """네모마다 따로 문질러 알갱이를 없앤다. 옆 네모와 섞이지 않는다"""
     a, b = np.load(f'{bk}/lm_ind{tag}.npy'), np.load(f'{bk}/lm_dir{tag}.npy'); size = a.shape[0]; w = ((a[..., 3] > .5) | (b[..., 3] > .5)).astype(np.float32); ind, dr = np.minimum(a[..., :3], 30), np.minimum(b[..., :3], 60); out_ = np.zeros_like(ind); me = arch.data; uv = np.empty(len(me.loops) * 2, np.float32); me.uv_layers['LM'].data.foreach_get('uv', uv); uv = uv.reshape(-1, 2) * size
-    for p in me.polygons:
-        q = uv[p.loop_start:p.loop_start + p.loop_total]; x0, y0 = np.floor(q.min(0) - .6).astype(int); x1, y1 = np.ceil(q.max(0) + .6).astype(int); x0, y0 = max(x0, 0), max(y0, 0); S = (slice(y0, y1), slice(x0, x1)); m = w[S]; out_[S] = soft(ind[S], m, SI, SI * 4.5) + soft(dr[S], m, SD, SD * 8)
+    if 'isl' in me.attributes:                                                                     # 판으로 된 맵: 조각마다가 아니라 판마다 문지른다
+        s = np.empty(len(me.polygons), np.int32); me.attributes['isl'].data.foreach_get('value', s); n = np.empty(len(s), np.int32); me.polygons.foreach_get('loop_total', n); L = np.repeat(s, n); od = np.argsort(L, kind='stable'); parts = np.split(od, np.nonzero(np.diff(L[od]))[0] + 1)
+    else: parts = [slice(p.loop_start, p.loop_start + p.loop_total) for p in me.polygons]
+    for p in parts:
+        q = uv[p]; x0, y0 = np.floor(q.min(0) - .6).astype(int); x1, y1 = np.ceil(q.max(0) + .6).astype(int); x0, y0 = max(x0, 0), max(y0, 0); S = (slice(y0, y1), slice(x0, x1)); m = w[S]; out_[S] = soft(ind[S], m, SI, SI * 4.5) + soft(dr[S], m, SD, SD * 8)
     s_ = out_[::-1]; e = tomap(s_) * 255 + np.random.RandomState(1).rand(size, size, 1) - .5; f = f'{out}/map/{name}_{"night" if tag else "day"}.webp'; Image.fromarray(np.clip(e + .5, 0, 255).astype(np.uint8)).save(f, quality=90, method=5); print('빛 지도', os.path.getsize(f) // 1024, 'KB', '최대', out_.max().round(2), '평균', out_[w > 0].mean().round(3))
 SI, SD = (3.6, 1.3) if BIG else (1.0, .8)
 def soft(a, m, s, c):
@@ -63,7 +66,7 @@ def lights(tag):
         b2 = bad.copy()
         for i in np.argwhere(bad): s = tuple(slice(max(0, v - 1), v + 2) for v in i); ok = ~bad[s]; q[tuple(i)] = q[s][ok].mean(0) if ok.any() else q[tuple(i)]; b2[tuple(i)] = not ok.any()
         bad = b2
-    pr_ = dict(x=X.round(3).tolist(), y=Z.round(3).tolist(), z=(-Y).round(3).tolist(), d=put(q.astype(np.float32))); S_ = light.MOON if tag else light.SUN; f = f'{out}/map/{name}_{"night" if tag else "day"}.json'; json.dump(dict(lmk=LMK, sq=1, sun=[S_.x, S_.z, -S_.y], light=J_l, probe=pr_, gz=base64.b64encode(gzip.compress(b''.join(A), 9)).decode()), open(f, 'w')); print(f, os.path.getsize(f) // 1024, 'KB')
+    pr_ = dict(x=X.round(3).tolist(), y=Z.round(3).tolist(), z=(-Y).round(3).tolist(), d=put(q.astype(np.float32))); S_ = light.sunof(name, bool(tag)); f = f'{out}/map/{name}_{"night" if tag else "day"}.json'; json.dump(dict(lmk=LMK, sq=1, sun=[S_.x, S_.z, -S_.y], light=J_l, probe=pr_, gz=base64.b64encode(gzip.compress(b''.join(A), 9)).decode()), open(f, 'w')); print(f, os.path.getsize(f) // 1024, 'KB')
 def inside(g):
     """기둥이나 짐 속에 파묻힌 측정점"""
     from mathutils.bvhtree import BVHTree; from mathutils import Vector
@@ -76,9 +79,26 @@ x0_, x1_, y0_, y1_ = ZN[0][1:5]; st = .1; ox, oz = (x0_ - .5, y0_ - .5); gx, gz 
 def stamp(V, T):
     a, b, c = V[T[:, 0]], V[T[:, 1]], V[T[:, 2]]; lo, hi = np.minimum(np.minimum(a[:, 2], b[:, 2]), c[:, 2]), np.maximum(np.maximum(a[:, 2], b[:, 2]), c[:, 2]); k = (hi > .012) & (lo < 1.9); a, b, c = a[k], b[k], c[k]; ar = np.linalg.norm(np.cross(b - a, c - a), axis=1) / 2; n = np.clip(np.ceil(ar / .0012), 3, 60000).astype(int); i = np.repeat(np.arange(len(a)), n); u, v = rs.rand(2, len(i)); f = u + v > 1; u[f], v[f] = 1 - u[f], 1 - v[f]; p = a[i] + (b[i] - a[i]) * u[:, None] + (c[i] - a[i]) * v[:, None]; p = p[(p[:, 2] > .012) & (p[:, 2] < 1.86)]; x, z = ((p[:, 0] - ox) / st).astype(int), ((p[:, 1] - oz) / st).astype(int); k = (x >= 0) & (x < gx) & (z >= 0) & (z < gz); x, z, h = x[k], z[k], p[k][:, 2]; low = h < STEP; np.maximum.at(gnd, (z[low], x[low]), h[low]); body[z[~low], x[~low]] = True; np.maximum.at(top, (z[~low], x[~low]), h[~low])
 def tris(o, skip=()): me = o.data; me.calc_loop_triangles(); V = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get('co', V); M = np.array(o.matrix_world); V = V.reshape(-1, 3) @ M[:3, :3].T + M[:3, 3]; return V, np.array([list(t.vertices) for t in me.loop_triangles if t.material_index not in skip])
+def flood(seed):
+    """높낮이가 있는 맵: 시작 자리에서 걸어 갈 수 있는 곳을 물처럼 번져 찾는다. 칸마다 발 디딜 높이 하나"""
+    dz = .05; nz = 146; occ = np.zeros((gz, gx, nz), bool); hi = np.zeros((gz, gx, nz), np.float32); z0 = -.2
+    def fill(V, T):
+        a, b, c = V[T[:, 0]], V[T[:, 1]], V[T[:, 2]]; k = (np.maximum(np.maximum(a[:, 0], b[:, 0]), c[:, 0]) > ox) & (np.minimum(np.minimum(a[:, 0], b[:, 0]), c[:, 0]) < ox + gx * st) & (np.maximum(np.maximum(a[:, 1], b[:, 1]), c[:, 1]) > oz) & (np.minimum(np.minimum(a[:, 1], b[:, 1]), c[:, 1]) < oz + gz * st); a, b, c = a[k], b[k], c[k]; ar = np.linalg.norm(np.cross(b - a, c - a), axis=1) / 2; n = np.clip(np.ceil(ar / .0011), 3, 90000).astype(int); i = np.repeat(np.arange(len(a)), n); u, v = rs.rand(2, len(i)).astype(np.float32); f = u + v > 1; u[f], v[f] = 1 - u[f], 1 - v[f]; p = a[i] + (b[i] - a[i]) * u[:, None] + (c[i] - a[i]) * v[:, None]; x, z, h = ((p[:, 0] - ox) / st).astype(int), ((p[:, 1] - oz) / st).astype(int), ((p[:, 2] - z0) / dz).astype(int); k = (p[:, 0] >= ox) & (p[:, 1] >= oz) & (x < gx) & (z < gz) & (h >= 0) & (h < nz); x, z, h, q = x[k], z[k], h[k], p[k][:, 2]; occ[z, x, h] = True; np.maximum.at(hi, (z, x, h), q)
+    fill(*tris(arch, [i for i, n in enumerate(names) if n in (*NM, 'dark')])); oa = occ.copy(); ha = hi.copy(); [fill(*tris(o)) for O in pr.values() for o in O]; cum = np.concatenate([np.zeros((gz, gx, 1), np.uint8), np.cumsum(occ, 2, dtype=np.uint8)], 2); last = np.maximum.accumulate(np.where(oa, np.arange(nz, dtype=np.int16), np.int16(-1)), 2); F = np.full((gz, gx), np.nan, np.float32); s = (int((seed[1] - oz) / st), int((seed[0] - ox) / st)); F[s] = 0; fr = (np.array([s[0]]), np.array([s[1]])); up = STEP
+    while len(fr[0]):
+        nr, nc = [], []
+        for dr, dc in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            r, c = fr[0] + dr, fr[1] + dc; k = (r >= 5) & (r < gz - 5) & (c >= 5) & (c < gx - 5); r, c, h = r[k], c[k], F[fr][k]; k = np.isnan(F[r, c]); r, c, h = r[k], c[k], h[k]; j = np.clip(((h + up - z0) / dz).astype(int) - 1, 0, nz - 1); l = last[r, c, j]; ok = l >= 0; r, c, h, l = r[ok], c[ok], h[ok], l[ok]; t = ha[r, c, l]; e = np.minimum(l + 2 + int(1.76 / dz), nz); ok = (t > h - up) & (cum[r, c, e] - cum[r, c, np.minimum(l + 4, nz)] == 0); r, c, t = r[ok], c[ok], t[ok]; F[r, c] = t; nr.append(r); nc.append(c)
+        a = np.unique(np.concatenate(nr).astype(np.int64) * gx + np.concatenate(nc)); fr = (a // gx, a % gx)
+    seen = ~np.isnan(F); G = np.where(seen, F, 0); cliff = np.zeros_like(seen)
+    for ax in (0, 1): d = np.abs(np.diff(G, axis=ax)) > STEP * 1.2; a = seen.take(range(1, seen.shape[ax]), ax) & seen.take(range(seen.shape[ax] - 1), ax) & d; q = np.zeros_like(seen); q[(slice(1, None), slice(None)) if ax == 0 else (slice(None), slice(1, None))] = a; cliff |= q
+    body = ~seen | cliff; ix = distance_transform_edt(~seen, return_distances=False, return_indices=True); ref = G[ix[0], ix[1]]; last = np.maximum.accumulate(np.where(occ, np.arange(nz, dtype=np.int16), np.int16(-1)), 2); k = np.clip(((ref + 1.86 - z0) / dz).astype(int), 0, nz - 1); l = np.take_along_axis(last, k[..., None], 2)[..., 0]; H = np.where(l >= 0, np.take_along_axis(hi, np.maximum(l, 0)[..., None], 2)[..., 0], 0); H = np.where(body, np.maximum(H, ref), 0); w = seen.astype(np.float32); Gs = gaussian_filter(G * w, 1.6) / np.maximum(gaussian_filter(w, 1.6), 1e-3); Gs = np.where(gaussian_filter(w, 1.6) > .02, Gs, ref); return body, H, Gs, ref
+FLO = None
+if 'geo' in WHAT and 'flood' in sc:
+    body, top, gnd, FLO = flood(json.loads(sc['flood'])); df = distance_transform_edt(~body) * st; nav = dict(w=gx, h=gz, st=st, x0=ox, z0=-oz, tk=50, gk=60, d=put(np.clip(df * 100, 0, 255).astype(np.uint8)), top=put(np.clip(top * 50, 0, 255).astype(np.uint8)), gnd=put(np.clip(gnd * 60 + .5, 0, 255).astype(np.uint8))); print('걷는 자리', round(float((df > .32).mean()), 2), '옥상 칸', int(((df > .32) & (gnd > 2)).sum()), '낮은 곳', round(float(gnd[~body].min()), 2), flush=True); im = np.clip(np.dstack([df * 100, df * 100 * (gnd < 1), np.where(body, 0, 60 + gnd * 40)]), 0, 255).astype(np.uint8)[::-1]; Image.fromarray(im).resize((gx, gz), 0).save(f'{bk}/nav_{name}.png')
 if 'geo' not in WHAT: [lights('_n' if t == 'night' else '') for t in WHAT]; [lightmap('_n' if t == 'night' else '') for t in WHAT]; sys.exit()
-stamp(*tris(arch, [i for i, n in enumerate(names) if n in NM])); [stamp(*tris(o)) for O in pr.values() for o in O]
-body[:, :5] = body[:, -5:] = True; body[:5] = body[-5:] = True; df = distance_transform_edt(~body) * st; gnd = gaussian_filter(gnd, 1.2) if BIG else gnd * 0; nav = dict(w=gx, h=gz, st=st, x0=ox, z0=-oz, d=put(np.clip(df * 100, 0, 255).astype(np.uint8)), top=put(np.clip(top * 100, 0, 255).astype(np.uint8)), gnd=put(np.clip(gnd * 200, 0, 255).astype(np.uint8))); print('걷는 자리', round(float((df > .32).mean()), 2)); Image.fromarray(np.clip(df * 100, 0, 255).astype(np.uint8)[::-1]).resize((gx * 3, gz * 3), 0).save(f'{bk}/nav_{name}.png')
+if FLO is None: stamp(*tris(arch, [i for i, n in enumerate(names) if n in NM])); [stamp(*tris(o)) for O in pr.values() for o in O]
+if FLO is None: body[:, :5] = body[:, -5:] = True; body[:5] = body[-5:] = True; df = distance_transform_edt(~body) * st; gnd = gaussian_filter(gnd, 1.2) if BIG else gnd * 0; nav = dict(w=gx, h=gz, st=st, x0=ox, z0=-oz, d=put(np.clip(df * 100, 0, 255).astype(np.uint8)), top=put(np.clip(top * 100, 0, 255).astype(np.uint8)), gnd=put(np.clip(gnd * 200, 0, 255).astype(np.uint8))); print('걷는 자리', round(float((df > .32).mean()), 2)); Image.fromarray(np.clip(df * 100, 0, 255).astype(np.uint8)[::-1]).resize((gx * 3, gz * 3), 0).save(f'{bk}/nav_{name}.png')
 # 칸마다 보이는 소품: 칸 안의 몇 자리에서 소품의 여러 점으로 선을 그어 건물에 막히는지 본다
 def pvs(cs=4.):
     from mathutils.bvhtree import BVHTree; from mathutils import Vector
@@ -89,7 +109,7 @@ def pvs(cs=4.):
         for i in range(nx):
             k = np.nonzero((fx > ox + i * cs - .5) & (fx < ox + (i + 1) * cs + .5) & (fy > oz + j * cs - .5) & (fy < oz + (j + 1) * cs + .5))[0]
             if not len(k): continue
-            P_ = [Vector((fx[q], fy[q], z)) for q in rs.choice(k, min(7, len(k)), False) for z in (1.66, 1.0)]
+            P_ = [Vector((fx[q], fy[q], z + (0 if FLO is None else float(FLO[tuple(free[q])])))) for q in rs.choice(k, min(7, len(k)), False) for z in (1.66, 1.0)]
             for n, pts in enumerate(Q):
                 for p in P_:
                     ok = False

@@ -17,11 +17,11 @@ export class Tris {
 }
 // 걸을 수 있는 자리
 export class Nav {
-  constructor(n, d, top, gnd) { Object.assign(this, { w: n.w, h: n.h, st: n.st, x0: n.x0, z0: n.z0, d, top, gnd }); }
+  constructor(n, d, top, gnd) { Object.assign(this, { tk: n.tk || 100, gk: n.gk || 200, w: n.w, h: n.h, st: n.st, x0: n.x0, z0: n.z0, d, top, gnd }); }
   // 밟고 올라설 수 있는 낮은 턱의 높이
-  ground(x, z) { if (!this.gnd) return 0; const u = (x - this.x0) / this.st - 0.5, v = (-z + this.z0) / this.st - 0.5, i = Math.max(0, Math.min(this.w - 2, Math.floor(u))), j = Math.max(0, Math.min(this.h - 2, Math.floor(v))), a = u - i, b = v - j, D = this.gnd, k = j * this.w + i; return ((D[k] * (1 - a) + D[k + 1] * a) * (1 - b) + (D[k + this.w] * (1 - a) + D[k + this.w + 1] * a) * b) / 200; }
+  ground(x, z) { if (!this.gnd) return 0; const u = (x - this.x0) / this.st - 0.5, v = (-z + this.z0) / this.st - 0.5, i = Math.max(0, Math.min(this.w - 2, Math.floor(u))), j = Math.max(0, Math.min(this.h - 2, Math.floor(v))), a = u - i, b = v - j, D = this.gnd, k = j * this.w + i; return ((D[k] * (1 - a) + D[k + 1] * a) * (1 - b) + (D[k + this.w] * (1 - a) + D[k + this.w + 1] * a) * b) / this.gk; }
   dist(x, z) { const u = (x - this.x0) / this.st - 0.5, v = (-z + this.z0) / this.st - 0.5, i = Math.max(0, Math.min(this.w - 2, Math.floor(u))), j = Math.max(0, Math.min(this.h - 2, Math.floor(v))), a = Math.max(0, Math.min(1, u - i)), b = Math.max(0, Math.min(1, v - j)), D = this.d, k = j * this.w + i; return ((D[k] * (1 - a) + D[k + 1] * a) * (1 - b) + (D[k + this.w] * (1 - a) + D[k + this.w + 1] * a) * b) / 100; }
-  height(x, z) { const i = Math.floor((x - this.x0) / this.st), j = Math.floor((-z + this.z0) / this.st); return i < 0 || j < 0 || i >= this.w || j >= this.h ? 2 : this.top[j * this.w + i] / 100; }
+  height(x, z) { const i = Math.floor((x - this.x0) / this.st), j = Math.floor((-z + this.z0) / this.st); return i < 0 || j < 0 || i >= this.w || j >= this.h ? 2 : this.top[j * this.w + i] / this.tk; }
   // 반지름 r 인 몸을 벽 밖으로 민다
   push(p, r) { for (let k = 0; k < 4; k++) { const d = this.dist(p.x, p.z); if (d >= r) return; const e = 0.08; let gx = this.dist(p.x + e, p.z) - this.dist(p.x - e, p.z), gz = this.dist(p.x, p.z + e) - this.dist(p.x, p.z - e); const l = Math.hypot(gx, gz); if (l < 1e-5) return; p.x += (gx / l) * (r - d); p.z += (gz / l) * (r - d); } }
   // 길 찾기: 30cm 칸에서 A*. 벽에 붙은 길은 비싸게 친다
