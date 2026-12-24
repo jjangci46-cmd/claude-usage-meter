@@ -28,16 +28,22 @@ class N:
 
 
 # 이름: 바탕색, 금속성, 거칠기, 닳은 뒤 색, 닳은 뒤 거칠기, 닳는 정도, 결 세기
-P = dict(anod=((.0300, .0318, .0345), .55, .46, (.36, .365, .37), .34, .55, .5), phos=((.0370, .0375, .0365), .62, .54, (.40, .39, .37), .30, .50, .8), poly=((.0195, .0205, .0205), 0., .56, (.060, .062, .062), .42, .35, 1.), rubber=((.0145, .0145, .0145), 0., .82, (.04, .04, .04), .7, .2, .6), magal=((.0660, .0710, .0720), .60, .44, (.42, .425, .43), .30, .75, .4), steel=((.115, .112, .106), .95, .36, (.45, .44, .42), .22, .5, .3), paint=((.52, .52, .47), 0., .60, (.10, .10, .10), .5, .5, .2), optic=((.0215, .0225, .0245), .35, .44, (.20, .205, .21), .34, .42, .5), brass=((.52, .33, .115), 1., .25, (.7, .48, .2), .18, .3, .2), mirror=((.88, .88, .88), 1., .06, (.88, .88, .88), .06, 0., 0.))
+P = dict(anod=((.0300, .0318, .0345), .55, .46, (.36, .365, .37), .34, .55, .5), phos=((.0370, .0375, .0365), .62, .54, (.40, .39, .37), .30, .50, .8), poly=((.0195, .0205, .0205), 0., .56, (.060, .062, .062), .42, .35, 1.), rubber=((.0145, .0145, .0145), 0., .82, (.04, .04, .04), .7, .2, .6), magal=((.0660, .0710, .0720), .60, .44, (.42, .425, .43), .30, .75, .4), steel=((.115, .112, .106), .95, .36, (.45, .44, .42), .22, .5, .3), paint=((.52, .52, .47), 0., .60, (.10, .10, .10), .5, .5, .2), optic=((.0215, .0225, .0245), .35, .44, (.20, .205, .21), .34, .42, .5), brass=((.52, .33, .115), 1., .25, (.7, .48, .2), .18, .3, .2), mirror=((.88, .88, .88), 1., .06, (.88, .88, .88), .06, 0., 0.),
+         blued=((.0260, .0285, .0350), .80, .33, (.44, .44, .44), .24, .55, .35), polytex=((.0195, .0205, .0205), 0., .62, (.060, .062, .062), .46, .25, 1.), checker=((.0205, .0212, .0212), 0., .58, (.062, .064, .064), .44, .30, .8), tan=((.300, .225, .140), 0., .58, (.46, .37, .26), .5, .35, 1.), tantex=((.290, .218, .136), 0., .64, (.45, .36, .25), .52, .25, 1.), od=((.075, .080, .048), 0., .58, (.17, .18, .13), .5, .35, 1.),
+         wood=((.150, .058, .022), 0., .40, (.34, .20, .11), .52, .45, .5), wooddark=((.075, .032, .015), 0., .42, (.22, .13, .075), .52, .45, .5), stainless=((.50, .50, .49), 1., .30, (.62, .62, .61), .2, .4, .2), glassy=((.012, .012, .014), 0., .08, (.02, .02, .02), .1, 0., 0.), redplug=((.45, .03, .02), 0., .5, (.5, .1, .08), .5, .2, .2), greenshell=((.05, .15, .05), 0., .45, (.1, .2, .1), .5, .2, .3), redshell=((.34, .025, .018), 0., .42, (.4, .1, .08), .45, .2, .3), copper=((.62, .30, .17), 1., .28, (.7, .4, .25), .2, .3, .2), olive=((.060, .068, .032), .25, .55, (.30, .30, .26), .4, .45, .5), yellow=((.55, .36, .03), 0., .5, (.5, .4, .2), .5, .3, .3), white=((.62, .62, .60), 0., .55, (.4, .4, .4), .5, .3, .3))
 
 
-def shade(name, what):
+def shade(name, what, gid='m4'):
     q = bpy.data.materials['MAT-' + name]; q.use_nodes = True; nt = q.node_tree; nt.nodes.clear(); n = N(nt); base, met, ro, bc, br, wear, grain = P[name]; out = nt.nodes.new('ShaderNodeOutputMaterial'); im = nt.nodes.new('ShaderNodeTexImage'); im.image = bpy.data.images['bake']; nt.nodes.active = im
     if what == 'normal':
         h = n.mul(n.noise(.55, 3., off=3.), .012 * grain)                                             # 주물의 옅은 굴곡
-        if name == 'poly':                                                                       # 손잡이의 미끄럼 무늬
+        if name in ('polytex', 'tantex'): h = n.add(h, n.mul(n.step(n.noise(2.1, 1.5, off=9.), .42, .66), .16)); h = n.add(h, n.mul(n.noise(5., 1., off=4.), .05))   # 사출 성형의 오돌토돌한 면
+        if name == 'checker':                                                                      # 옆면의 격자 새김
+            a, b = n.add(n.x, n.z), n.add(n.x, n.mul(n.z, -1.)); h = n.add(h, n.mul(n.mul(n.step(n.m('ABSOLUTE', n.m('SINE', n.mul(a, 1.45))), .15, .75), n.step(n.m('ABSOLUTE', n.m('SINE', n.mul(b, 1.45))), .15, .75)), .30))
+        if name in ('wood', 'wooddark'): h = n.add(h, n.mul(n.noise(1.1, 4., (.07, 1.3, 1.3), off=14.), .09))
+        if name == 'poly' and gid == 'm4':                                                                       # 손잡이의 미끄럼 무늬
             m, z = n.mul(n.x, -1.), n.z; a = n.add(n.mul(n.add(m, -588.), .543), n.mul(n.add(z, 100.), -.840)); b = n.add(n.mul(n.add(m, -588.), .840), n.mul(n.add(z, 100.), .543)); R = n.mul(n.mul(n.step(b, -23.2, -22.2), n.inv(n.step(b, 4.2, 5.2))), n.mul(n.step(a, -33.5, -32.5), n.inv(n.step(a, 26.5, 27.5)))); w = n.m('SINE', n.mul(n.add(b, n.mul(n.m('SINE', n.mul(a, 1.9)), .16)), 3.35)); u = n.m('SINE', n.mul(a, 3.0)); k = n.mul(n.step(w, -.25, .55), n.step(u, -.45, .35)); h = n.add(h, n.mul(n.mul(k, R), .34)); h = n.add(h, n.mul(n.noise(2.6, 2., off=9.), .035))
-        if name == 'optic':                                                                      # 건전지 뚜껑의 다이아몬드 널링
+        if name == 'optic' and gid == 'm4':                                                                      # 건전지 뚜껑의 다이아몬드 널링
             m = n.mul(n.x, -1.); an = n.m('ARCTAN2', n.add(n.y, 5.5), n.add(n.z, -90.)); R = n.mul(n.mul(n.step(m, 417., 417.6), n.inv(n.step(m, 430., 430.5))), n.step(n.z, 78.6, 79.)); k = n.mul(n.m('ABSOLUTE', n.m('SINE', n.add(n.mul(an, 26.), n.mul(m, 2.45)))), n.m('ABSOLUTE', n.m('SINE', n.add(n.mul(an, 26.), n.mul(m, -2.45))))); h = n.add(h, n.mul(n.mul(k, R), .42))
         if name in ('anod', 'phos', 'magal', 'optic'): sc = n.step(n.noise(1.5, 1.6, (1, 1, .05), (.55, .62, .4), off=7.), .742, .762); h = n.add(h, n.mul(sc, -.02))
         bp = nt.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = 1.; bp.inputs['Distance'].default_value = 1.; nt.links.new(h, bp.inputs['Height']); bs = nt.nodes.new('ShaderNodeBsdfDiffuse'); nt.links.new(bp.outputs[0], bs.inputs['Normal']); nt.links.new(bs.outputs[0], out.inputs[0]); return
@@ -49,6 +55,8 @@ def shade(name, what):
     if what == 'base':
         c = n.mix(n.step(big, .30, .72), tuple(v * .86 for v in base), tuple(v * 1.16 for v in base)); c = n.mix(n.mul(n.step(fin, .45, .75), .28), c, tuple(v * 1.45 for v in base)); c = n.mix(n.mul(w, .82), c, bc); c = n.mix(dust, c, (.105, .092, .072))
         if name == 'phos': c = n.mix(n.mul(soot, .7), c, (.010, .010, .010))
+        if name in ('wood', 'wooddark'):                                                              # 나뭇결
+            g = n.noise(.28, 6., (.045, 1., 1.), off=3., rough=.6); g2 = n.noise(1.5, 3., (.03, 1.2, 1.2), off=21.); k_ = tuple(v * .34 for v in base); c = n.mix(n.mul(n.step(g, .40, .66), .85), c, k_); c = n.mix(n.mul(n.step(g2, .52, .68), .40), c, tuple(v * .5 for v in base))
         em = c
     else:
         a = n.m('MULTIPLY', n.ao(14.), n.add(n.mul(n.ao(3.), .5), .5)); r = n.add(ro - .06, n.add(n.mul(n.add(mid, -.5), .16), n.mul(smear, .11))); r = n.add(n.mul(r, n.inv(w)), n.mul(w, br)); r = n.m('ADD', r, n.mul(dust, .42), clamp=True); mt = n.m('ADD', n.mul(met, n.inv(w)), n.mul(w, 1. if met > 0 else 0.)); mt = n.mul(mt, n.inv(n.mul(dust, 1.3)))

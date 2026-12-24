@@ -1,0 +1,172 @@
+"""총마다 손 자세를 만든다. 총 모형 표면에 손바닥을 대고 손가락을 닿을 때까지 굽힌다
+python poses.py make m4,ak         → fps/data/w/poses.json 에 합친다
+python poses.py show ak 이름 자세,자세 [방위,높이]   → $W/pose_이름.png   (환경 N 표본수)"""
+import sys, os, json, numpy as np; from math import radians
+A = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, A); W = os.environ.get('W', '/tmp/claude-0/s/027124233555/scratchpad/guns'); ROOT = os.path.dirname(A)
+from hand import Hand, rot, nz; import bpy; from mathutils.bvhtree import BVHTree; from mathutils import Vector
+C = np.array([[0, -1, 0], [0, 0, 1], [-1, 0, 0]], float); a3 = lambda *v: np.array(v, float); X, Y, Z = np.eye(3)
+
+
+def tree(V, F):
+    T = BVHTree.FromPolygons([tuple(p) for p in V], [list(map(int, f)) for f in F])
+    def hit(P):
+        o = np.empty(len(P))
+        for i, p in enumerate(P): p = Vector(p); c, n, _, d = T.find_nearest(p); o[i] = d if d > 13 or (p - c).dot(n) >= 0 else -d
+        return o
+    return hit
+def both(*H): return lambda P: np.min([h(P) for h in H], 0)
+
+
+def close(h, hit, fingers, gap, lim=((1.45, 1.75, 1.15),) * 5, step=radians(2.)):
+    """마디마다 닿을 때까지 굽힌다. 이미 닿아 있으면 더 파고들지 않는 동안은 계속 굽힌다"""
+    b = h.bones.index; own = np.argmax(h.W, 1)
+    for f in fingers:
+        for k in (1, 2, 3):
+            i = b(f'finger{f}-{k}'); seg = [b(f'finger{f}-{j}') for j in range(k, 4)]; m = np.isin(own, seg if k == 3 else seg[:2] if k == 1 else seg[:1]); last = hit(h.skin()[m]).min(); floor = min(gap, last - .9)                      # 스치는 정도는 봐준다
+            while h.ang[i, 0] < lim[f - 1][k - 1]:
+                h.ang[i, 0] += step; q = hit(h.skin()[m]).min()
+                if q < floor and q < last - .02: h.ang[i, 0] -= step; break
+                last = q
+    return h
+Hand.close = close
+
+
+class Gun:
+    def __init__(s, gid):
+        import importlib.util
+        s.id = gid; q = importlib.util.spec_from_file_location('g_' + gid, f'{A}/guns/{gid}.py'); sys.path.insert(0, f'{A}/guns'); s.M = importlib.util.module_from_spec(q); q.loader.exec_module(s.M); sys.path.pop(0); bpy.ops.wm.open_mainfile(filepath=f'{W}/{gid}.blend'); s.O = {o.name[4:].split('.')[0]: o for o in bpy.data.objects if o.type == 'MESH' and '|' in o.name}; s.S = {k: a3(-v[0], v[1], v[2]) for k, v in getattr(s.M, 'SOCKETS', {}).items()}; s.D = dict(getattr(s.M, 'DEFAULT', {})); s.act = dict(m4='ar', ak='ak', mp5='mp5', m870='pump', m24='bolt', m249='lmg').get(gid, 'pistol'); s.mem = {}
+    def mesh(s, names, at=(0, 0, 0)):
+        V, F, n = [], [], 0
+        for k in names:
+            o = s.O[k]; q = np.empty(len(o.data.vertices) * 3, np.float32); o.data.vertices.foreach_get('co', q); V.append(q.reshape(-1, 3) + at); F += [[i + n for i in p.vertices] for p in o.data.polygons]; n += len(V[-1])
+        return np.concatenate(V), F
+    def names(s, skip=('rounds', 'dust'), **kw):
+        D = {**s.D, **kw}; K = {'body'} | {f'{a}/{b}' for a, b in D.items() if b}; return [k for k in s.O if k.split('|')[0] in K and k.split('|')[1] not in skip]
+    def hit(s, only=None, skip=(), **kw):
+        n = [k for k in (only or s.names(**kw)) if k.split('|')[0].split('/')[0] not in skip]; key = str(n); s.mem.setdefault(key, None)
+        if s.mem[key] is None: s.mem[key] = tree(*s.mesh(n))
+        return s.mem[key]
+    def pick(s, k, ax, sg, th=5.):
+        """부품에서 한쪽으로 가장 튀어나온 끝의 가운데"""
+        V, _ = s.mesh([k]); q = V[:, ax] * sg; m = q > q.max() - th; return (V[m].min(0) + V[m].max(0)) / 2
+
+
+def near(VF, G, E):
+    """손잡이 둘레의 면만 (개머리판에 손이 걸리지 않게)"""
+    V, F = VF; a = nz(G - E); L = np.linalg.norm(G - E); c = np.array([V[list(f)].mean(0) for f in F]); t = (c - E) @ a; d = np.linalg.norm((c - E) - np.outer(t, a), axis=1); return tree(V, [f for f, k in zip(F, (t > -6) & (t < L + 10) & (d < 42)) if k])
+
+
+PALM = lambda h: np.isin(np.argmax(h.W, 1), [h.bones.index(b) for b in ('wrist', 'metacarpal1', 'metacarpal2', 'metacarpal3', 'metacarpal4', 'finger1-1')])
+def press(h, hit, at, d, n, arm, way, gap=1.4, far=60.):
+    """손바닥이 표면에 닿을 때까지 way 쪽으로 민다"""
+    way = nz(np.array(way, float)); m = PALM(h); at = np.array(at, float); f = lambda t: (h.place(at + way * t, d, n, arm), hit(h.skin()[m]).min())[1]; t = -far
+    while t < far and f(t + 4) >= gap: t += 4
+    for s in (2, 1, .5):
+        if f(t + s) >= gap: t += s
+    f(t); return t
+
+
+def grip(side, hit, G, E, thumb=19.5, turn=-9, roll=4, back=66., low=20., out=18.5, arm=(-.80, -.36, -.48), fingers=(3, 4, 5), th=(17., 20.), only=None):
+    """권총손잡이를 감싼다. G 손잡이 윗부분, E 아랫부분"""
+    e = -1 if side == 'R' else 1; a = nz(G - E); f = nz(np.cross(Y, a)); f = f if f[0] > 0 else -f; h = Hand(side); q = rot(a, radians(turn * -e)); f0 = q @ f; n0 = rot(f0, radians(roll * -e)) @ (q @ (Y * -e)); ar = a3(arm[0], arm[1] * -e, arm[2]); src = only or hit; best = None
+    for o in (out, out + 4, out + 8, out + 12):                                                    # 손바닥이 옆면에 걸리면 조금씩 비켜서 다시 민다
+        at = G - f * back + Y * e * o - a * low; t = press(h, src, at, f0, n0, ar, f0, gap=.4, far=44.)
+        if best is None or t > best[0] + 6: best = (t, at, o)
+        if t > -16: break
+    t, at, o = best; h.place(at + f0 * min(t, 14), f0, n0, ar); print('  손잡이', side, '밀기', round(t, 1), '옆', o, '파고듦', round(hit(h.skin()).min(), 1)); h.close(hit, fingers, 1.5); h.reach(1, G + f * th[0] - Y * e * thumb + a * th[1], f * .97 + Y * e * -.05, hit, x0=(.1, .1, .2, 0.), hi=(.7, .7, .7, .5), k=10.); return h
+
+
+def cup(hit, H, zc, d=(.93, -.36, .06), n=(-.36, -.93, .02), off=(-52, 66, -86), arm=(-.74, .42, -.52), th=(38, 24, -36), away=(.95, -.1, .25), way=(0, -.62, .78)):
+    """앞덮개를 왼쪽 아래에서 받쳐 쥔다. H 받치는 자리, zc 덮개 가운데 높이"""
+    h = Hand('L'); c = a3(H[0], 0, zc); t = press(h, hit, c + off, d, n, arm, way); u = a3(*way) * t; print('  덮개', H.round(0), '밀기', round(t, 1)); h.close(hit, (2, 3, 4, 5), 1.5); h.reach(1, c + th + u * .8, away, hit, x0=(.1, .1, .2, 0.), hi=(.8, .8, .8, .6), k=8.); return h
+
+
+def poses(g):
+    """{'L': {이름: 손}, 'R': {...}}"""
+    L, R = {}, {}; S, i = g.S, g.id
+    if i in ('attach', 'nades'): return special(g)
+    G, E, T = S['grip'], S['gripend'], S['trigger']; side = g.act == 'pistol'; stocks = [k.split('/')[1].split('|')[0] for k in g.O if k.startswith('stock/') and k.endswith('|main')]; vary = getattr(g.M, 'GRIPS', None)                 # {개머리판: (윗부분, 아랫부분)}: 개머리판마다 손잡이가 다를 때
+    for st in (vary or [None]):
+        kw = dict(stock=st) if st else {}; h_ = g.hit(**kw); g0, e0 = (a3(-v[0], v[1], v[2]) for v in vary[st]) if st else (G, E); slope = nz(g0 - e0)[2]; o = dict(turn=-9, roll=4) if slope > .8 else dict(turn=-6, roll=10, low=8., back=60.); h = grip('R', h_, g0, e0, only=near(g.mesh([k for k in g.names(**kw) if k.startswith('body|main') or (st and k.startswith('stock/'))]), g0, e0), **({**o, 'th': (22., 26.), 'thumb': 17.} if side else o)); p = f'{i}/{st}' if st else i; f = 2; k = h.bones.index('finger2-1'); h.ang[k] = (radians(10), 0, 0); h.reach(2, T + (9.5, 1.5, -7 if not side else -5), (.12, .98, -.05), h_, gap=.6); R[p + ':fire'] = snap(h); h.reach(2, T + (19, 5.5, -3), (.45, .89, .0), h_, gap=.6); R[p + ':hold'] = snap(h); g.right = h
+    if side:                                                                                       # 권총: 오른손 위에 왼손을 겹친다
+        r = g.right; hh = both(g.hit(), tree(r.skin(), r.F)); h = Hand('L'); a = nz(G - E); f = nz(np.cross(Y, a)); f = f if f[0] > 0 else -f; d = f * .84 - Y * .50 - a * .20; press(h, hh, G - f * 46 + Y * 52 - a * 40, d, -Y * .90 - f * .42 + a * .06, (-.72, .50, -.48), -Y * .86 + f * .5); h.close(hh, (2, 3, 4, 5), 1.2); h.reach(1, G + f * 40 + Y * 17 + a * 24, f, hh, x0=(.1, .1, .2, 0.), hi=(.7, .7, .7, .5), k=10.); L[i + ':hold'] = snap(h)
+    else:
+        for k in [k for k in S if k.endswith(':hold') and k.startswith('front/')]:
+            fr = k.split('/')[1].split(':')[0]; H = S[k]; V, _ = g.mesh([q for q in g.names(front=fr) if q.startswith(('front/', 'body|pump'))]); m = np.abs(V[:, 0] - H[0]) < 14; zt = np.percentile(V[m][:, 2], 96) if m.any() else H[2] + 58; zc = max(H[2] + 20, min((H[2] + zt) / 2, H[2] + 29)); up = dict(d=(.94, -.30, .16), n=(-.20, -.40, .89), off=(-58, 34, -96), arm=(-.80, .34, -.50), th=(34, 26, -8), way=(0, 0, 1)) if g.act in ('bolt',) else {}; L[f'{i}/{fr}:hold'] = snap(cup(g.hit(front=fr), H, zc, **up))
+    M = S.get('maggrab')
+    if M is not None and g.act not in ('pump', 'bolt'):
+        mg = [k for k in g.names() if k.startswith('mag/')]; mh = g.hit(only=mg); h = Hand('L')
+        if side: press(h, mh, M + (-8, 26, -92), (.10, -.12, .98), (.05, -.98, -.12), (-.62, .30, -.74), (0, -.3, 1)); h.close(mh, (2, 3, 4, 5), 1.5); h.reach(1, M + (-14, -4, -2), (.2, -.3, .9), mh, x0=(.1, .2, .2, 0.), hi=(.8, .8, .8, .6), k=5.)
+        elif g.act == 'lmg': press(h, mh, M + (-20, 70, -100), (.55, -.30, .78), (.10, -.93, .36), (-.66, .36, -.66), (0, -1, .15)); h.close(mh, (2, 3, 4, 5), 1.5); h.reach(1, M + (-40, 40, -10), (.1, -.3, .95), mh, x0=(.1, .2, .2, 0.), hi=(.8, .8, .8, .6), k=5.)
+        else: press(h, mh, M + (3, 44, -86), (.42, -.10, .90), (.05, -1., -.10), (-.62, .36, -.70), (0, -1, 0)); h.close(mh, (2, 3, 4, 5), 1.5); h.reach(1, M + (-13, 6, -18), (.1, -.3, .95), mh, x0=(.1, .2, .2, 0.), hi=(.8, .8, .8, .6), k=5.)
+        L[i + ':mag'] = snap(h)
+    def rest(h, a=.35): [h.ang.__setitem__((h.bones.index(f'finger{f}-{k}'), 0), a) for f in range(2, 6) for k in (1, 2)]; h.ang[h.bones.index('finger1-2'), 0] = .3; return h
+    def fist(h, L): [h.ang.__setitem__((h.bones.index(f'finger{f}-{k}'), 0), v) for f in L for k, v in ((1, 1.35), (2, 1.6), (3, .9))]; h.ang[h.bones.index('finger1-1'), 0] = .35; h.ang[h.bones.index('finger1-2'), 0] = .5; h.ang[h.bones.index('finger1-3'), 0] = .4; return h
+    if g.act == 'ak': K = g.pick('body|bolt', 1, -1); g.K = K; h = rest(Hand('L'), .15); h.place(K + (24, 82, -78), (-.05, -.76, .64), (-.98, -.05, -.10), (-.55, .60, -.58)); fist(h, (4, 5)); h.close(g.hit(), (2, 3), 1.0, lim=((.6, .9, .6),) * 5); L[i + ':rack'] = snap(h)
+    if g.act == 'mp5': K = g.pick('body|charge', 1, 1); g.K = K; h = rest(Hand('L'), .2); h.place(K + (20, 82, -34), (-.06, -.94, .34), (-.98, .06, -.05), (-.55, .62, -.56)); fist(h, (4, 5)); h.close(g.hit(), (2, 3), 1.0, lim=((.8, 1.0, .7),) * 5); L[i + ':rack'] = snap(h)
+    if side:
+        V, _ = g.mesh(['body|bolt']); K = a3(V[:, 0].min() + 26, 0, V[:, 2].max()); h = Hand('L'); press(h, g.hit(), K + (-6, 66, 30), (.22, -.96, -.06), (.02, -.10, -.99), (-.58, .62, -.52), (0, -.05, -1)); h.close(g.hit(), (2, 3, 4, 5), 1.2); h.reach(1, K + (6, 17, -14), (.5, -.6, -.6), g.hit(), x0=(.1, .1, .2, 0.), hi=(.8, .8, .8, .6), k=5.); L[i + ':rackp'] = snap(h)
+    if g.act == 'bolt':
+        K = g.pick('body|bolt', 1, -1, 9.); g.K = K; h = Hand('R'); st = list(vary)[0] if vary else None; hk = g.hit(only=['body|bolt']); h.place(K + (-66, -34, -62), (.72, .30, .62), (.10, .84, .30), (-.80, -.36, -.48)); rest(h, .5); h.reach(2, K + (9, -2, 2), (-.1, .9, .3), hk, gap=.8, k=6.); h.reach(1, K + (-9, 3, 0), (.6, .5, .5), hk, gap=.8, x0=(.2, .2, .2, 0.), hi=(.9, .9, .9, .6), k=4.); L_ = snap(h); L_['K'] = K; R[i + ':bolt'] = L_
+    if g.act == 'pump':
+        K = S.get('load', S['eject'] * (1, 0, 0) + (10, 0, -34)); h = rest(Hand('L'), .75); h.place(K + (-70, 34, -78), (.66, -.30, .68), (.20, -.50, .84), (-.70, .40, -.58)); h.reach(1, K + (-22, 0, -14), (.8, -.2, .5), g.hit(), x0=(.1, .1, .1, 0.), hi=(.7, .7, .7, .6), k=4.); q = snap(h); q['obj'] = K + (22, 0, -14); L[i + ':shell'] = q
+    if g.act == 'lmg': V, _ = g.mesh(['body|cover']); K = (V.min(0) + V.max(0)) / 2; K[2] = V[:, 2].max(); h = Hand('L'); press(h, g.hit(), K + (-30, 74, 34), (.30, -.94, -.05), (.0, -.12, -.99), (-.58, .62, -.50), (0, -.05, -1)); h.close(g.hit(), (2, 3, 4, 5), 1.2, lim=((.9, .9, .6),) * 5); L[i + ':cover'] = snap(h)
+    return dict(L=L, R=R)
+
+
+def special(g):
+    L = {}
+    if g.id == 'attach':
+        m = Gun('m4'); under = m.S['front/std:under']; V0, F0 = m.mesh([k for k in m.O if k.startswith('front/std')], -under); a = Gun('attach')
+        for n in ('vert', 'stub', 'angle'):
+            V1, F1 = a.mesh([f'under/{n}|main']); hit = tree(np.concatenate([V1, V0]), F1 + [[i + len(V1) for i in f] for f in F0]); lo, hi = V1.min(0), V1.max(0); q = V1[V1[:, 2] < lo[2] + (hi[2] - lo[2]) * .55]; c = (q.min(0) + q.max(0)) / 2; H = hi[2] - lo[2]
+            if n == 'angle': h = cup(hit, a3(c[0], 0, 0), 14, d=(.90, -.36, .24), n=(-.30, -.90, .30), off=(-58, 60, -92), way=(0, -.4, .9))
+            else: t = V1[(V1[:, 2] < hi[2] - 14) & (V1[:, 2] > hi[2] - 34)]; t = (t.min(0) + t.max(0)) / 2; h = grip('L', hit, a3(t[0], 0, -26 if n == 'vert' else -18), a3(c[0], 0, lo[2] + 4), thumb=17., turn=-14, back=62., low=12., out=20., arm=(-.72, -.44, -.54), th=(14., 34.))
+            L['att:' + n] = snap(h)
+    else:
+        for n, k in (('nade', 'frag'), ('knife', 'knife')):
+            if not any(q.startswith(k + '|') for q in g.O): print('없음', k); continue
+            nm = [q for q in g.O if q.startswith(k + '|') and q.split('|')[1] in ('main', 'lever')]; V, F = g.mesh(nm); hit = tree(V, F); lo, hi = V.min(0), V.max(0); G = getattr(g.M, 'HOLD', {}).get(k); c = a3(*G) if G else (lo + hi) / 2; h = Hand('L')
+            if n == 'nade': press(h, hit, c + (-60, 26, -40), (.80, -.18, .56), (.12, -.95, -.12), (-.72, .20, -.66), (.1, -1, 0)); h.close(hit, (2, 3, 4, 5), 1.2); h.reach(1, c + (-6, 12, 22), (.6, -.6, .5), hit, x0=(.1, .1, .2, 0.), hi=(.8, .8, .8, .6), k=4.)
+            else: h = grip('L', hit, c + (0, 0, 22), c + (0, 0, -40), thumb=14., turn=-10, back=60., low=18., out=18., arm=(-.80, -.30, -.50))
+            q = snap(h); q['obj'] = a3(0, 0, 0); L[n] = q
+    return dict(L=L, R={})
+
+
+def snap(h): return dict(h=h, ang=h.ang.copy(), Rg=h.Rg.copy(), Tg=h.Tg.copy(), arm=h.arm.copy())
+def back(q): h = q['h']; h.ang, h.Rg, h.Tg, h.arm = q['ang'], q['Rg'], q['Tg'], q['arm']; return h
+def pack(q):
+    h = back(q); M = h.fk(); w = h.bones.index('wrist'); loc = [(C @ (M[w][0] if b == 'wrist' else M[w][0].T @ M[0][0] if i == 0 else M[h.par[i]][0].T @ M[i][0]) @ C.T).round(5).ravel().tolist() for i, b in enumerate(h.bones)]; at = C @ (M[w][0] @ h.head[w] + M[w][1]) * .001; r = dict(at=at.round(6).tolist(), loc=loc)
+    if 'obj' in q: r['obj'] = ((C @ q['obj']) * .001 - (at if h.side == 'L' and np.allclose(q['obj'], 0) else 0)).round(5).tolist()
+    return r
+
+
+def show(gid, name, want, view):
+    from kit import obj, smooth
+    g = Gun(gid); P = poses(g); al = [(s, k) for s in 'LR' for k in P[s]]; print(al); sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.samples = int(os.environ.get('N', 4)); sc.cycles.use_denoising = True; sc.render.resolution_x, sc.render.resolution_y = 640, 460; w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.75, .78, .82, 1); w.node_tree.nodes['Background'].inputs[1].default_value = 1.1; mt = {n: bpy.data.materials.new(n) for n in 'gLR'}; [setattr(m, 'diffuse_color', (1, 1, 1, 1)) for m in mt.values()]
+    for n, c in dict(g=(.06, .06, .065), L=(.55, .33, .2), R=(.25, .4, .6)).items(): mt[n].use_nodes = True; mt[n].node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (*c, 1); mt[n].node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = .55
+    fr = []
+    for j, combo in enumerate(want.split(',')):
+        for o in list(bpy.data.objects):
+            if o.name.startswith('h_'): bpy.data.objects.remove(o)
+        ks = combo.split('+'); kw = {}; cen = []
+        for k in ks:
+            sd = 'L' if k in P['L'] and k not in P['R'] else 'R' if k in P['R'] and k not in P['L'] else None; sd = sd or 'LR'[k.startswith('R!')]; k = k.replace('R!', '').replace('L!', ''); h = back(P[sd][k]); V = h.skin(); o = obj('h_' + sd, V, [tuple(f) for f in h.F], 'x'); o.name = 'h_' + sd; m = o.modifiers.new('s', 'SUBSURF'); m.levels = m.render_levels = 1; smooth(o, 180); o.data.materials.clear(); o.data.materials.append(mt[sd]); cen.append(V[h.bones and PALM(h)].mean(0))
+            if '/' in k: a_ = k.split('/')[1].split(':')[0]; kw['front' if f'front/{a_}|main' in g.O and k.endswith('hold') and sd == 'L' else 'stock'] = a_
+        nm = set(g.names(**kw)) if gid not in ('attach', 'nades') else {q for q in g.O if ks[0].split(':')[-1] in q or (ks[0] == 'nade' and q.startswith('frag'))}
+        for k, o in g.O.items(): o.hide_render = k not in nm; o.data.materials.clear(); o.data.materials.append(mt['g']); [setattr(p, 'material_index', 0) for p in o.data.polygons]
+        for vi, vw in enumerate(view.split(';')):
+            az, el = (radians(float(v)) for v in vw.split('/')); d = Vector((np.cos(az) * np.cos(el), np.sin(az) * np.cos(el), np.sin(el))); cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam; cam.data.clip_start = 1; cam.data.clip_end = 9000; cam.data.angle = radians(34); cam.location = Vector(np.mean(cen, 0)) + d * (430 if len(ks) == 1 else 900); cam.rotation_euler = (-d).to_track_quat('-Z', 'Y').to_euler(); f = f'{W}/pose_{name}_{j}{vi}.png'; sc.render.filepath = f; bpy.ops.render.render(write_still=True); fr.append(f)
+    from PIL import Image
+    n = len(view.split(';')); a = [Image.open(f).convert('RGB') for f in fr]; w_, h_ = a[0].size; s = Image.new('RGB', (w_ * n, h_ * (len(a) // n))); [s.paste(x, ((i % n) * w_, (i // n) * h_)) for i, x in enumerate(a)]; s.save(f'{W}/pose_{name}.jpg', quality=88); [os.remove(f) for f in fr]
+
+
+if __name__ == '__main__':
+    c = sys.argv[1]
+    if c == 'make':
+        f = f'{ROOT}/data/w/poses.json'
+        for i in sys.argv[2].split(','):
+            P = poses(Gun(i)); J = json.load(open(f)) if os.path.exists(f) else dict(L={}, R={})
+            for s in 'LR': J[s].update({k: pack(q) for k, q in P[s].items()})
+            json.dump(J, open(f, 'w'), separators=(',', ':')); print(i, {s: list(P[s]) for s in P}, os.path.getsize(f) // 1024, 'KB', flush=True)
+    else: show(sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5] if len(sys.argv) > 5 else '-90/10;90/10')

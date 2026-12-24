@@ -2,7 +2,7 @@
 좌표: x 오른쪽, y 안쪽(걸어 들어가는 쪽), z 위. 단위 m. 건물 조각은 전부 네모라서 빛 지도를 빈틈없이 깐다"""
 import bpy, sys, os, json, numpy as np; from math import sin, cos, pi, radians, atan2, hypot; from mathutils import Matrix, Vector
 W, L, H, RH = 13., 46., 6.2, 8.4; Q = []                                                           # 네모: (재질, 네 점, uv 크기, 빛 지도 밀도)
-MATS = ['floor', 'block', 'iron', 'steel', 'plaster', 'shutter', 'contain', 'glass', 'wood', 'dark', 'pipe', 'trim', 'ground', 'lampglow', 'skyglass']
+MATS = ['floor', 'block', 'iron', 'steel', 'plaster', 'shutter', 'contain', 'glass', 'wood', 'dark', 'pipe', 'trim', 'ground', 'lampglow', 'skyglass', 'road', 'yard', 'brick', 'plain', 'lino', 'ceil', 'roof', 'door', 'paintw', 'white', 'fence', 'tankw', 'containr', 'containg', 'containw', 'floodglow']
 def quad(m, a, b, c, d, den=1., uv=None): Q.append((m, [np.array(p, float) for p in (a, b, c, d)], den, uv))
 def box(m, x0, x1, y0, y1, z0, z1, den=1., skip=''):
     P = lambda x, y, z: (x, y, z)
@@ -198,16 +198,18 @@ def pack(size, dens, pad=2):
     return at
 
 
-if __name__ == '__main__':
-    from kit import obj
-    building(); dress(); print('네모', len(Q), '소품', len(PROPS), '빛', len(LIGHTS)); size = 2048; lo, hi = 4., 60.
+def assemble(name, lib_path, out_path):
+    zones = [['hall', -13, 13, 0, 46, 8.4]]; size = 2048; lo, hi = 4., 60.
+    if name == 'yard': import yard; PAL.clear(); yard.building(); yard.dress(); zones = yard.ZONES; size = 4096
+    else: building(); dress()
+    print(name, '네모', len(Q), '소품', len(PROPS), '빛', len(LIGHTS), '빛 지도', size)
     for _ in range(14): mid = (lo + hi) / 2; lo, hi = (mid, hi) if pack(size, mid) else (lo, mid)
-    at = pack(size, lo); print('빛 지도 1m 당 칸', round(lo, 1)); bpy.ops.wm.open_mainfile(filepath=sys.argv[1]); lib = {o.name: o for o in bpy.data.objects}
+    at = pack(size, lo); print('빛 지도 1m 당 칸', round(lo, 1)); bpy.ops.wm.open_mainfile(filepath=lib_path); lib = {o.name: o for o in bpy.data.objects}
     V, F, MI, U0, U1 = [], [], [], [], []
     for i, (m, P, den, uv) in enumerate(Q):
         k = len(V); V += [tuple(p) for p in P]; tri = np.linalg.norm(P[2] - P[3]) < 1e-6; n = np.cross(P[1] - P[0], P[2] - P[0]); n = n / (np.linalg.norm(n) + 1e-9); a = P[1] - P[0]; e = a / np.linalg.norm(a); F.append((k, k + 1, k + 2) if tri else (k, k + 1, k + 2, k + 3)); MI.append(MATS.index(m)); ax = int(np.argmax(np.abs(n)))
         # 무늬 자리는 세상 좌표로: 이어지는 벽끼리 무늬가 맞는다. 각재는 길이 방향을 따른다
-        big = m in ('floor', 'block', 'iron', 'plaster', 'shutter', 'ground', 'skyglass'); u = [(p[0], p[1]) if ax == 2 else (p[1], p[2]) if ax == 0 else (p[0], p[2]) for p in P] if big else [((p - P[0]) @ e + (i * .37) % 3, (p - P[0]) @ np.cross(n, e) + (i * .73) % 3) for p in P]
+        big = m in ('floor', 'block', 'iron', 'plaster', 'shutter', 'ground', 'skyglass', 'road', 'yard', 'brick', 'plain', 'lino', 'ceil', 'roof', 'paintw', 'fence'); u = [(p[0], p[1]) if ax == 2 else (p[1], p[2]) if ax == 0 else (p[0], p[2]) for p in P] if big else [((p - P[0]) @ e + (i * .37) % 3, (p - P[0]) @ np.cross(n, e) + (i * .73) % 3) for p in P]
         if m == 'iron' and ax == 2: u = [(p[1], p[0]) for p in P]
         if big and not tri:                                                                        # 4mm 씩 겹쳐 이음매로 빛이 새지 않게
             ex, ey = P[1] - P[0], P[3] - P[0]; ex, ey = ex / np.linalg.norm(ex) * .004, ey / np.linalg.norm(ey) * .004; V[k:] = [tuple(p) for p in (P[0] - ex - ey, P[1] + ex - ey, P[2] + ex + ey, P[3] - ex + ey)]
@@ -219,4 +221,9 @@ if __name__ == '__main__':
         if n == 'old_tyre': c = Matrix.Rotation(radians(90), 4, 'X') @ Matrix.Translation((0, 0, -max(v[2] for v in b.bound_box) / 2))
         q.matrix_world = Matrix.Translation((x, y, z)) @ Matrix.Rotation(radians(r), 4, 'Z') @ Matrix.Scale(s, 4) @ c
     for b in lib.values(): b.hide_render = True; b.hide_set(True); b.location = (0, 0, -500)
-    bpy.context.scene['lights'] = json.dumps(LIGHTS); bpy.context.scene['props'] = json.dumps(PROPS); bpy.ops.wm.save_as_mainfile(filepath=sys.argv[2]); print('삼각형', sum(len(p.vertices) - 2 for p in o.data.polygons), '+ 소품', sum(sum(len(p.vertices) - 2 for p in lib[n].data.polygons) for n, *_ in PROPS))
+    bpy.context.scene['lights'] = json.dumps(LIGHTS); bpy.context.scene['props'] = json.dumps(PROPS); bpy.context.scene['zones'] = json.dumps(zones); bpy.context.scene['map'] = name; bpy.ops.wm.save_as_mainfile(filepath=out_path); print('삼각형', sum(len(p.vertices) - 2 for p in o.data.polygons), '+ 소품', sum(sum(len(p.vertices) - 2 for p in lib[n].data.polygons) for n, *_ in PROPS))
+
+
+if __name__ == '__main__':
+    import stage                                                                                    # 맵 파일이 같은 목록을 쓰도록 모듈로 부른다
+    a = sys.argv[1:]; stage.assemble(a[0] if len(a) > 2 else 'warehouse', *a[-2:])

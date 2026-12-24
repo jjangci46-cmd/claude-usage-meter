@@ -1,0 +1,11 @@
+<!doctype html><meta charset="utf-8"><title>range</title><style>html,body{margin:0;height:100%;background:#000}canvas{width:100%;height:100%;display:block}</style><canvas id="c"></canvas>
+<script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script>
+<script type="module">
+// 개발용 사격 방: 총과 손만 띄워 본다. 게임에는 넣지 않는다
+import { View, T, loadEnv } from './js/view.js'; import { Arms } from './js/arms.js'; import { GL } from './js/gun.js'; import { TEX } from './js/weapon.js';
+const P = new URLSearchParams(location.search), v = new View(document.getElementById('c'), { samples: 4, maxPx: 3e6 }); GL.r = v.r; if (P.get('t')) TEX.max = +P.get('t');
+const { env } = await loadEnv(v.r, P.get('e') || 'data/env/hall.json'); v.gun.environment = env; v.scene.environment = env; v.scene.background = new T.Color(0.34, 0.36, 0.38); const s = new T.DirectionalLight('#ffe9cf', 3.2); s.position.set(1.2, 2.4, 1.0); v.gun.add(s); v.lens.u.uEx.value = +(P.get('x') || 1.5);
+const g = new T.GridHelper(40, 40, 0x555555, 0x444444); g.position.y = -1.6; v.scene.add(g); for (let i = 0; i < 9; i++) { const b = new T.Mesh(new T.BoxGeometry(0.5, 1.7, 0.4), new T.MeshStandardMaterial({ color: '#7d6a55', roughness: 0.9 })); b.position.set((i % 3 - 1) * 2.4, -0.75, -9 - Math.floor(i / 3) * 12); v.scene.add(b); }
+const A = await Arms.load(); A.cam = v.gunCam; v.gun.add(A); const R = window.R = { v, A, T, aim: false, fire: false, run: false, speed: 0, async give(id, build, id2, b2) { await A.outfit({ id, build }, id2 ? { id: id2, build: b2 } : null); A.raise = 0; },
+  step(sec, h = 1 / 60) { for (let i = 0; i < Math.max(1, sec / h); i++) { A.update(h, { aim: this.aim, run: this.run, speed: this.speed, dx: 0, dy: 0, ground: true, strafe: 0, fire: this.fire }); v.cam.fov = 62 - 17 * A.aim; v.gunCam.fov = 54 - 15 * A.aim; } }, draw() { for (const c of [v.cam, v.gunCam]) c.updateProjectionMatrix(); v.draw(1); }, async see(id, build, aim) { this.aim = !!aim; await this.give(id, build); this.step(1.2); this.draw(); } }; window.ready = 'ok';
+</script>

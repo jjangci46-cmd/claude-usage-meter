@@ -41,7 +41,7 @@ const q1 = new T.Quaternion(), m1 = new T.Matrix4(), v1 = new T.Vector3();
 export class Hand extends T.Group {
   constructor(j, B, side, gm, sm) {
     super(); this.side = side; this.names = j.bones; this.par = j.par; const mir = side === 'R'; this.head = j.head.map(h => new T.Vector3(h[0], h[1], mir ? -h[2] : h[2])); this.wrist = j.bones.indexOf('wrist'); this.order = [this.wrist, 0, ...j.bones.map((b, i) => i).filter(i => i && i !== this.wrist)];
-    this.pose = {}; for (const k in j.pose[side]) { const p = j.pose[side][k]; this.pose[k] = { at: new T.Vector3(...p.at), q: p.loc.map(r => new T.Quaternion().setFromRotationMatrix(m1.set(r[0], r[1], r[2], 0, r[3], r[4], r[5], 0, r[6], r[7], r[8], 0, 0, 0, 0, 1))) }; }
+    this.pose = {}; for (const k in j.pose[side]) this.addPose(k, j.pose[side][k]);
     this.bones = j.bones.map(() => { const b = new T.Bone(); b.matrixAutoUpdate = false; b.matrixWorldAutoUpdate = false; return b; }); this.sk = new T.Skeleton(this.bones, j.bones.map(() => new T.Matrix4())); this.G = j.bones.map(() => ({ q: new T.Quaternion(), t: new T.Vector3() }));
     for (const [k, m] of [['glove', gm], ['sleeve', sm]]) { const o = new T.SkinnedMesh(geo(B, j.mesh[k], mir), m); o.bindMode = T.DetachedBindMode; o.bind(this.sk, new T.Matrix4()); o.frustumCulled = false; this.add(o); this[k] = o; }
     this.cur = { at: new T.Vector3(), q: j.bones.map(() => new T.Quaternion()) }; this.set(Object.keys(this.pose)[0]);
@@ -49,6 +49,9 @@ export class Hand extends T.Group {
   static async load() {
     const [j, det, n, m, a] = await Promise.all([fetch('data/glove.json').then(r => r.json()), detail(), tex('data/glove/normal.webp', false), tex('data/glove/mask.webp', false, 4, 1024), tex('data/glove/ao.webp', false, 4, 1024)]), B = await bin(j.gz), gm = gloveMaterial({ normal: n, mask: m, ao: a }, det), sm = sleeveMaterial(det); return { L: new Hand(j, B, 'L', gm, sm), R: new Hand(j, B, 'R', gm, sm) };
   }
+  addPose(k, p) { this.pose[k] = { at: new T.Vector3(...p.at), obj: p.obj, q: p.loc.map(r => new T.Quaternion().setFromRotationMatrix(m1.set(r[0], r[1], r[2], 0, r[3], r[4], r[5], 0, r[6], r[7], r[8], 0, 0, 0, 0, 1))) }; }
+  // 자리(off)가 붙은 자세 a 에서 b 로. back 이면 거꾸로
+  mixTo(a, b, k, off, back) { if (back) k = 1 - k; const A = this.pose[a], C = this.pose[b]; this.cur.at.copy(A.at).add(off).lerp(C.at, k).sub(off); this.cur.q.forEach((q, i) => q.slerpQuaternions(A.q[i], C.q[i], k)); }
   set(a, b = a, k = 0) { const A = this.pose[a], C = this.pose[b]; this.cur.at.lerpVectors(A.at, C.at, k); this.cur.q.forEach((q, i) => q.slerpQuaternions(A.q[i], C.q[i], k)); return this; }
   // 손목을 원점으로 한 옮김과 돌림을 더한 뒤 뼈를 갱신한다 (총 좌표계)
   update(off, rot) {

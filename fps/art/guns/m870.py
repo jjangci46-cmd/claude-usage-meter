@@ -1,0 +1,269 @@
+"""펌프 산탄총 (게임용 겉모습만). 공개 사진에서 잰 비율. m 은 기본 총열 끝(어깨)에서 뒤로 잰 mm, 총열 축이 z=0"""
+from kit import *
+from mathutils.geometry import delaunay_2d_cdt
+NAME = '펌프 산탄총'; DEFAULT = dict(front='std', stock='poly', mag='5')
+PH, AN, PO, PT, ST, RU, WD, BR, BL = 'phos', 'anod', 'poly', 'polytex', 'steel', 'rubber', 'wood', 'brass', 'blued'
+RX = lambda d: Matrix.Rotation(radians(d), 4, 'X'); RY = lambda d: Matrix.Rotation(radians(d), 4, 'Y'); TR = lambda m, y, z: Matrix.Translation((-m, y, z))
+RF, RB, TZ, TR0 = 425., 640., -30.0, 13.2                                                             # 몸통 앞면, 뒷면, 탄창관 축 높이, 관 반지름
+TOP, BOT, HW = 18.6, -45.0, 15.9; SIGHT = 23.0; TUBE = dict(std=130., short=195., rail=130.); MUZ = dict(std=0., short=114.3, rail=0.); TRAVEL = 90.
+
+
+def fin(o, w=.4, seg=2, ang=32): return weighted(bevel(o, w, seg, ang))
+def moved(o, M_): o.data.transform(M_); return o
+
+
+def sdf(X, Q):
+    """점 X(N, 2) 에서 다각형 Q 까지의 거리. 안쪽이 양수"""
+    A = np.asarray(Q, float); B = np.roll(A, -1, 0); X = np.asarray(X, float); D = np.full(len(X), 1e9); c = np.zeros(len(X), bool)
+    for a, b in zip(A, B):
+        e = b - a; l = e @ e
+        if l < 1e-12: continue
+        t = np.clip(((X - a) @ e) / l, 0, 1); D = np.minimum(D, np.hypot(*(X - a - t[:, None] * e).T)); u = (a[1] > X[:, 1]) != (b[1] > X[:, 1]); c ^= u & (X[:, 0] < a[0] + (X[:, 1] - a[1]) * (e[0] / e[1] if e[1] else 0))
+    return np.where(c, D, -D)
+
+
+def spl(*P, n=8):
+    """점들을 지나는 매끈한 곡선"""
+    A = np.array(P, float); A = np.concatenate([[2 * A[0] - A[1]], A, [2 * A[-1] - A[-2]]]); O = []
+    for i in range(1, len(A) - 2):
+        p = A[i - 1:i + 3]; t = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(p, axis=0).T) ** .5)])
+        for u in np.linspace(t[1], t[2], n, endpoint=False): a = [p[j] + (p[j + 1] - p[j]) * (u - t[j]) / (t[j + 1] - t[j]) for j in range(3)]; b = [a[j] + (a[j + 1] - a[j]) * (u - t[j]) / (t[j + 2] - t[j]) for j in range(2)]; O.append(tuple(b[0] + (b[1] - b[0]) * (u - t[1]) / (t[2] - t[1])))
+    return O + [tuple(P[-1][:2])]
+
+
+def slab(o, m0, m1):
+    """m0..m1 사이만 남기고 단면을 막는다"""
+    bm = bmesh.new(); bm.from_mesh(o.data)
+    for m, s in ((m0, 1), (m1, -1)):
+        if m is None: continue
+        r = bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], dist=1e-4, plane_co=(-m, 0, 0), plane_no=(s, 0, 0), clear_outer=True); E = [e for e in r['geom_cut'] if isinstance(e, bmesh.types.BMEdge)]; bmesh.ops.holes_fill(bm, edges=E, sides=0)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(o.data); bm.free(); return o
+
+
+def copy(o, m=None):
+    q = bpy.data.objects.new(o.name, o.data.copy()); bpy.context.scene.collection.objects.link(q)
+    if m: q.data.materials.clear(); q.data.materials.append(mat(m))
+    return q
+
+
+def puff(n, P, m, W, r, seg=6, step=6., grid=9., k=6, zones=()):
+    """옆모습 (m, z[, r]) 을 반폭 W 로 두껍게 하고 가장자리를 반지름 r 로 둥글린다. W 와 r 은 수나 함수(m 배열, z 배열). zones 는 (다각형, 재질, 돋움) 으로 무늬 구역"""
+    fW = W if callable(W) else (lambda a, b: np.full(len(a), float(W))); fr = r if callable(r) else (lambda a, b: np.full(len(a), float(r))); Q0 = fillet(P, seg); Q = []
+    for i, p in enumerate(Q0):
+        a, b = np.array(p), np.array(Q0[(i + 1) % len(Q0)]); l = np.hypot(*(b - a))
+        if l < 1e-3: continue
+        c = max(1, int(np.ceil(l / step))); Q += [a + (b - a) * j / c for j in range(c)]
+    Q = np.array(Q); N = len(Q); e = np.roll(Q, -1, 0) - Q; e /= np.hypot(*e.T)[:, None]; ar = np.sum(Q[:, 0] * np.roll(Q[:, 1], -1) - np.roll(Q[:, 0], -1) * Q[:, 1]); nn = np.stack([-e[:, 1], e[:, 0]], 1) * (1 if ar > 0 else -1); nv = nn + np.roll(nn, 1, 0); nv /= np.maximum(.35, np.sum(nv * nn, 1))[:, None]
+    R = lambda X: np.minimum(fr(X[:, 0], X[:, 1]), fW(X[:, 0], X[:, 1])); V = [Q]; rr = R(Q)
+    for j in range(1, k + 1):
+        d = rr * (1 - np.cos(j / k * pi / 2)); X = Q + nv * d[:, None]; X = X[np.abs(sdf(X, Q) - d) < .12 * d + .02]; gap = step * .5 * j / k; o = []
+        for x in X:                                                                                # 오목한 곳에 점이 몰리지 않게
+            if not o or min(np.hypot(*(np.array(o) - x).T)) > gap: o.append(x)
+        V.append(np.array(o)) if o else None
+    lo, hi = Q.min(0), Q.max(0); g = np.array([(x + (grid / 2 if iy % 2 else 0), y) for iy, y in enumerate(np.arange(lo[1], hi[1], grid * .866)) for x in np.arange(lo[0], hi[0] + grid, grid)]); s = sdf(g, Q); A = np.concatenate(V); g = g[s > R(g) * .98]; g = np.array([x for x in g if np.min(np.hypot(*(A - x).T)) > grid * .5]) if len(g) else g; X = np.concatenate([A, g]) if len(g) else A; E_ = [(i, (i + 1) % N) for i in range(N)]; Z = []
+    for zp, zm, zh in zones:
+        z = fillet(zp, 5); z = np.array([np.array(z[i]) + (np.array(z[(i + 1) % len(z)]) - np.array(z[i])) * j / c for i in range(len(z)) for c in [max(1, int(np.hypot(*(np.array(z[(i + 1) % len(z)]) - np.array(z[i]))) / step))] for j in range(c)]); z = z[sdf(z, Q) > .3]; Z.append((z, zm, zh)); X = np.array([x for i, x in enumerate(X) if i < N or np.min(np.hypot(*(z - x).T)) > step * .3]); b = len(X); X = np.concatenate([X, z]); E_ += [(b + i, b + (i + 1) % len(z)) for i in range(len(z))]
+    T = delaunay_2d_cdt([Vector(p) for p in X], E_, [], 1, 1e-5); X = np.array([tuple(p) for p in T[0]]); F = T[2]; d = np.maximum(sdf(X, Q), 0); d[d < 1e-3] = 0; r_ = R(X); w = fW(X[:, 0], X[:, 1]); y = w - r_ + np.sqrt(np.maximum(0, r_ ** 2 - np.maximum(0, r_ - d) ** 2)); K = len(X); v = [(-a, h, b) for (a, b), h in zip(X, y)] + [(-a, -h, b) for (a, b), h in zip(X, y)]; f = [tuple(t) for t in F] + [tuple(i + K for i in reversed(t)) for t in F]; E = {}
+    for t in F:
+        for i in range(len(t)): q = (t[i], t[(i + 1) % len(t)]); E[q] = E.get(q, 0) + 1
+    o = obj(n, v, f + [(b, a, a + K, b + K) for a, b in E if (b, a) not in E and y[a] + y[b] > .02], m)
+    for z, zm, zh in Z:                                                                            # 무늬 구역의 재질과 높이
+        o.data.materials.append(mat(zm)); i = len(o.data.materials) - 1; C = np.array([(-p.center.x, p.center.z) for p in o.data.polygons]); I = sdf(C, z) > 0; V_ = np.array([(-q.co.x, q.co.z) for q in o.data.vertices]); D = sdf(V_, z)
+        for p, q in zip(o.data.polygons, I):
+            if q: p.material_index = i
+        for q, d_ in zip(o.data.vertices, D):
+            if d_ > .4: q.co.y += zh * np.sign(q.co.y)
+    # 계산으로 구한 매끈한 법선을 점마다 적어 둔다 (settle 이 쓴다)
+    V_ = np.array([(-q.co.x, q.co.z) for q in o.data.vertices]); h = 1.6; g = lambda f_: np.stack([(f_(V_ + [h, 0]) - f_(V_ - [h, 0])) / (2 * h), (f_(V_ + [0, h]) - f_(V_ - [0, h])) / (2 * h)], 1); gd = g(lambda X: sdf(X, Q)); gd /= np.maximum(.3, np.hypot(*gd.T))[:, None]; gw = g(lambda X: fW(X[:, 0], X[:, 1])); r_ = R(V_); c = np.clip(1 - np.maximum(sdf(V_, Q), 0) / r_, 0, 1); s_ = np.sqrt(1 - c * c); sg = np.sign([q.co.y for q in o.data.vertices]); A_ = o.data.attributes.new('an', 'FLOAT_VECTOR', 'POINT'); A_.data.foreach_set('vector', np.stack([gd[:, 0] * c + gw[:, 0] * s_, s_ * sg, -gd[:, 1] * c - gw[:, 1] * s_], 1).astype(np.float32).ravel()); return o
+
+
+def settle(o, ang=40):
+    """puff 로 만든 면에 매끈한 법선을 넣는다. 잘린 면처럼 많이 다른 곳은 면의 법선을 쓴다"""
+    me = o.data; smooth(o, 60); n = len(me.vertices); A = np.empty(n * 3, np.float32); me.attributes['an'].data.foreach_get('vector', A); A = A.reshape(-1, 3); A /= np.maximum(1e-6, np.linalg.norm(A, axis=1))[:, None]; L = np.empty(len(me.loops), np.int32); me.loops.foreach_get('vertex_index', L); F = np.empty(len(me.loops) * 3, np.float32); me.corner_normals.foreach_get('vector', F); F = F.reshape(-1, 3); P = np.concatenate([np.repeat([tuple(p.normal)], p.loop_total, 0) for p in me.polygons]); a = A[L]; ok = np.sum(a * P, 1) > cos(radians(ang)); me.normals_split_custom_set(np.where(ok[:, None], a, F).tolist()); me.attributes.remove(me.attributes['an']); return o
+
+
+def round_x(o, ang=40, at=(0, 0)):
+    """총열 축을 두른 얇은 판의 법선을 축에서 뻗는 방향으로 곧게 편다"""
+    me = o.data; V_ = np.array([(0, v.co.y - at[0], v.co.z - at[1]) for v in me.vertices], np.float32); V_ /= np.maximum(1e-6, np.linalg.norm(V_, axis=1))[:, None]; me.attributes.new('an', 'FLOAT_VECTOR', 'POINT').data.foreach_set('vector', V_.ravel()); return settle(o, ang)
+
+
+def lump(n, L, m):
+    """서로 떨어진 깎는 덩어리들을 한 물체로 (불리언을 한 번만 돌린다)"""
+    for o in L: o.select_set(False)
+    v, f = [], []
+    for o in L: k = len(v); v += [tuple(p.co) for p in o.data.vertices]; f += [tuple(i + k for i in q.vertices) for q in o.data.polygons]; bpy.data.objects.remove(o, do_unlink=True)
+    return obj(n, v, f, m)
+
+
+def pin(m0, z0, r, h, mt=ST, head=.35, slot=False):
+    """옆면을 가로지르는 핀"""
+    o = lathe('pin', [(-h, 0), (-h, r - head), (-h + head, r), (h - head, r), (h, r - head), (h, 0)], mt, at=(-m0, 0, z0), axis='y', seg=28)
+    if slot: cut(o, box('c', m0 - r - 1, m0 + r + 1, -h - 1, -h + .7, z0 - .5, z0 + .5, mt), box('c', m0 - r - 1, m0 + r + 1, h - .7, h + 1, z0 - .5, z0 + .5, mt))
+    return weighted(o)
+
+
+# ------------------------------------------------------------------ 몸통
+def rtop(m): return float(np.interp(m, [0, RF + 165, RF + 172, RF + 180, RF + 190, RF + 200, RF + 208, RB], [TOP, TOP, TOP - .5, TOP - 2.6, TOP - 7.4, TOP - 13.4, TOP - 18.6, TOP - 23.5]))
+
+
+def ring(m, T, B, W, h=16.0, rb=2.2, e=2.35, K=12):
+    H = [(W - rb + rb * sin(a), B + rb - rb * cos(a)) for a in [k * pi / 2 / 4 for k in range(5)]] + [(W * cos(t) ** (2 / e), T - h + h * sin(t) ** (2 / e)) for t in [k * pi / 2 / K for k in range(K)]] + [(0, T)]; return [(-m, y, z) for y, z in H] + [(-m, -y, z) for y, z in H[-2::-1]]
+
+
+def receiver():
+    M_ = [RF, RF + 1.2] + list(np.linspace(RF + 40, RF + 160, 4)) + [RF + q for q in (166, 170, 174, 178, 183, 188, 194, 200, 206, 211)] + [RB]; o = loft('recv', [ring(m, rtop(m) - (.9 if m == RF else 0), BOT + (.9 if m == RF else 0), HW - (.9 if m == RF else 0)) for m in M_], PH)
+    cut(o, bar('c', [(-12.9, -52), (12.9, -52), (12.9, 6, 8), (9, 13.2, 4), (-9, 13.2, 4), (-12.9, 6, 8)], PH, RF + 14, RF + 168)); cut(o, lathe('c', [(RF - 5, 13.0), (RF + 20, 13.0)], PH, seg=48)); cut(o, lathe('c', [(RF - 5, TR0 + .25), (RF + 20, TR0 + .25)], PH, at=(0, 0, TZ), seg=48))
+    cut(o, prism('c', [(RF + 49, -10.2, 4.5), (RF + 128, -10.2, 4.5), (RF + 128, 12.2, 6), (RF + 49, 12.2, 6)], PH, -30, -6, 8))                            # 배출구
+    fin(o, .5, 3, 30); L = [o]; L += [pin(RF + 131, -37.6, 2.6, HW + .25), pin(RF + 183, -36.4, 2.6, HW + .25)]; L.append(weighted(lathe('ext', [(RF + 2, 12.8), (RF + 44, 12.8), (RF + 45.2, 11.6), (RF + 45.2, 9.6), (RF + 30, 9.4)], ST, seg=48))); return L
+
+
+def plate():
+    """방아쇠 뭉치: 바닥판, 방아쇠울, 안전 단추"""
+    a = RF + 122; P = [(a, BOT + 1), (a, BOT - 1.6, 1), *spl((a + 7, BOT - 3.0), (a + 14, BOT - 7.4), (a + 18.4, BOT - 15), (a + 23, BOT - 25.6), (a + 33, BOT - 33.4), (a + 47, BOT - 36.2), (a + 62, BOT - 34.8), (a + 76, BOT - 28.4), (a + 86, BOT - 17.6), (a + 90.4, BOT - 7.4)), (a + 91, BOT - 3, 1.5), (a + 95.6, BOT - 2, 1), (a + 95.6, BOT + 1)]; I = [(a + 25, BOT - 4, 3), *spl((a + 24.6, BOT - 14), (a + 27.4, BOT - 23), (a + 35, BOT - 29.2), (a + 47, BOT - 31.6), (a + 60, BOT - 30.4), (a + 70, BOT - 25.4), (a + 77, BOT - 17.6)), (a + 79.6, BOT - 13.4, 2), (a + 74, BOT - 4, 4)]
+    o = prism('guard', P, AN, -7.4, 7.4, 8); cut(o, prism('c', I, AN, -30, 30, 8)); join(o, prism('gp', [(a + .4, BOT - .4), (a + .4, BOT - 2.2, 1), (a + 95, BOT - 2.2, 1), (a + 95, BOT - .4)], AN, -12.6, 12.6)); cut(o, box('c', a + 34, a + 58, -4.6, 4.6, BOT - 12, BOT + 5, AN)); fin(o, 1.1, 3, 32); L = [o]
+    sf = lathe('safe', [(-11.4, 0), (-11.4, 3.0), (-10.8, 3.6), (10.8, 3.6), (11.4, 3.0), (11.4, 0)], ST, at=(-(a + 84.5), 0, BOT - 7.0), axis='y', seg=28); bo = lathe('sfb', [(-8.6, 0), (-8.6, 5.6), (-8.0, 6.2), (8.0, 6.2), (8.6, 5.6), (8.6, 0)], AN, at=(-(a + 84.5), 0, BOT - 7.0), axis='y', seg=36); L += [weighted(bo), weighted(sf)]
+    lk = prism('lock', [(a + 8, BOT + 1, 1), (a + 9, BOT - 8, 2), (a + 14.6, BOT - 13.6, 1.6), (a + 17.4, BOT - 12.0, 1), (a + 17, BOT + 1)], PH, 8.0, 10.6); L.append(fin(lk, .5, 2)); return L
+
+
+def trigger():
+    a = RF + 122 + 34; P = [(a + 2, BOT + 2), (a + 3.4, BOT - 6, 4), (a + 7.6, BOT - 13, 6), (a + 7.4, BOT - 20, 6), (a + 2.4, BOT - 27.4, 1.6), (a + 5.0, BOT - 28.6, 1.4), (a + 11.6, BOT - 21, 7), (a + 12.6, BOT - 12, 7), (a + 12.0, BOT - 4, 5), (a + 14, BOT + 2)]; return [settle(puff('trig', P, ST, 4.0, 2.6, step=2., grid=3., k=4))]
+
+
+def topmount():
+    r = picatinny('top', RF + 8, 15, TOP + 7.2, AN, 0, base=1.4); cut(r, loft('c', [ring(m, TOP - .02, -20, HW, e=2.35) for m in (RF - 5, RF + 200)], AN)); fin(r, .28, 2, 30); L = [r]
+    for q in (22.2, 62.2, 102.3, 142.3): L.append(weighted(lathe('ts', [(TOP + 1.0, 2.6), (TOP + 4.0, 2.6), (TOP + 4.3, 2.3), (TOP + 4.3, 0)], ST, at=(-(RF + 8 + q - .02), 0, 0), axis='z', seg=20)))
+    return L
+
+
+def bolt():
+    u = RF + 46; b = lathe('blt', [(u, 0), (u, 10.6), (u + .8, 12.2), (u + 66, 12.2), (u + 67, 11.4), (u + 67, 0)], ST, seg=56); cut(b, prism('c', [(u - 2, -2.4), (u + 24, -2.4, 1), (u + 24, 4.6, 1), (u - 2, 4.6)], ST, -20, -10.4)); cut(b, bar('c', [(-13, 15), (13, 15), (13, 9.6), (-13, 9.6)], ST, u + 30, u + 80)); fin(b, .3, 2, 30); e = prism('ext', [(u + 1, -1.8, 1), (u + 23.4, -1.8, .6), (u + 23.4, 4.0, .6), (u + 1, 4.0, 1)], PH, -12.0, -10.0); fin(e, .4, 2); c = box('car', u + 6, u + 92, -11.6, 11.6, -19, -10.6, PH); return [b, e, fin(c, 1.0, 2)]
+
+
+def lifter():
+    """아래 장전구를 막는 올림판. 앞쪽이 위로 들린다. 축은 뒤쪽"""
+    a, b = RF + 22, RF + 118; o = loft('lift', [[(-m, y, z + dz) for y, z in ((-10.6, 0), (-7, -1.6), (0, -2.4), (7, -1.6), (10.6, 0), (10.6, 1.5), (7, -.1), (0, -.9), (-7, -.1), (-10.6, 1.5))] for m, dz in ((a, BOT + 6.5), (a + 8, BOT + 5.0), (a + 40, BOT + 3.8), (b, BOT + 3.4))], ST); cut(o, prism('c', [(a - 5, -9), (a + 7, -9, 0), (a + 13, -5, 5), (a + 13, 5, 5), (a + 7, 9), (a - 5, 9)], ST, -80, 80)) if False else None; return [fin(o, .35, 2, 35)], (-b, 0, BOT + 4)
+
+
+def rounds():
+    """산탄 한 발. 밑동이 x=0, 앞이 +x"""
+    f = Matrix.Scale(-1, 4, (1, 0, 0)); h = weighted(moved(lathe('head', [(1.6, 0), (1.6, 2.6), (.2, 2.8), (0, 3.4), (0, 10.6), (.4, 11.2), (1.5, 11.2), (1.9, 10.5), (2.3, 10.2), (17.0, 10.2), (17.5, 9.9), (17.5, 8)], BR, seg=40), f)); b = lathe('hull', [(17, 9.9), (56.6, 9.9), (58.6, 9.3), (59.4, 8.0), (59.2, 6.8), (57.4, 5.4), (56.9, 0)], 'redshell', seg=40)
+    for i in range(6): cut(b, moved(box('c', 57.6, 62, -.35, .35, 0, 9.0, 'redshell'), RX(60 * i)))
+    return [h, weighted(moved(b, f)), weighted(moved(lathe('prim', [(1.7, 0), (1.3, 1.6), (1.4, 2.5), (1.7, 2.6)], ST, seg=20), f))]
+
+
+# ------------------------------------------------------------------ 앞쪽
+def barrel(m0, t0, bead=True):
+    """맨 총열, 고리, 탄창관. m0 총구 어깨, t0 탄창관 끝"""
+    br = lathe('barrel', [(m0 - 13, 9.25), (m0 - 13, 9.8), (m0 - 12.5, 10.2), (m0 - .3, 10.2), (m0, 10.95), (m0 + 170, 11.1), (RF - 60, 12.4), (RF - 8, 12.9), (RF + 16, 12.9)], PH, seg=72); cut(br, lathe('c', [(m0 - 20, 9.3), (m0 + 90, 9.3), (m0 + 90, 0)], PH, seg=48)); weighted(br); L = [br]
+    tb = lathe('tube', [(t0, 11.4), (t0, TR0 - .7), (t0 + .7, TR0), (RF + 16, TR0)], PH, at=(0, 0, TZ), seg=64); L.append(weighted(tb)); g = lathe('gr', [(t0 + 9, 13.0), (t0 + 9, 15.6), (t0 + 10, 16.6), (t0 + 25, 16.6), (t0 + 26, 15.6), (t0 + 26, 13.0)], PH, at=(0, 0, TZ), seg=56); join(g, loft('web', [[(-m, y, z) for y, z in ((-w, -9.0), (-w * .78, TZ + 14), (w * .78, TZ + 14), (w, -9.0))] for m, w in ((t0 + 8, 5.0), (t0 + 11, 6.2), (t0 + 28, 6.2), (t0 + 40, 4.2))], PH)) if False else None
+    w = prism('web', [(t0 + 9.6, TZ + 15, 2), (t0 + 9.6, -7), (t0 + 44, -7), (t0 + 27, TZ + 15.4, 4), (t0 + 25.4, TZ + 13)], PH, -5.6, 5.6); join(g, w); cut(g, lathe('c', [(t0, TR0 - .1), (t0 + 60, TR0 - .1)], PH, at=(0, 0, TZ), seg=56)); cut(g, lathe('c', [(t0 - 9, 10.6), (t0 + 90, 10.6)], PH, seg=48)); L.append(fin(g, .5, 2))
+    if bead: p = loft('ped', [[(-m, y, z) for y, z in ((-w, 9.6), (-w * .55, h), (w * .55, h), (w, 9.6))] for m, w, h in ((m0 + 9, 3.0, 12.4), (m0 + 12, 3.6, SIGHT - 3.2), (m0 + 19, 3.6, SIGHT - 3.0), (m0 + 34, 3.0, 12.2))], PH); L += [fin(p, .5, 2), weighted(lathe('bead', [(-2.1 * cos(a), 2.1 * sin(a)) for a in [k * pi / 12 for k in range(13)]], BR, at=(-(m0 + 15.5), 0, SIGHT - 1.4), axis='z', seg=24))]
+    return L
+
+
+def bars(p1):
+    """앞손잡이 뒤로 나온 고리와 두 줄 작동봉"""
+    c = lathe('coll', [(p1 - 4, 13.6), (p1 - 4, 16.6), (p1 + 5.0, 16.6), (p1 + 6.0, 15.8), (p1 + 6.0, 13.6), (p1 - 4, 13.6)], PH, at=(0, 0, TZ), seg=56); L = [weighted(c)]
+    for e in (-1, 1): L.append(fin(prism('bar', [(p1 - 2, TZ - 4.4), (RF + 70, TZ - 4.4, 1), (RF + 70, TZ + 5.4, 1), (p1 - 2, TZ + 5.4)], PH, e * 13.65, e * 15.2), .3, 2))
+    return L
+
+
+def sect(w, zt, zb, K=26, e=2.7, cut_=0.):
+    """앞손잡이 단면: 위가 열린 U 모양의 겉면. 위쪽 두 모서리에서 시작해 아래로 돈다"""
+    zc = (zt + zb) / 2 + 2; O = []
+    for k in range(K + 1):
+        t = -pi * (k / K); O.append((w * np.sign(cos(t)) * abs(cos(t)) ** (2 / e), zc + (zc - zb) * np.sign(sin(t)) * abs(sin(t)) ** (2 / e)))
+    return [(w * .93, zt), (w * .985, zt - 3)] + O + [(-w * .985, zt - 3), (-w * .93, zt)]
+
+
+def pump(p0, p1, n):
+    """골이 진 앞손잡이"""
+    R_ = []; W, ZT, ZB = 21.0, -5.0, TZ - 20.4; pit = (p1 - p0 - 34) / n
+    def add(m, d, e=1.): S_ = sect(W * e - d, ZT - (1 - e) * 20, ZB + (1 - e) * 26 + d); R_.append([(-m, y, z) for y, z in S_])
+    add(p0, 1.6, .93); add(p0 + 1.4, .4, .95); add(p0 + 5, 0, .97); add(p0 + 14, 0)
+    for i in range(n):
+        a = p0 + 17 + pit * i
+        for u, d in ((.10, 0), (.20, .35), (.30, 1.7), (.42, 2.1), (.58, 2.1), (.70, 1.7), (.80, .35), (.90, 0)): add(a + pit * u, d)
+    add(p1 - 14, 0); add(p1 - 5, 0, .98); add(p1 - 1.2, .4, .97); add(p1, 1.6, .95); o = loft('pump', R_, PO); cut(o, lathe('c', [(p0 - 9, 14.4), (p1 + 9, 14.4)], PO, seg=48)); cut(o, box('c', p0 - 9, p1 + 9, -13.0, 13.0, TZ, 5, PO)) if False else None; cut(o, lathe('c', [(p0 - 9, TR0 + .5), (p1 + 9, TR0 + .5)], PO, at=(0, 0, TZ), seg=48)); return [weighted(o)] + bars(p1)
+
+
+def railpump(p0, p1):
+    """세 면에 레일이 달린 앞손잡이"""
+    P = [(-15.4, -7.6, 1.5), (-17.6, -13, 2), (-17.6, TZ - 10, 3), (-10, TZ - 17.6, 3), (10, TZ - 17.6, 3), (17.6, TZ - 10, 3), (17.6, -13, 2), (15.4, -7.6, 1.5)]; o = bar('rpump', P, AN, p0, p1); cut(o, lathe('c', [(p0 - 9, 14.4), (p1 + 9, 14.4)], AN, seg=48)); cut(o, lathe('c', [(p0 - 9, TR0 + .5), (p1 + 9, TR0 + .5)], AN, at=(0, 0, TZ), seg=48)); H = []
+    for e in (-1, 1):
+        for i in range(5): c = prism('c', [(-7, -2.2, 2.1), (7, -2.2, 2.1), (7, 2.2, 2.1), (-7, 2.2, 2.1)], AN, 12, 40, 6); c.data.transform(TR(p0 + 19 + 27.0 * i, 0, TZ) @ RX(-45 if e > 0 else -135)); H.append(c)
+    cut(o, lump('c', H, AN)); L = [fin(o, .6, 2, 28)]; n = int((p1 - p0 - 8 - 4.777) / 10.007) + 1; L0 = (n - 1) * 10.007 + 4.777; s = (p0 + p1 - L0) / 2
+    for t in (90, 180, 270): r = picatinny('prail', s, n, 23.4, AN, 0, base=0.6); r.data.transform(TR(0, 0, TZ) @ RX(t)); L.append(fin(r, .28, 1, 30))
+    return L + bars(p1)
+
+
+def shield(a, b):
+    """총열 위 구멍 뚫린 방열판"""
+    R0, R1, A = 15.6, 16.8, radians(118); K = 32; T_ = [-A + 2 * A * k / K for k in range(K + 1)]; S_ = [(R1 * sin(t), R1 * cos(t)) for t in T_] + [(R0 * sin(t), R0 * cos(t)) for t in reversed(T_)]; o = bar('shield', S_, PH, a, b); H = []; n = int((b - a - 20) / 19.0)
+    for r, t in enumerate((-78, -39, 0, 39, 78)):
+        for i in range(n - (r % 2)): c = lathe('c', [(10, 4.9), (24, 4.9)], PH, axis='z', seg=16); c.data.transform(TR(a + 16 + 19.0 * i + (9.5 if r % 2 else 0), 0, 0) @ RX(t)); H.append(c)
+    cut(o, lump('c', H, PH)); L = [round_x(fin(o, .3, 1, 38), 24)]
+    for m in (a + 5, b - 5):
+        c = lathe('band', [(m - 4.2, 12.0), (m - 4.2, 17.0), (m - 3.8, 17.4), (m + 3.8, 17.4), (m + 4.2, 17.0), (m + 4.2, 12.0)], PH, seg=48); cut(c, box('c', m - 9, m + 9, -30, 30, -40, -9.0, PH)); L.append(fin(c, .3, 1, 50))
+    return L
+
+
+def ghost(m):
+    """고리형 가늠쇠"""
+    b = prism('gb', [(m - 11, 15.2), (m - 11, 17.0, 1), (m - 7, 18.4, 1), (m + 9, 18.4, 1), (m + 14, 17.0, 1), (m + 14, 15.2)], PH, -7.6, 7.6); join(b, lathe('gh', [(m - 6, 8.4), (m - 6, 10.6), (m + 7, 10.6), (m + 7, 8.4), (m - 6, 8.4)], PH, at=(0, 0, SIGHT + 3.2), seg=44)); cut(b, lathe('c', [(m - 20, 8.4), (m + 20, 8.4)], PH, at=(0, 0, SIGHT + 3.2), seg=44)); return [fin(b, .4, 2), fin(prism('gpst', [(m - 1.5, 15), (m - 1.5, SIGHT, .4), (m + 2.0, SIGHT, .4), (m + 4.0, 15)], PH, -1.0, 1.0), .2)]
+
+
+# ------------------------------------------------------------------ 탄창관 끝 (원점이 관 끝의 가운데)
+def cap():
+    a = lathe('cap', [(9.0, 13.4), (9.0, 15.0), (8.2, 15.8), (-9.0, 15.8), (-11.4, 14.6), (-13.4, 11.4), (-14.2, 7.0), (-14.4, 0), ], PH, seg=72); H = []
+    for i in range(24): H.append(lathe('c', [(-6.6, 1.05), (9.6, 1.05)], PH, at=(0, 16.1 * cos(i * pi / 12), 16.1 * sin(i * pi / 12)), seg=6))
+    cut(a, lump('c', H, PH)); fin(a, .3, 1, 30); s = lathe('stud', [(-22.0, 0), (-22.0, 3.4), (-21, 4.2), (-17.4, 4.2), (-16.4, 3.0), (-14, 3.0), (-13.8, 4.4), (-12, 4.4)], PH, seg=28); cut(s, lathe('c', [(-9, 1.3), (9, 1.3)], PH, at=(19.4, 0, 0), axis='y', seg=16)); return [a, fin(s, .25, 2)]
+
+
+def extension():
+    e0 = -90.; t = lathe('xt', [(-10, TR0), (e0 + 16, TR0)], PH, seg=64); n = lathe('xn', [(12, 13.4), (12, 14.6), (11.2, 15.4), (-11.2, 15.4), (-12, 14.6), (-12, 13.0)], PH, seg=72); H = [lathe('c', [(-9, .95), (9.6, .95)], PH, at=(0, 15.7 * cos(i * pi / 14), 15.7 * sin(i * pi / 14)), seg=8) for i in range(28)]; cut(n, lump('c', H, PH)); fin(n, .3, 1, 30)
+    c = lathe('xc', [(e0 + 18, 13.0), (e0 + 18, 14.8), (e0 + 17, 15.4), (e0 + 4, 15.4), (e0 + 1.4, 14.2), (e0, 11.4), (e0, 0)], PH, seg=64); H = [lathe('c', [(e0 + 5.6, .9), (e0 + 15.6, .9)], PH, at=(0, 15.6 * cos(i * pi / 12), 15.6 * sin(i * pi / 12)), seg=8) for i in range(24)]; cut(c, lump('c', H, PH)); fin(c, .3, 1, 30); return [weighted(t), n, c] + clamp(-46, -26)
+
+
+def clamp(a, b):
+    """관과 총열을 함께 무는 고리"""
+    u = -TZ; o = lathe('cl', [(a, 16.6), (b, 16.6)], AN, seg=56); join(o, lathe('cl2', [(a, 14.6), (b, 14.6)], AN, at=(0, 0, u), seg=56)); join(o, prism('cw', [(a, 6), (a, u - 4), (b, u - 4), (b, 6)], AN, -12.4, 12.4)); cut(o, lathe('c', [(a - 5, TR0 + .02), (b + 5, TR0 + .02)], AN, seg=56)); cut(o, lathe('c', [(a - 5, 11.05), (b + 5, 11.05)], AN, at=(0, 0, u), seg=56)); m = (a + b) / 2
+    for e in (-1, 1): cut(o, box('c', a - 5, b + 5, e * 11.0 - .6, e * 11.0 + .6, 6, 24, AN)) if False else None
+    fin(o, .6, 2, 30); return [o] + [weighted(lathe('cs', [(-13.6, 0), (-13.6, 3.0), (-12.9, 3.6), (12.9, 3.6), (13.6, 3.0), (13.6, 0)], ST, at=(-m + d, 0, 15.4 + TR0 - 13.2), axis='y', seg=28)) for d in (0,)]
+
+
+# ------------------------------------------------------------------ 개머리판
+J = RB - .3                                                                                        # 몸통과 만나는 면
+
+
+def butt(o, m0, wood=False):
+    """개머리판 뒤를 잘라 고무 받침을 만든다"""
+    p = slab(copy(o, RU), m0 + (1.6 if wood else .5), None); L = [p]
+    if wood: L.append(settle(slab(copy(o, PO), m0 + .25, m0 + 1.35)))
+    o = slab(o, None, m0); G_ = [prism('c', [(m0 + 40, z), (m0 + 40, z + 2.2), (m0 - 9, z + 2.2), (m0 - 9, z)], RU, -40, 40) for z in ()]; settle(p); return L
+
+
+def st_wood():
+    """나무 개머리판"""
+    b = RB; P = [(b - 20, -4.9), (b + 4, -5.4), *spl((b + 14, -8.5), (b + 30, -15.5), (b + 50, -21.0), (b + 74, -22.6), (b + 100, -22.4), (b + 180, -28.4), (b + 344, -40.8)), (b + 347, -41.0, 5), (b + 351, -100), (b + 345, -163, 9), *spl((b + 330, -161.0), (b + 220, -128), (b + 120, -98.0), (b + 84, -88.6), (b + 62, -83.0), (b + 46, -73.0), (b + 34, -60.0), (b + 20, -50.4), (b + 6, -46.4)), (b - 20, -45.4)]
+    W = lambda m, z: np.interp(m - b, [0, 30, 62, 110, 200, 330], [15.9, 16.4, 17.0, 19.4, 21.6, 22.2]); R = lambda m, z: np.interp(m - b, [0, 26, 60, 130, 330, 344, 352], [14.4, 16, 16.8, 18.6, 18.0, 13, 8]); o = slab(puff('wstock', P, WD, W, R, step=7., grid=11., k=7), J, None); L = butt(o, b + 331, True); settle(o); return [o] + L
+
+
+def st_poly():
+    """권총손잡이가 달린 플라스틱 개머리판"""
+    b = RB; P = [(b - 20, -4.9), (b + 4, -5.4), *spl((b + 16, -9.6), (b + 34, -18.0), (b + 56, -23.4), (b + 84, -24.6), (b + 120, -25.4), (b + 344, -36.0)), (b + 348, -36.2, 6), (b + 351, -100), (b + 346, -165, 10), *spl((b + 330, -163.0), (b + 260, -132.0), (b + 180, -98.0), (b + 140, -82.6), (b + 112, -74.6), (b + 92, -75.4), (b + 80, -84.0), (b + 79.6, -98.0), (b + 87, -124.0), (b + 94, -146.0)), (b + 96.6, -154.0, 5), (b + 60, -164.0, 7), *spl((b + 56.4, -154.0), (b + 49.0, -136.0), (b + 43.6, -124.0), (b + 41.6, -114.0), (b + 34.6, -98.0), (b + 28.0, -84.0), (b + 22.4, -70.0), (b + 16.0, -57.0), (b + 6, -47.4)), (b - 20, -45.4)]
+    def W(m, z): u = m - b; g = np.clip((-z - 62) / 26, 0, 1) * np.clip((112 - u) / 22, 0, 1); w = np.interp(u, [0, 30, 60, 110, 200, 330], [15.9, 15.9, 16.2, 17.6, 20.2, 21.4]); return w + g * (np.interp(-z, [80, 110, 135, 165], [14.4, 15.4, 15.6, 16.8]) - w)
+    def R(m, z): u = m - b; g = np.clip((-z - 62) / 26, 0, 1) * np.clip((112 - u) / 22, 0, 1); r = np.interp(u, [0, 26, 60, 130, 330, 344, 352], [14.4, 15.4, 15.6, 14.0, 13.0, 11, 7]); r += g * (13.6 - r); return np.where((z < -146) & (u < 110), np.minimum(r, np.interp(-z, [146, 158], [13.6, 5.5])), r)
+    Z = [([(b + 33, -80, 6), (b + 66, -72, 6), (b + 72, -84, 6), (b + 80, -118, 4), (b + 86.6, -143, 5), (b + 62.6, -149, 5), (b + 51.4, -121, 6)], 'checker', .35)]; o = slab(puff('pstock', P, PT, W, R, step=6., grid=9.5, k=7, zones=Z), J, None); L = butt(o, b + 328); settle(o); return [o] + L
+
+
+def st_grip():
+    """권총손잡이만"""
+    b = RB; P = [(b - 20, -4.9), (b + 3, -5.6), *spl((b + 13, -9.4), (b + 30, -17.6), (b + 46, -29.6), (b + 60, -48.0), (b + 72, -74.0), (b + 82, -102.0), (b + 90.4, -128.0), (b + 94, -142.0)), (b + 95.6, -149.0, 9), (b + 56, -158.6, 8), *spl((b + 53.4, -148.0), (b + 48.0, -133.6), (b + 41.4, -124.6), (b + 40.8, -112.0), (b + 33.2, -102.6), (b + 32.0, -90.0), (b + 24.8, -79.6), (b + 21.6, -66.0), (b + 14.6, -54.0), (b + 5, -47.0)), (b - 20, -45.4)]
+    W = lambda m, z: np.interp(-z, [0, 40, 60, 90, 120, 150], [15.9, 15.9, 15.2, 16.4, 16.8, 18.0]); R = lambda m, z: np.interp(-z, [0, 40, 70, 140, 158], [14.4, 14.6, 14.4, 14.0, 6.5]); Z = [([(b + 31, -62, 6), (b + 55, -54, 6), (b + 66, -74, 6), (b + 82, -118, 6), (b + 88, -138, 5), (b + 60, -145, 5), (b + 50, -122, 6), (b + 38, -88, 6)], 'checker', .35)]; o = settle(slab(puff('pgrip', P, RU, W, R, step=5., grid=8., k=7, zones=Z), J, None)); c = lathe('sc', [(0, 0), (0, 4.0), (-1.2, 4.6), (-2.2, 4.6), (-2.2, 0)], ST, axis='z', seg=28); c.data.transform(TR(b + 76.6, 0, -153.4) @ RY(-13.5)); return [o, weighted(c)]
+
+
+def build():
+    G = {}; G['body'] = dict(main=receiver() + plate(), topmount=topmount(), bolt=bolt(), trigger=(trigger(), (-(RF + 162), 0, BOT + 2)), lifter=lifter(), rounds=rounds())
+    G['front/std'] = dict(main=barrel(0, TUBE['std']), pump=pump(170, 335, 13)); G['front/short'] = dict(main=barrel(114.3, TUBE['short']), pump=pump(223, 335, 8)); G['front/rail'] = dict(main=barrel(0, TUBE['rail'], False) + shield(62, RF - 3) + ghost(74), pump=railpump(176, 335))
+    G['stock/wood'] = dict(main=st_wood()); G['stock/poly'] = dict(main=st_poly()); G['stock/grip'] = dict(main=st_grip()); G['mag/5'] = dict(main=cap()); G['mag/7'] = dict(main=extension()); return G
