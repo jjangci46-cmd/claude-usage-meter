@@ -6,7 +6,7 @@ html, body { height: 100%; overflow: hidden; background: #000; color: var(--ink)
 #cv { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; outline: 0; }
 kbd { font: 700 13px/1 'PX', 'Malgun Gothic', sans-serif; padding: 5px 9px; border: 1px solid #d8d4e066; border-radius: 6px; background: #000a; color: #ffe9c4; white-space: nowrap; }
 .bar { display: block; position: relative; overflow: hidden; } .bar u, .bar s { position: absolute; inset: 0; transform-origin: 0 50%; text-decoration: none; }
-#hud, #world { position: fixed; inset: 0; pointer-events: none; opacity: 0; transition: opacity .4s; } .play #hud, .play #world { opacity: 1; } .cine #hud, .cine #world { opacity: 0; }
+#hud, #world { position: fixed; inset: 0; pointer-events: none; opacity: 0; transition: opacity .4s; } .play #hud, .play #world { opacity: 1; } .cine #hud, .cine #world { opacity: 0; } #hud { text-shadow: 0 1px 3px #000d, 0 0 6px #0008; }
 #me { position: absolute; left: 34px; bottom: 32px; width: min(390px, 34vw); }
 #hp { height: 17px; background: #08080bcc; border-radius: 2px 12px 2px 2px; box-shadow: 0 0 0 1px #d8d4e055, 0 2px 10px #0008; } #hp u { background: linear-gradient(#ff8a6a, #c22a24 55%, #8c161a); } #hp s { background: #ffe6b8; } #hp em { position: absolute; right: 9px; top: 0; font: 700 13px/17px 'PX', 'Malgun Gothic', sans-serif; text-shadow: 0 1px 3px #000; }
 #mp { height: 8px; margin-top: 5px; width: 82%; background: #08080bcc; border-radius: 2px 7px 2px 2px; box-shadow: 0 0 0 1px #8fd0ff44; } #mp u { background: linear-gradient(90deg, #2f6fd8, #7fe0ff); box-shadow: 0 0 12px #4ab0ff; }

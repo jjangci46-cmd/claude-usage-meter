@@ -7,7 +7,7 @@ export function tickJobs(dt) { for (const j of [...R.jobs]) { if (j.run !== R.ru
 export const wait = s => new Promise((ok, no) => R.jobs.push({ run: R.run, s, t: 0, ok, no })), until = f => new Promise((ok, no) => R.jobs.push({ run: R.run, f, t: 0, ok, no }));
 export const T = { skip: false }; export const skip = () => { T.skip = true; };
 export const FACE = { calm: [0, 0, 0], sad: [0, 0.9, 0], cry: [0.15, 1, 0], angry: [1, 0, 0], hard: [0.6, 0, 0], smile: [0, 0, 0.42], joy: [0, 0, 1], soft: [0, 0.4, 0.28], fear: [0.2, 0.75, 0], wry: [0.3, 0, 0.3] };
-export const NAME = { dowun: '차도운', yuna: '서유나', mata: '마태식', voice: '명부', kallen: '칼렌', jeok: '적귀', old: '노인', lost: '버려진 짐꾼', burden: '서른일곱', gubaek: '구백진', agent: '길드 요원', news: '뉴스', silvaen: '실바엔', scribe: '필경사', rhoden: '로덴', kal: '칼렌', maya: '마야', aug: '오귀스트', saseo: '사서', kain: '카인', oh: '오태산', hunter: '헌터', first: '책의 첫 주인', mangeun: '만근', smith: '외눈 대장장이', oni: '도깨비 장사꾼', irae: '한이레', chief: '협회장' };
+export const NAME = { dowun: '차도운', yuna: '서유나', mata: '마태식', voice: '명부', kallen: '칼렌', jeok: '적귀', old: '노인', lost: '버려진 짐꾼', burden: '서른일곱', gubaek: '구백진', agent: '길드 요원', news: '뉴스', silvaen: '실바엔', scribe: '필경사', rhoden: '로덴', kal: '칼렌', maya: '마야', aug: '오귀스트', saseo: '사서', boy: '아이', seo: '윤서', ailen: '에일렌', kain: '카인', oh: '오태산', hunter: '헌터', first: '책의 첫 주인', mangeun: '만근', smith: '외눈 대장장이', oni: '도깨비 장사꾼', irae: '한이레', chief: '협회장' };
 export class Npc extends Fighter {
   constructor(kind, p, yaw, clip, o = {}) { super(kind, p, yaw, o); this.npc = true; this.who = o.who ?? kind; this.rim = 1.3; this.rest = clip; this.play(clip); this.animate(0.01); }
   update(dt) {

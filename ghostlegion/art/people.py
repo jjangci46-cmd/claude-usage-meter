@@ -449,5 +449,10 @@ def first(out):
     v, f = loft(P); m.add(v, f, ink, None, crease=30); v, f, u = tube([(p[0][0], (p[0][1] + p[2][1]) / 2, .011) for p in P[3:-2]], .0045, 5); m.add(v, f, M('#ff3a2a', .3, 0, glow=1.0), u); cast.hold(s, m, 'wpnR'); s.meta = dict(lining=[.10, .10, .12]); s.save(f'{out}/first.json')
 
 
-CAST = dict(dowun0=dowun0, dowun=dowun, yuna=yuna, mata=mata, ghoul=ghoul, boneman=boneman, headless=headless, dokk=dokk, jeok=lambda o: dokk(o, 'jeok', True), lost=lost, burden=burden, agent=agent, gubaek=gubaek, elf=elf, silvaen=silvaen, inkman=inkman, scribe=scribe, irae=irae, mangeun=mangeun, kain=kain, kallen=kallen, sworn=sworn, rhoden=rhoden, auguste=auguste, maya=maya, saseo=saseo, first=first, drown=drown, drowncap=lambda o: drown(o, 'drowncap', True))
+def boy(out):
+    """아이. 해진 솜저고리, 헝클어진 머리"""
+    s = Person('c', 1.30); coat(s, '#8a7a66', '#5a4e42', None, None, hem=.52, gap=(.0, .05), tails=False, piping=False, chest='#9a8a74', collar='#e0d8c8', cuff='#5a4e42'); s.skirt_weights(BELT - .02, .6); pants(s, '#a89a86', '#8a7c6a', .4, '#4a3a2c'); s.hairtex = strands('#0a0808', '#1c1614', '#4a3c36'); s.skin(f'{out}/boy.webp', iris=['#0c0806', '#3a2618', '#7a5638', '#e8d8c8'], brow=['#1a1210', '#2a1e1a'], face=hairline('#1a1210'), tint=(1.0, .95, .92), size=1024); s.belt(BELT * .74, M('#5a4e42', .8, 0, 'cloth', tile=3), .04, .010, LEB) if False else None; s.meta = dict(lining=[.3, .26, .2]); s.save(f'{out}/boy.json')
+
+
+CAST = dict(dowun0=dowun0, dowun=dowun, yuna=yuna, mata=mata, ghoul=ghoul, boneman=boneman, headless=headless, dokk=dokk, jeok=lambda o: dokk(o, 'jeok', True), lost=lost, burden=burden, agent=agent, gubaek=gubaek, elf=elf, silvaen=silvaen, inkman=inkman, scribe=scribe, irae=irae, mangeun=mangeun, kain=kain, kallen=kallen, sworn=sworn, rhoden=rhoden, auguste=auguste, maya=maya, saseo=saseo, first=first, boy=boy, drown=drown, drowncap=lambda o: drown(o, 'drowncap', True))
 if __name__ == '__main__': [CAST[n](sys.argv[1]) for n in sys.argv[2:] or CAST]

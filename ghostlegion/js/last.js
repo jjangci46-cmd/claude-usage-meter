@@ -1,0 +1,39 @@
+// 4부의 우두머리들: 잿빛 숲의 여왕, 그리고 책의 첫 주인
+import { sin, cos, clamp, lerp, turn, wrap, d2, yawTo, fwd, add, scl, max, min, abs, rnd, PI, TAU } from './math.js';
+import { lvDmg, lvHp, lob } from './foes.js'; import { Duelist, pool } from './bosses.js'; import { Silvaen, shaft } from './elves.js'; import { spikes } from './beasts.js'; import { G } from './game.js'; import { Snd } from './sound.js'; import { phantom, RED, chain } from './hunters.js';
+// 여왕: 실바엔보다 느리지만 화살비가 숲처럼 자란다
+export class Queen extends Silvaen {
+  constructor(p, yaw, o = {}) { super(p, yaw, { ...o, K: { mesh: 'silvaen', hp: [2800, 4400, 5500][G.diff] * lvHp(), po: 280, idle: 'd:idle', run: 6.6, near: 2.8, ring: 7, wise: 0, soul: 640, xp: 2600, k: 1.16, blade: [0.1, 0.80], atk: [['f_slash', 12, 1]], boss: 1 } }); this.shade = RED; this.trailC = [6, 1.0, 0.8]; this.nm = '에일렌'; }
+  sp3() { const r = Math.random(); r < 0.4 ? this.grove() : super.sp3(); }
+  // 뿌리의 숲: 도운을 둘러싸고 고리로 솟아 조여 온다
+  grove() { this.go('cast2'); this.kind2 = 'grove'; this.lay = []; this.hipYaw = 0; this.play('m_cast', { fade: 0.15, force: true, sp: 0.6 }); this.tell2(); this.i = 0; G.ui.skillName('잿빛 숲'); }
+  castBig(dt, d, to) { if (this.kind2 !== 'grove') return super.castBig(dt, d, to); this.sT += dt; const t = this.sT, H = G.hero; this.yaw = turn(this.yaw, to, 6, dt); if (this.i < 4 && t > 0.45 + this.i * 0.42) { const R = 7.4 - this.i * 1.9, n = max(6, Math.round(R * 2.6)), gap = rnd(TAU); for (let k = 0; k < n; k++) { const a = (k / n) * TAU; if (abs(wrap(a - gap)) < 0.5) continue; const q = add(H.p, [sin(a) * R, 0, cos(a) * R]); if (G.W.free(q[0], q[2], 0.2)) spikes(q, 0.9, { warn: 0.6, d: 16, n: 2, c: [6, 1.2, 0.8], glow: [0.8, 0.12, 0.08] }); } this.i++; Snd.at('stomp', H.p, 1.3, 0.7); } if (t > 2.7) { this.go('idle'); this.cd = rnd(0.3, 0.8); } }
+}
+const INK = [8, 0.9, 0.6], F1 = {
+  three: [['s1', 0.38, 17, { r: 3.5 }], ['s2', 0.26, 17, { r: 3.5, a: 3.2 }], ['s3', 0.32, 22, { r: 3.6 }]], stroke: [['g1', 0.50, 20, { r: 3.9, a: 1.6 }], ['g2', 0.36, 20, { r: 3.9, a: 1.6 }], ['h1', 0.46, 30, { big: 1, r: 3.9 }]], lunge: [['lunge', 0.42, 26, { far: 1, r: 3.8 }], ['s2', 0.28, 18, { r: 3.6, a: 3.2 }]], heavy: [['h1', 0.76, 40, { red: 1, big: 1, r: 4.0 }]],
+  whirl: [['whirl', 0.38, 19, { r: 4.0, a: 3.2 }], ['whirl', 0.26, 19, { r: 4.0, a: 3.2 }], ['g3', 0.44, 32, { big: 1, r: 4.0, boom: 1 }]], drop: [['plunge', 0.72, 40, { red: 1, big: 1, r: 4.4, a: 3.2, boom: 1, leap: 1 }]], dance: [['s1', 0.34, 15, { far: 1, r: 3.5 }], ['s2', 0.22, 15, { r: 3.5, a: 3.2 }], ['lunge', 0.28, 18, { far: 1, r: 3.8 }], ['g1', 0.26, 18, { r: 3.9, a: 1.6 }], ['h1', 0.44, 34, { big: 1, r: 4.0 }]],
+};
+export class First extends Duelist {
+  constructor(p, yaw, o = {}) { super('first', p, yaw, { K: { mesh: 'first', hp: [3000, 4800, 6000][G.diff] * lvHp() * (o.hpK ?? 1), po: 340, idle: 'idle', run: 6.4, near: 3.0, ring: 5.6, wise: 0, soul: 900, xp: 3200, k: 1.08, r: 0.5, blade: [0.1, 1.44], atk: [['atk1', 12, 1]], boss: 1 }, boss: true, L: F1, ...o }); this.trailC = INK; this.nm = '첫 주인'; this.lvl = o.lvl ?? 1; this.wing = 0; this.wingTo = 0; this.C = o.C ?? [0, 0]; this.R0 = o.R0 ?? 14; }
+  shock(g) { for (let i = 0; i < 9; i++) { const a = (i / 9) * TAU + 0.2; spikes(add(g, [sin(a), 0, cos(a)], 4.7), 1.1, { warn: 0.5, d: 18, n: 3, c: INK, glow: [0.9, 0.1, 0.07] }); } }
+  sp2(d) { const r = Math.random(); if (r < 0.34) return this.flashCut(this.stage > 1 ? 2 : 1); if (r < 0.7) return this.lines(); if (this.lvl > 1 && r < 0.86) return this.ink(); return this.waves(this.stage > 1 ? 3 : 2); void d; }
+  sp3() { const r = Math.random(); if (r < 0.4) return this.lines(); if (this.lvl > 2 && r < 0.75) return this.storm(); if (r < 0.75) return this.flashCut(3); return this.ink(); }
+  // 줄 긋기: 바닥에 그은 줄이 붉어졌다가 터진다. 줄과 줄 사이는 안전하다
+  lines() { this.go('cast2'); this.kind2 = 'lines'; this.lay = []; this.hipYaw = 0; this.play('m_cast', { fade: 0.15, force: true, sp: 0.7 }); this.tell2(); this.i = 0; this.LN = []; G.ui.skillName('줄 긋기'); }
+  ink() { this.go('cast2'); this.kind2 = 'ink'; this.lay = []; this.hipYaw = 0; this.play('b_throw', { fade: 0.12, force: true, sp: 1.1 }); this.tell2(); this.i = 0; }
+  // 낱장의 폭풍: 날개에서 글자가 비처럼 꽂힌다
+  storm() { this.go('cast2'); this.kind2 = 'storm'; this.lay = []; this.hipYaw = 0; this.play('roar', { fade: 0.15, force: true, sp: 0.55 }); this.tell2(); this.i = 0; G.ui.skillName('모든 이름'); }
+  castBig(dt, d, to) {
+    this.sT += dt; const t = this.sT, H = G.hero, k = this.kind2; if (k !== 'lines') this.yaw = turn(this.yaw, to, 5, dt);
+    if (k === 'lines') {
+      const N = this.stage > 1 || this.lvl > 1 ? 3 : 2, T = 0.95 / [0.85, 1, 1.12][G.diff]; if (this.i < N && t > 0.35 + this.i * 0.95) { this.LN.push({ t: 0, a: this.i % 2 ? PI / 2 : 0, off: rnd(-0.6, 0.6) + (this.i % 2 ? H.p[2] : H.p[0]) }); this.i++; }
+      for (const L of this.LN) { L.t += dt; const hot = L.t > T, W = 1.05, G2 = 4.2, f = [sin(L.a), 0, cos(L.a)], s = [cos(L.a), 0, -sin(L.a)]; for (let j = -4; j <= 4; j++) { const c0 = L.a ? [this.C[0], 0, L.off + j * G2] : [L.off + j * G2, 0, this.C[1]], off = abs(L.a ? c0[2] - this.C[1] : c0[0] - this.C[0]); if (off > this.R0) continue; const hl = Math.sqrt(max(0, this.R0 ** 2 - off ** 2)), y = G.W.y(c0[0], c0[2]) + 0.06, a = add([c0[0], y, c0[2]], f, -hl), b = add([c0[0], y, c0[2]], f, hl), w = hot ? W * clamp(1 - (L.t - T) / 0.3) : W, u = clamp(L.t / T); if (L.t < T + 0.3) G.R.ribbon([[add(a, s, w), add(a, s, -w)], [add(b, s, w), add(b, s, -w)]], hot ? [9, 1.4, 0.8] : [1.2 + 2.4 * u, 0.10, 0.07], hot ? 1 : 0.35 + 0.35 * u, 0.1, 0.9); if (hot && !L.b && G.R.q.part > 0.4) for (let i = 0; i < 5; i++) { const q = add(a, f, rnd(0, hl * 2)); G.fx.add({ k: 0, p: q, v: [rnd(-0.5, 0.5), rnd(3, 8), rnd(-0.5, 0.5)], l: rnd(0.3, 0.7), s: 0.10, s1: 0.03, c: [7, 0.8, 0.5], gr: 6 }); } if (hot && !L.hit && abs(L.a ? H.p[2] - c0[2] : H.p[0] - c0[0]) < W - 0.05 && !H.air) { L.hit = 1; H.hurt(24 * lvDmg(), { from: add(H.p, s, 0.5), foe: this, red: true }); } } if (hot && !L.b) { L.b = 1; Snd.sfx('wave', 0.7, 1.3); G.fx.shake(0.5); } }
+      if (t > 0.35 + N * 0.95 + 0.7) { this.go('idle'); this.cd = rnd(0.2, 0.7); } return;
+    }
+    if (k === 'ink') { const N = this.stage > 1 ? 7 : 5; if (this.i < N && t > 0.4 + this.i * 0.2) { const f = scl(fwd(H.vyaw ?? 0), H.spd * 0.5), q = this.i % 2 ? add(H.p, [rnd(-4, 4), 0, rnd(-4, 4)]) : add(H.p, f); lob(add(this.p, [0, 2.8, 0]), q, { d: 20 * lvDmg(), foe: this, r: 2.0, T: 0.9, c: [1.8, 0.2, 0.16] }); let w = 0; G.things.push({ update(x) { w += x; if (w > 0.9) { this.dead = true; pool([...q], 1.9, 4.5); } } }); this.i++; } if (t > 0.9 + N * 0.2) { this.go('idle'); this.cd = rnd(0.3, 0.8); } return; }
+    if (t > 0.6 && this.i < 34 && t > 0.6 + this.i * 0.075) { const f = scl(fwd(H.vyaw ?? 0), H.spd * 0.55), q = this.i % 4 ? add(H.p, [rnd(-7, 7), 0, rnd(-7, 7)]) : add(H.p, f); if (G.W.free(q[0], q[2], 0.2)) shaft(q, { T: 0.8, r: 1.05 }); this.i++; } if (t > 3.9) { this.go('idle'); this.cd = rnd(0.4, 0.9); } void d; void to;
+  }
+  // 낱장으로 된 날개
+  update(dt) { super.update(dt); this.wing += (this.wingTo - this.wing) * min(1, dt * 2); if (this.wing > 0.02 && !this.hide) { const c = this.at('chest'), R = [cos(this.yaw), 0, -sin(this.yaw)], B = fwd(this.yaw + PI), fl = sin(G.time * 1.6) * 0.14; for (const e of [-1, 1]) for (let r = 0; r < 3; r++) for (let i = 0; i < 13; i++) { const u = (i + 1) / 13, a = 0.95 - u * (0.9 + r * 0.5) + fl, L = (0.6 + u * (4.2 - r * 0.9)) * this.wing, p = add(add(add(c, R, e * cos(a) * L), [0, sin(a) * L + 0.4 - r * 0.3, 0]), B, 0.4 + 0.5 * u * u), g = 0.5 + 0.3 * sin(G.time * 3 + i + r); G.R.put(1, ...p, 0.13 + 0.05 * u, 1.5 + g, 1.35 + g * 0.5, 1.05 + g * 0.2, 0.3, R[0] * e * 0.30, 0.30 * sin(a) - 0.16 * r, R[2] * e * 0.30); if (i % 4 === 3) G.R.put(0, ...p, 0.9, 0.5, 0.10, 0.07, 0); } } }
+}
+void lerp; void d2; void yawTo; void phantom; void chain;

@@ -829,9 +829,120 @@ def library():
     v, f, u = lathe([(19.8, 21), (13, 25), (5, 27), (.001, 27.5)], 40); s.add(v, f[:, ::-1], M('#141c1a', .9, 0, 'ashlar', tile=.3), u, (0, 0, 92)); v, f, u = tube([(sin(a) * 6.4, 15.5, 92 + cos(a) * 6.4) for a in np.linspace(0, 2 * pi, 49)], .13, 6, False); s.add(v, f, G_(GN, .9), u); lamp(s, 0, 13.5, 92, .1, 14, 10); return s, None
 
 
+# ── 16장: 하늘이 뚫린 서울 ── 무너진 큰길(-6~92) → 파인 광장(중심 z=112)
+def hrui(X, Z): X, Z = np.asarray(X, float), np.asarray(Z, float); return .22 * fbm2(X, Z, .08, 4, 3) - 1.1 * np.clip(1 - np.hypot(X, Z - 112) / 21, 0, 1) ** .7
+def drui(X, Z): X, Z = np.asarray(X, float), np.asarray(Z, float); return np.maximum(np.minimum(np.minimum(10.0 - np.abs(X), Z + 7), 104 - Z), 20.5 - np.hypot(X, Z - 112))
+
+
+def ruin():
+    s = Level(); rs = np.random.RandomState(77); hf = lambda x, z: float(hrui(x, z)); C = ['#5a5c66', '#6a5a50', '#4a5260', '#70665c']
+    terrain(s, -46, 46, -14, 150, lambda X, Z: hrui(X, Z) + np.clip(-drui(X, Z) - 1.5, 0, 6) * .14, M('#3a3a42', .55, 0, 'dirt', tile=.4), 1.5, lambda X, Z: np.where((np.abs(np.asarray(X)) < .16)[..., None], np.array([1.7, 1.3, .3]), np.array([.85, .85, .92])))
+    for k in range(9):                                                                              # 기울거나 잘린 건물
+        for e in (-1, 1):
+            z = -2 + 12.4 * k + rs.uniform(-1, 1); x = e * (18.0 + rs.uniform(0, 3)); w, d, fl = rs.uniform(8, 11), rs.uniform(8, 10), int(rs.randint(3, 13)); T = ry(rs.uniform(-6, 6)) @ rz(e * -rs.uniform(0, 9) * (rs.rand() < .5)); col = C[k % 4]; B_ = lambda sz, p, m: s.m.add(move(box(sz, (0, 0, 0))[0], T, tuple(T @ V(*p) + V(x, -.6, z))), box(sz, (0, 0, 0))[1], m, crease=30)
+            for f in range(fl):
+                cut = 1.0 if f < fl - 2 else rs.uniform(.35, .85); B_((w * cut, .35, d), (e * w * (1 - cut) / 2, f * 3.1, 0), CONC); B_((w * cut * .96, 2.8, d * .94), (e * w * (1 - cut) / 2, f * 3.1 + 1.6, 0), M(col, .85, 0, 'plain', tile=.3))
+                for q in range(3): rs.rand() < .75 and B_((.10, 1.5, 1.6), (-e * w * .49 + e * w * (1 - cut), f * 3.1 + 1.7, -d * .3 + q * d * .3), G_('#ff9a4a', float(rs.uniform(.4, .9))) if rs.rand() < .16 else M('#0a0c10', .1, .1))
+            for q in range(6): a = V(rs.uniform(-w / 2, w / 2), fl * 3.1 - rs.uniform(0, 3), rs.uniform(-d / 2, d / 2)); p = T @ a + V(x, -.6, z); v, f, u = tube([p, p + V(rs.uniform(-1, 1), rs.uniform(.5, 2.4), rs.uniform(-1, 1))], .05, 4); s.add(v, f, STEELM, u)
+            s.block(e * 16.6, z, 9, 11)
+    v, f = box((9, 34, 9), (0, 0, 0), .1); T = rz(62) @ ry(20); s.m.add(move(v, T, (15, 12.5, 82)), f, M('#4a5260', .8, 0, 'plain', tile=.3), None, crease=30); [s.m.add(move(box((9.1, .5, 9.1), (0, 0, 0))[0], T, tuple(T @ V(0, y, 0) + V(15, 12.5, 82))), box((9.1, .5, 9.1), (0, 0, 0))[1], CONC, None, crease=30) for y in np.arange(-16, 17, 3.2)]; s.block(9.4, 84, 3.2, 8)
+    for i in range(30):                                                                             # 하늘로 빨려 오르는 조각
+        a = rs.uniform(-1.3, 1.3); r_ = rs.uniform(16, 60); y = rs.uniform(12, 52); k = rs.uniform(.6, 4.2); s.m.add(move(box((k, k * rs.uniform(.3, 1), k * rs.uniform(.5, 1.3)), (0, 0, 0), .04)[0], ry(rs.uniform(0, 360)) @ rx(rs.uniform(0, 360)), (sin(a) * r_, y, 96 + cos(a) * r_ * .8)), box((k, k * .6, k), (0, 0, 0), .04)[1], CONC if i % 2 else M('#4a3a34', .9, 0, 'dirt', tile=.4), None, crease=30)
+    CC = ['#8a8d96', '#e8e8ec', '#20222a', '#5a1a1e', '#2a4a7a']
+    for k, (x, z, y, t) in enumerate(((5.4, 8, 24, None), (-6.0, 17, 150, rz(180)), (3.4, 29, -50, None), (-4.6, 39, 100, None), (6.6, 49, 10, rz(90)), (-6.4, 60, 200, None), (4.8, 70, 60, rz(180)), (-3.8, 81, -20, None))): car(s, x, z, y, CC[k % 5], t, hf(x, z) + (1.5 if t is not None else 0), k % 3 == 0)
+    car(s, -7.6, 90, 164, '#2a6a3a', None, hf(-7.6, 90), False, kind='bus')
+    for x, z, r_ in ((-2.6, 23, 1.2), (6.4, 37, 1.5), (-7.2, 50, 1.4), (1.8, 57, 1.1), (7.4, 76, 1.5), (-13, 104, 1.8), (13.4, 108, 1.7), (-12, 122, 1.8), (11.8, 123, 1.6)): s.rubble(x, z, r_, 13, hf(x, z), .6); s.block(x, z, r_ * 1.5, r_ * 1.5, 0, True)
+    for x, z, k in ((-6.2, 16.8, .9), (6.2, 50, 1.0), (4.6, 71, .8), (-9.4, 33, .7), (9.4, 60, .8), (-15.6, 110, .9), (15.8, 114, .9)): s.fire(x, hf(x, z) + .5, z, k, 3.4)
+    for x, z in ((-8.6, 5), (8.8, 24), (-8.8, 45), (8.6, 66), (-8.8, 88)): y = hf(x, z); t = rs.uniform(-16, 16); T = rz(t); v, f, u = tube([(0, 0, 0), (0, 5.4, 0), (-np.sign(x) * 1.2, 5.9, 0)], [.10, .07, .05], 7); s.m.add(move(v, T, (x, y, z)), f, STEELM, u); s.block(x, z, .4, .4, 0, True); lamp(s, x * .6, 4.2, z, .10, 3.4, 2 if z % 2 else 3)
+    for a in np.linspace(0, 2 * pi, 9)[:-1]: lamp(s, sin(a) * 15, 3.4, 112 + cos(a) * 15, .10, 5.6, 2 if int(a * 10) % 2 else 3)
+    for i in range(24): a = 2 * pi * i / 24 + rs.uniform(-.1, .1); r_ = rs.uniform(15.5, 18.5); s.m.add(move(box((rs.uniform(1.4, 3), .35, rs.uniform(1.4, 3)), (0, 0, 0), .03)[0], ry(np.degrees(a)) @ rx(-rs.uniform(12, 38)), (sin(a) * r_, hf(sin(a) * r_, 112 + cos(a) * r_) + .3, 112 + cos(a) * r_)), box((2, .35, 2), (0, 0, 0), .03)[1], ASPH, None, crease=30)
+    return s, hrui
+
+
+# ── 17장: 먹물 벌판 ── 두 군대가 만나는 넓은 들(-6~96)과 끝의 언덕(중심 z=100)
+def hfld(X, Z): return .55 * fbm2(X, Z, .035, 4, 13) + .08 * fbm2(X, Z, .3, 2, 6)
+def dfld(X, Z): X, Z = np.asarray(X, float), np.asarray(Z, float); return np.maximum(np.minimum(np.minimum(19.0 - np.abs(X), Z + 8), 92 - Z), 21.0 - np.hypot(X, Z - 98))
+
+
+def field_():
+    s = Level(); rs = np.random.RandomState(88); hf = lambda x, z: float(hfld(x, z)); INK = M('#050508', .03, .3, 'plain', tile=1); PAP = M('#c8bca0', .85, 0, 'plain', tile=.8); BN = M('#8a8478', .85, 0, 'rock', tile=.7)
+    terrain(s, -60, 60, -30, 150, lambda X, Z: hfld(X, Z) + np.clip(-dfld(X, Z) - 2, 0, 20) ** 1.1 * .16, M('#3a363a', .75, 0, 'dirt', tile=.35), 1.8, lambda X, Z: np.where((fbm2(X, Z, .10, 3, 4) > .35)[..., None], np.array([.42, .42, .48]), np.array([.9, .86, .86])))
+    for i in range(34): x, z = rs.uniform(-26, 26), rs.uniform(-6, 116); r_ = rs.uniform(.9, 2.8); v, f, u = ball((r_, .02, r_ * rs.uniform(.5, 1.1)), (x, hf(x, z) + .05, z), 16); s.add(v, f, INK, u)
+    for i in range(110):                                                                            # 땅에 꽂힌 창과 깃발
+        x, z = rs.uniform(-30, 30), rs.uniform(-10, 124); d = float(dfld(x, z)); y = hf(x, z) + max(0, -d - 2) ** 1.1 * .16
+        if d > 1 and abs(x) < 9 and rs.rand() < .75: continue
+        h = rs.uniform(2.0, 3.6); t = V(rs.uniform(-.5, .5), 1, rs.uniform(-.5, .5)); t = t / np.linalg.norm(t); p = V(x, y - .2, z); v, f, u = tube([p, p + t * h], .035, 5); s.add(v, f, M('#2a221e', .8, 0, 'planks', tile=2), u); v, f, u = lathe([(.05, 0), (.001, .34)], 4); s.m.add(move(v, None, tuple(p + t * h)), f, M('#8a8e98', .3, 1, 'metal', tile=2), u)
+        if rs.rand() < .34: q = 7; w = rs.uniform(.8, 1.4); a = rs.uniform(0, 2 * pi); dr = V(cos(a), 0, sin(a)); vv = np.array([p + t * (h - .15 - r2 * .9) + dr * w * c + V(0, -.12 * c * c + .06 * sin(c * 6 + r2 * 3), 0) for r2 in (0, .5, 1) for c in np.linspace(0, 1, q)]); g = grid(3, q); s.m.add(np.vstack([vv, vv]), np.vstack([g, g[:, ::-1] + len(vv)]), M('#5a1218' if rs.rand() < .5 else '#26242c', .9, 0, 'cloth', tile=1), None, crease=70)
+        d > 0 and s.block(x, z, .3, .3, 0, True)
+    for x, z, k, yw, t in ((-31, 20, 1.0, 30, 38), (33, 44, 1.3, -40, -46), (-35, 72, 1.5, 70, 30), (30, 96, 1.1, 10, -34), (0, 142, 2.4, 0, 16)):                                                # 반쯤 묻힌 거대한 책
+        T = ry(yw) @ rx(t) @ rz(rs.uniform(-10, 10))
+        for sz, p, m in (((12, 16, .8), (0, 0, 1.6), M('#2a1a1c', .6, 0, 'leather', tile=.3)), ((12, 16, .8), (0, 0, -1.6), M('#2a1a1c', .6, 0, 'leather', tile=.3)), ((11.4, 15.2, 2.6), (.3, 0, 0), PAP), ((.8, 16, 4.0), (-6, 0, 0), M('#2a1a1c', .6, 0, 'leather', tile=.3))): s.m.add(move(box(tuple(q * k for q in sz), tuple(q * k for q in p), .06)[0], T, (x, 3.2 * k, z)), box(tuple(q * k for q in sz), (0, 0, 0), .06)[1], m, crease=30)
+    for i in range(7): z = 4 + i * 13; [rib(s, e * 25, z, e * -90, 5.4, rs.uniform(7, 11), .55, BN, i, .12, hf(e * 25, z) + 1.0) for e in (-1, 1)] if False else [s.add(*(lambda g: (g[0], g[1], BN, g[2]))(tube([(e * 24, 0, z), (e * 25.5, 6, z + 1), (e * 21, 11, z + 2), (e * 15, 12.6, z + 2)], [.8, .66, .5, .06], 8)), crease=80) for e in (-1, 1)]
+    for i in range(18): a = 2 * pi * i / 18; r_ = 20.5; lamp(s, sin(a) * r_, 3.0, 98 + cos(a) * r_, .10, 5.4, 2 if i % 3 else 3) if i % 2 == 0 else None
+    for z in np.arange(2, 86, 12): [lamp(s, e * 15.5, 2.8, z + (4 if e > 0 else 0), .10, 5.0, 2 if e > 0 else 1) for e in (-1, 1)]
+    for i in range(12): a = 2 * pi * i / 12; x, z = sin(a) * 19.4, 98 + cos(a) * 19.4; abs(x) > 7 and (s.box((1.0, rs.uniform(2.5, 5.5), .9), (x, hf(x, z) + 1.2, z), M('#2e2a30', .85, 0, 'ashlar', tile=.5), np.degrees(a), .06), s.block(x, z, 1.1, 1.1))
+    return s, hfld
+
+
+# ── 18장: 눈 내리는 마을 ── 돌담길(-6~70) → 서당 마당(중심 z=88)
+XV = lambda Z: 3.2 * np.sin(np.asarray(Z, float) * .07) * np.clip(np.asarray(Z, float) / 10, 0, 1) * np.clip((66 - np.asarray(Z, float)) / 14, 0, 1)
+def hvil(X, Z): return .16 * fbm2(X, Z, .07, 3, 15) + np.clip(np.asarray(Z, float) / 88, 0, 1) * 1.2
+def dvil(X, Z): X, Z = np.asarray(X, float), np.asarray(Z, float); return np.maximum(np.minimum(np.minimum(4.6 - np.abs(X - XV(Z)), Z + 7), 80 - Z), 15.8 - np.hypot(X, Z - 88))
+
+
+def village():
+    s = Level(); rs = np.random.RandomState(99); SN = M('#e2eaf4', .8, 0, 'plain', tile=.5); WD = M('#4a3626', .85, 0, 'planks', tile=.8); MU = M('#a8977c', .95, 0, 'dirt', tile=.5); TH = M('#8a7a58', .95, 0, 'hair', tile=.8); STN = M('#6a6c74', .9, 0, 'rock', tile=.6); hf = lambda x, z: float(hvil(x, z)); PA = '#ffc88a'; xv = lambda z: float(XV(z))
+    terrain(s, -44, 44, -16, 130, lambda X, Z: hvil(X, Z) + np.clip(-dvil(X, Z) - 3, 0, 40) ** 1.25 * .12 + .10 * np.clip(-dvil(X, Z), 0, 1), SN, 1.4, lambda X, Z: np.where((np.abs(np.asarray(X) - XV(Z)) < 1.5)[..., None] & (np.asarray(Z) < 78)[..., None], np.array([.70, .68, .70]), np.array([1, 1, 1.02])))
+    def house(x, z, yw, w=6.4, d=4.2, lit=True, big=False):
+        T = ry(yw); y = hf(x, z); at = V(x, y, z); B_ = lambda sz, p, m: s.m.add(move(box(sz, (0, 0, 0), .02)[0], T, tuple(T @ V(*p) + at)), box(sz, (0, 0, 0), .02)[1], m, crease=30); B_((w + 1.4, .5, d + 1.4), (0, .15, 0), STN); B_((w, 2.4, d), (0, 1.5, 0), MU); [B_((.24, 2.6, .24), (a * w / 2, 1.6, b * d / 2), WD) for a in (-1, -.33, .33, 1) for b in (-1, 1)]; [B_((w + .1, .2, .24), (0, q, b * d / 2), WD) for q in (.5, 2.7) for b in (-1, 1)]
+        for a in (-.66, 0, .66):
+            B_((w * .24, 1.5, .08), (a * w / 2, 1.45, d / 2 + .06), G_(PA, .85) if lit and (a != 0 or big) else M('#c8bca0' if lit else '#3a3a40', .9)); [B_((.04, 1.5, .10), (a * w / 2 + q * w * .06, 1.45, d / 2 + .08), WD) for q in (-1, 0, 1)]; [B_((w * .24, .04, .10), (a * w / 2, 1.45 + q * .36, d / 2 + .08), WD) for q in (-1.5, -.5, .5, 1.5)]
+        n, k = 9, 9; P = np.array([(a * (w / 2 + .9) * (1 - .30 * abs(b) ** 0 * 0), 2.7 + 1.9 * (1 - abs(b) ** 1.7) * (1 - .22 * abs(a) ** 3) - .1, b * (d / 2 + 1.0)) for b in np.linspace(-1, 1, k) for a in np.linspace(-1, 1, n)]); g = face_up(P, grid(k, n)); s.m.add(move(P, T, tuple(at)), g, SN, None, smooth=True); s.m.add(move(P - V(0, .34, 0), T, tuple(at)), np.vstack([g, g[:, ::-1]]), TH, None, smooth=True); E_ = [i for i in range(n)] + [n * j + n - 1 for j in range(1, k)] + [n * (k - 1) + i for i in range(n - 2, -1, -1)] + [n * j for j in range(k - 2, 0, -1)]; q = np.vstack([P[E_], P[E_] - V(0, .36, 0)]); m_ = len(E_); f = np.array([t for i in range(m_) for t in ((i, (i + 1) % m_, i + m_), ((i + 1) % m_, (i + 1) % m_ + m_, i + m_))]); s.m.add(move(q, T, tuple(at)), np.vstack([f, f[:, ::-1]]), TH, None, crease=60)
+        s.block(x, z, w + .8, d + .8, yw); lit and lamp(s, *(T @ V(0, 1.6, d / 2 + 1.5) + at), .10, 3.4, 11)
+    for x, z, yw, l in ((-9.4, 4, 74, 1), (9.8, 9, -80, 1), (-8.2, 19, 96, 0), (11.6, 23, -96, 1), (-7.6, 34, 84, 1), (10.0, 39, -76, 0), (-10.4, 49, 80, 1), (8.2, 54, -100, 1), (-9.8, 64, 98, 0), (10.6, 68, -70, 1), (-20, 12, 60, 1), (21, 30, -60, 1), (-21, 42, 110, 1), (20, 60, -110, 1)): house(x, z, yw, rs.uniform(5.6, 7.2), rs.uniform(3.8, 4.6), bool(l))
+    house(0, 101.6, 180, 11.0, 5.4, True, True); sign(s, '글 읽는 집', (0, hf(0, 98) + 3.0, 98.3), 180, .42, '#2a1c14', '#c8b488', glow=.0, box=True)
+    for e in (-1, 1):                                                                               # 돌담
+        for z in np.arange(-5, 74, 1.15):
+            x = xv(z) + e * 5.3
+            if rs.rand() < .10: continue
+            for q in range(2): v, f, u = ball((rs.uniform(.38, .52), rs.uniform(.26, .34), rs.uniform(.5, .68)), (x + rs.uniform(-.1, .1), hf(x, z) + .2 + .48 * q, z + rs.uniform(-.15, .15)), 7); s.add(v, f, STN, u, crease=30)
+            v, f, u = ball((.46, .13, .66), (x, hf(x, z) + 1.0, z), 8); s.add(v, f, SN, u)
+        s.block(e * 5.6, 34, .6, .6, 0, True)
+    for x, z, h in ((-6.8, 12, 7), (7.2, 30, 8), (-6.6, 56, 7.5), (13, 82, 9), (-13.4, 84, 8.5), (-12, 98, 8), (12.6, 99, 9), (-16, 28, 8), (17, 48, 9)): tree(s, x, z, h, .30, '#3a3a40', 0, 1.0, int(abs(x) * 7), hf(x, z) + (0 if abs(x) < 14 else 1.0), 0, True, bark=M('#3a302a', .9, 0, 'planks', tile=1))
+    for i in range(9): a = 2 * pi * (i + .5) / 9; x, z = sin(a) * 13.8, 88 + cos(a) * 13.8; z < 97 and (s.box((.16, 1.7, .16), (x, hf(x, z) + .8, z), WD), lantern(s, x, hf(x, z) + 1.75, z, .20, PA, 1.2), lamp(s, x * .95, hf(x, z) + 1.9, 88 + (z - 88) * .95, .08, 4.4, 11), s.block(x, z, .4, .4, 0, True))
+    for z in np.arange(4, 74, 9.5): e = 1 if int(z) % 2 else -1; x = xv(z) + e * 4.4; s.box((.12, 1.9, .12), (x, hf(x, z) + .9, z), WD); lantern(s, x, hf(x, z) + 1.95, z, .17, PA, 1.2); lamp(s, x - e * .4, hf(x, z) + 1.9, z, .08, 3.4, 11)
+    s.box((2.2, .5, 1.1), (-4.6, hf(-4.6, 92) + .3, 92), WD, 14, .03); s.block(-4.6, 92, 2.3, 1.3, 14, True); v, f, u = lathe([(.9, 0), (.95, .7), (.7, .72), (.66, .2), (.001, .18)], 16); s.add(v, f, STN, u, (5.4, hf(5.4, 91), 91)); s.block(5.4, 91, 1.9, 1.9, 0, True)
+    for i in range(22): a = rs.uniform(0, 2 * pi); r_ = rs.uniform(100, 145); h = rs.uniform(20, 46); x, z = sin(a) * r_, 45 + cos(a) * r_; v, f, u = lathe([(h * 1.15, -6), (h * .7, h * .3), (h * .25, h * .75), (.01, h)], 8); s.add(v, f, SN if i % 2 else M('#8a9ab4', .9, 0, 'plain', tile=.1), u, (x, 0, z), crease=30)
+    return s, hvil
+
+
+# ── 19장: 마지막 장 ── 하늘의 구멍 안. 떠 있는 책장 길(-4~34) → 둥근 책상(중심 z=54)
+def dvoi(X, Z): X, Z = np.asarray(X, float), np.asarray(Z, float); return np.maximum(np.minimum(np.minimum(3.4 - np.abs(X), Z + 6), 42 - Z), 18.4 - np.hypot(X, Z - 54))
+
+
+def void_():
+    s = Level(); rs = np.random.RandomState(101); PAP = M('#d8ccb0', .7, 0, 'plain', tile=.6); PP = M('#e8dcc0', .7, 0, 'plain', tile=.5, glow=.12); ED = M('#1a1418', .5, 0, 'leather', tile=.6); GO = M('#b8923e', .3, 1, 'metal', tile=1); INK = M('#050508', .03, .3, 'plain', tile=1); LN = M('#2a2430', .8)
+    for i, z in enumerate(np.arange(-7, 40, 4.6)):                                                   # 책장 길: 커다란 책들
+        y = 0; s.box((7.6, .5, 4.5), (0, -.27, z), PAP, rs.uniform(-1.5, 1.5), .04); s.box((8.0, .16, 4.7), (0, -.58, z), ED, 0, .04); [s.box((6.0 - (q % 3) * .8, .012, .07), (-.4 * (q % 2), .012, z - 1.7 + .48 * q), LN) for q in range(8)]
+    disc(s, (0, 0, 54), 19.6, PP, .004); v, f, u = lathe([(19.6, .0), (19.8, -.5), (19.4, -1.4), (14, -3.6), (.001, -5)], 56); s.add(v, f if np.cross(v[f[0][1]] - v[f[0][0]], v[f[0][2]] - v[f[0][0]]) @ V(v[f[0][0]][0], 0, v[f[0][0]][2]) > 0 else f[:, ::-1], ED, u, (0, 0, 54))
+    for rr, w in ((18.8, .16), (17.9, .06), (9.0, .06)): v, f, u = tube([(sin(a) * rr, .02, 54 + cos(a) * rr) for a in np.linspace(0, 2 * pi, 73)], w, 5, False, flat=(1, .2)); s.add(v, f, GO if rr > 10 else LN, u)
+    for q in range(-15, 16):                                                                        # 바닥 가득한 글줄. 마지막 줄만 비어 있다
+        z = q * 1.1; L = np.sqrt(max(0, 17.2 ** 2 - z * z)); x = -L + 1
+        if q == -15 or abs(q) == 20: continue
+        while x < L - 1.4: w = rs.uniform(.5, 1.7); s.box((min(w, L - 1 - x), .010, .16), (x + w / 2, .012, 54 + z), LN); x += w + rs.uniform(.2, .45)
+    for i in range(26):                                                                             # 떠 있는 기둥과 책
+        a = 2 * pi * i / 26 + rs.uniform(-.1, .1); r_ = rs.uniform(26, 58); y = rs.uniform(-16, 24); k = rs.uniform(1.2, 5.0); T = ry(rs.uniform(0, 360)) @ rx(rs.uniform(-50, 50)) @ rz(rs.uniform(-40, 40)); at = (sin(a) * r_, y, 50 + cos(a) * r_)
+        for sz, p, m in (((2.0, .24, 2.8), (0, .42, 0), ED), ((2.0, .24, 2.8), (0, -.42, 0), ED), ((1.9, .64, 2.65), (.04, 0, 0), PAP), ((.2, 1.0, 2.8), (-1.0, 0, 0), ED)): s.m.add(move(box(tuple(c * k for c in sz), tuple(c * k for c in p), .02)[0], T, at), box(tuple(c * k for c in sz), (0, 0, 0), .02)[1], m, crease=30)
+    for i in range(12): a = 2 * pi * (i + .5) / 12; x, z = sin(a) * 18.9, 54 + cos(a) * 18.9; (z > 38 or abs(x) > 5) and (candles(s, x, z, 0, 6, i, 1.4), lamp(s, x * .94, 2.4, 54 + (z - 54) * .94, .08, 5.0, 11 if i % 2 else 2))
+    for z in (0, 9, 18, 27): [candles(s, e * 3.5, z, 0, 4, int(z) + (e > 0), 1.2) for e in (-1, 1)]; lamp(s, 0, 4, z, .06, 4.0, 11)
+    for i in range(8): a = 2 * pi * i / 8 + .4; r_ = 22; links_(s, [(sin(a) * 19.6, -.4, 54 + cos(a) * 19.6), (sin(a) * 30, 9, 54 + cos(a) * 30), (sin(a) * 40, 34, 54 + cos(a) * 40)], .34, M('#3a3a44', .4, .9, 'metal', tile=1))
+    lamp(s, 0, 9, 54, .08, 15, 9); return s, None
+
+
 if __name__ == '__main__':
     n, out = sys.argv[1:3]; os.makedirs(os.path.dirname(out), exist_ok=True); q = int(os.environ.get('RAYS', 0))
     if n == 'city': s, hf = city(); bake(s, out, (-28, 28, -10, 154), CITY, (.42, .66, .62), (1.2, 1.5, 2.6), hf, eyes_y=(.7, 1.9, 4.0), extra_eyes=[(x, y, z) for x in (-6, 0, 6) for y in (6, 12) for z in (-8, 20, 60, 105, 140)], sky=SK2 + '/seoul.npy', skyk=1.1, rays=q or 110, chunk=16, xs=(-9, 9), cut=2.6)
+    if n == 'dawn': s, hf = city(); s.fires = [q for q in s.fires if len(q) > 5 and q[5] not in (0, 2, 3)] or s.fires[:6]; bake(s, out, (-28, 28, -10, 154), CITY, (-.35, .40, .85), (6.4, 4.4, 2.8), hf, eyes_y=(.7, 1.9, 4.0), extra_eyes=[(x, y, z) for x in (-6, 0, 6) for y in (6, 12) for z in (-8, 20, 60, 105, 140)], sky=SK2 + '/dawn.npy', skyk=1.3, rays=q or 90, chunk=16, xs=(-9, 9), cut=2.6)
     if n == 'subway': s, hf = subway(); bake(s, out, (-30, 30, -6, 226), lambda X, Z: dsub(X, Z) > 0, (0, 1, .1), (0, 0, 0), hf, eyes_y=(.7, 1.9, 3.4), extra_eyes=[(x, D2 + y, z) for x in (-12, 0, 12) for y in (6, 9) for z in (186, 196, 208)], sky=SK2 + '/dark.npy', skyk=.6, rays=q or 110, chunk=16, xs=(-9, 9), cut=2.4)
     if n == 'crypt': s, hf = crypt(); bake(s, out, (-22, 22, -6, 118), lambda X, Z: dcry(X, Z) > 0, (0, 1, .1), (0, 0, 0), hf, eyes_y=(.7, 1.9, 3.6), extra_eyes=[(x, y, z) for x in (-10, 0, 10) for y in (6, 12, 18) for z in (52, 70, 90, 105)], sky=SK2 + '/dark.npy', skyk=.7, rays=q or 120, chunk=16, xs=(-9, 9), cut=2.4)
     if n == 'dump': s, hf = dump(); bake(s, out, (-28, 28, -6, 138), lambda X, Z: ddump(X, Z) > 0, (0, 1, .1), (0, 0, 0), hf, eyes_y=(.7, 1.9, 3.2), extra_eyes=[(x, DY + y, z) for x in (-10, 0, 10) for y in (5, 8) for z in (104, 112, 122)], sky=SK2 + '/dark.npy', skyk=.7, rays=q or 110, chunk=16, xs=(-9, 9), cut=2.4)
@@ -845,3 +956,7 @@ if __name__ == '__main__':
     if n == 'keep': s, hf = keep(); bake(s, out, (-22, 22, -10, 128), lambda X, Z: dkee(X, Z) > 0, (-.5, .62, -.45), (1.8, 2.5, 4.4), hf, eyes_y=(.7, 1.9, 3.8), extra_eyes=[(x, y, z) for x in (-10, 0, 10) for y in (5, 9) for z in (-4, 20, 46, 62)] + [(x, y, z) for x in (-6, 0, 6) for y in (5, 10) for z in (82, 94, 104, 112)], sky=SK2 + '/seoul.npy', skyk=2.6, rays=q or 90, chunk=16, xs=(-9, 9), cut=2.6)
     if n == 'train': s, hf = train(); bake(s, out, (-14, 14, -8, 108), lambda X, Z: dtra(X, Z) > 0, (-.4, .7, -.4), (1.5, 2.0, 3.4), hf, eyes_y=(.7, 1.9, 3.8), extra_eyes=[(x, y, z) for x in (-5, 0, 5) for y in (5, 9) for z in (36, 50, 64, 76, 90, 100)] + [(x, 4, z) for x in (-3, 3) for z in (0, 10, 20)], sky=SK2 + '/dark.npy', skyk=2.4, rays=q or 90, chunk=16, xs=(-9, 9), cut=2.6)
     if n == 'library': s, hf = library(); bake(s, out, (-22, 22, -9, 112), lambda X, Z: dlib(X, Z) > 0, (0, 1, .1), (0, 0, 0), hf, eyes_y=(.7, 1.9, 3.6), extra_eyes=[(x, y, z) for x in (-8, 0, 8) for y in (6, 12) for z in (25, 51, 84, 92, 100)] + [(0, 6, z) for z in (0, 12, 38, 64)], sky=SK2 + '/dark.npy', skyk=.8, rays=q or 90, chunk=16, xs=(-9, 9), cut=2.4)
+    if n == 'ruin': s, hf = ruin(); bake(s, out, (-28, 28, -8, 138), lambda X, Z: drui(X, Z) > 0, (.25, .70, -.55), (3.0, 1.5, 1.6), hf, eyes_y=(.7, 1.9, 4.0), extra_eyes=[(x, y, z) for x in (-8, 0, 8) for y in (6, 12) for z in (-4, 24, 52, 80, 112, 124)], sky=SK2 + '/hole.npy', skyk=1.8, rays=q or 90, chunk=16, xs=(-9, 9), cut=2.8)
+    if n == 'field': s, hf = field_(); bake(s, out, (-34, 34, -14, 126), lambda X, Z: dfld(X, Z) > 0, (.25, .70, -.55), (3.0, 1.5, 1.6), hf, eyes_y=(.7, 1.9, 4.4), extra_eyes=[(x, y, z) for x in (-14, 0, 14) for y in (6, 12) for z in (-4, 24, 52, 80, 100)], sky=SK2 + '/hole.npy', skyk=2.0, rays=q or 90, chunk=18, xs=(-12, 12), cut=3.0)
+    if n == 'village': s, hf = village(); bake(s, out, (-24, 24, -9, 110), lambda X, Z: dvil(X, Z) > 0, (-.5, .62, -.45), (1.9, 2.5, 4.2), hf, eyes_y=(.7, 1.9, 3.8), extra_eyes=[(x, y, z) for x in (-6, 0, 6) for y in (5, 9) for z in (0, 20, 40, 60, 84, 94)], sky=SK2 + '/winter.npy', skyk=1.5, rays=q or 90, chunk=16, xs=(-9, 9), cut=2.6)
+    if n == 'void': s, hf = void_(); bake(s, out, (-22, 22, -9, 76), lambda X, Z: dvoi(X, Z) > 0, (-.1, .75, -.60), (2.2, 2.0, 1.8), hf, eyes_y=(.7, 1.9, 4.0), extra_eyes=[(x, y, z) for x in (-12, 0, 12) for y in (5, 10) for z in (0, 24, 44, 60)], sky=SK2 + '/void.npy', skyk=2.2, rays=q or 90, chunk=16, xs=(-9, 9), cut=2.6)

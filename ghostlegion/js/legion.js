@@ -35,7 +35,7 @@ export function call(quiet) {
 export const near = () => (G.inv.auth ? G.foes.filter(f => f.dead && !f.took && !f.noRide && TYPE[f.type] && !f.air && f.goneT > 0.4 && d2(f.p, G.hero.p) < 6) : []);
 export function take() {
   const L = near(), v = G.inv, h = G.hero; if (!L.length) { G.ui.toast('적을 이름이 곁에 없다'); return false; } h.wave(); Snd.sfx('memory', 0.7, 1); Snd.sfx('ok', 0.6, 0.8); G.fx.ring(h.p, 6, C2, 0.5); for (const f of L) { f.took = true; const T = TYPE[f.type], c = { k: f.type, n: f.boss ? f.nm ?? T[5] : T[5], boss: !!f.boss }; bind(f); if (v.crew.length < crewMax() || c.boss) v.crew.push(c); else { const i = v.crew.reduce((b, q, j) => (!q.boss && (b < 0 || TYPE[q.k][3] < TYPE[v.crew[b].k][3]) ? j : b), -1); if (i >= 0 && TYPE[v.crew[i].k][3] < T[3]) v.crew[i] = c; else { v.soul += 12; continue; } }
-    if (G.onDuty !== false && out().length < limit()) { G.onDuty = true; const at = [...f.p]; let t = 0; G.things.push({ update(dt) { t += dt; if (t > 0.75) { this.dead = true; if (v.crew.includes(c) && G.onDuty) { const m = raise(c, out().length); if (m && G.W.free(at[0], at[2], 0.4)) m.p = [at[0], G.W.y(at[0], at[2]), at[2]]; } } } }); } }
+    if (!G.noCall && G.onDuty !== false && out().length < limit()) { G.onDuty = true; const at = [...f.p]; let t = 0; G.things.push({ update(dt) { t += dt; if (t > 0.75) { this.dead = true; if (v.crew.includes(c) && G.onDuty) { const m = raise(c, out().length); if (m && G.W.free(at[0], at[2], 0.4)) m.p = [at[0], G.W.y(at[0], at[2]), at[2]]; } } } }); } }
   Sys.board([`이름 ${L.length}개를 적었다`, `고스트 ${v.crew.length} / ${crewMax()}`], { t: 1.6 }); G.ui.skillName('내 것이 되어라'); G.saveGame?.(); return true;
 }
 // 몸이 검게 타 사라지고, 흰 불만 남는다
