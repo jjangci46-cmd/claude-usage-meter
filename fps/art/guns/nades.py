@@ -25,7 +25,7 @@ def torus(n, c, R, r, m, rot=None, seg=48, k=10): P = [Vector((R * cos(a), 0, R 
 
 def wrap(s, size, z0, az, rad, m, sphere=0, up=.10):
     """둥근 몸통에 감기는 글자. rad 반지름, sphere 면 공"""
-    o = text('t', s, size, (0, 0, 0), Matrix.Identity(3), m, .04)
+    o = T.text('t', s, size, (0, 0, 0), Matrix.Identity(3), m, .04)
     for v in o.data.vertices:
         x, y, h = v.co; q = rad + up + h
         if sphere: la = (z0 + y) / rad; a = az + x / (rad * cos(z0 / rad)); v.co = (q * cos(la) * cos(a), q * cos(la) * sin(a), q * sin(la))
@@ -102,8 +102,8 @@ def knife():
     from scipy.interpolate import PchipInterpolator as PC
     L = []; X0, X1 = 66.0, 246.0; T0 = 2.35; top = PC([60, 176, 190, 206, 224, 246], [13.6, 13.6, 11.4, 7.6, 3.2, -1.4]); bot = PC([60, 196, 212, 226, 238, 246], [-15.0, -15.0, -13.8, -10.8, -5.8, -1.7]); up = Matrix.Identity(3); R_ = []; X = sorted(set(np.r_[np.linspace(X0, 78, 7), np.linspace(78, 176, 12), np.linspace(176, X1, 26)].round(3))); lo = {}
     for x in X:
-        zt, zb = float(top(x)), float(bot(x)); h = zt - zb; k = float(np.clip((x - 72) / 7, 0, 1)); q = float(np.clip((X1 - x) / 40, 0, 1)) ** .5; tt = T0 * (.35 + .65 * q); zg = zb + min(11.5, h * .52) * k + .6 * (1 - k); eb = .10 + (tt - .5) * (1 - k); s = float(np.clip((x - 174) / 10, 0, 1)); ts = (tt - .45) * (1 - s) + .14 * s; hs = .5 + s * min(5.2, h * .30); fd = .85 * float(np.clip(min(x - 80, 170 - x) / 7, 0, 1)) ** .6 if 80 < x < 170 else 0; lo[x] = zg
-        f1, f0 = (9.6, 3.2) if x < 172 else (zg + (zt - hs - zg) * .72, zg + (zt - hs - zg) * .25); S = [(ts, zt), (tt, zt - hs), (tt, f1 + .9 if x < 172 else f1 + .05 * h), (tt - fd, f1), (tt - fd, f0), (tt, f0 - .9 if x < 172 else f0 - .05 * h), (tt, zg), (eb, zb)]; R_.append([(x, y, z) for y, z in S] + [(x, -y, z) for y, z in reversed(S)])
+        zt, zb = float(top(x)), float(bot(x)); h = zt - zb; k = float(np.clip((x - 72) / 7, 0, 1)); q = float(np.clip((X1 - x) / 40, 0, 1)) ** .5; tt = T0 * (.35 + .65 * q); zg = zb + min(11.5, h * .52) * k + .6 * (1 - k); eb = .10 + (tt - .5) * (1 - k); s = float(np.clip((x - 174) / 10, 0, 1)); ts = (tt - .45) * (1 - s) + .14 * s; hs = min(.5, h * .2) + s * min(5.2, h * .30); fd = .85 * float(np.clip(min(x - 80, 170 - x) / 7, 0, 1)) ** .6 if 80 < x < 170 else 0; lo[x] = zg
+        f1, f0 = (9.6, 3.2) if x < 172 else (zg + (zt - hs - zg) * .72, zg + (zt - hs - zg) * .25); S = [(ts, zt), (tt, zt - hs), (tt, f1 + .9 if x < 172 else f1 + .03 * h), (tt - fd, f1), (tt - fd, f0), (tt, f0 - .9 if x < 172 else f0 - .03 * h), (tt, zg), (eb, zb)]; R_.append([(x, y, z) for y, z in S] + [(x, -y, z) for y, z in reversed(S)])
     b = T.outward(loft('blade', R_, BL)); b.data.materials.append(mat(SS)); xs = np.array(X); zs = np.array([lo[x] for x in X])
     for p in b.data.polygons:                                                                       # 갈아 세운 날만 밝은 쇠
         c = p.center
@@ -112,12 +112,12 @@ def knife():
     # 손막이
     g = T.puff('guard', [(-67.2, 19.5, 3), (-62.0, 19.5, 2), (-62.0, -24.0, 2), (-68.6, -25.6, 3), (-69.4, -22.0, 3), (-66.4, -14, 8)], ST, 8.6, 1.5, 5, 3); L.append(g); weighted(g)
     # 손잡이: 가운데가 살짝 굵은 타원 기둥에 둥근 홈
-    Z = [(-62.5, 0, 0)]; P = [(62.4, 10.6, 14.6), (60.6, 11.4, 15.4)]; wd = PC([-60, -40, -6, 24, 48, 60], [11.8, 11.2, 12.0, 11.4, 11.0, 11.6]); ht = PC([-60, -40, -6, 24, 48, 60], [15.6, 14.4, 15.6, 14.6, 14.2, 15.4]); x = 57.0
+    P = [(62.4, 10.6, 14.6), (60.6, 11.4, 15.4)]; wd = PC([-60, -40, -6, 24, 48, 60], [11.8, 11.2, 12.0, 11.4, 11.0, 11.6]); ht = PC([-60, -40, -6, 24, 48, 60], [15.6, 14.4, 15.6, 14.6, 14.2, 15.4]); x = 57.0
     for i in range(9):
         for d, c in ((0, 0), (-.5, 1.1), (-1.2, 1.55), (-2.0, 1.55), (-2.7, 1.1), (-3.2, 0)): P.append((x + d, float(wd(x + d)) - c, float(ht(x + d)) - c))
         x -= 3.2; [P.append((x - e, float(wd(x - e)) + .12, float(ht(x - e)) + .12)) for e in (3.2, 6.6)]; x -= 9.8
     P = [p for p in P if p[0] > -58] + [(-59.6, 11.9, 15.8), (-61.4, 11.0, 14.8)]; hd = loft('handle', [[(x, y, z) for y, z in T.oval(w, h, -h, 2.35, 40)] for x, w, h in P], RU); L.append(weighted(hd))
-    pm = loft('pommel', [[(x, y, z) for y, z in T.oval(w, h, -h, 2.5, 40)] for x, w, h in ((-60.8, 11.2, 15.2), (-61.4, 12.0, 16.0), (-68.4, 12.4, 16.6), (-70.0, 11.8, 16.0), (-70.9, 10.4, 14.4))], ST); cut(pm, lathe('c', [(-20, 2.6), (20, 2.6)], ST, at=(-66, 0, -10.0), axis='y', seg=20)) if False else None; L.append(fin(pm, .25, 1, 40)); L.append(weighted(lathe('pin', [(-12.9, 0), (-12.9, 1.9), (12.9, 1.9), (12.9, 0)], SS, at=(-65.0, 0, 0), axis='y', seg=20))); return dict(main=L)
+    pm = loft('pommel', [[(x, y, z) for y, z in T.oval(w, h, -h, 2.5, 40)] for x, w, h in ((-60.8, 11.2, 15.2), (-61.4, 12.0, 16.0), (-68.4, 12.4, 16.6), (-70.0, 11.8, 16.0), (-70.9, 10.4, 14.4))], ST); L.append(fin(pm, .25, 1, 40)); L.append(weighted(lathe('pin', [(-12.9, 0), (-12.9, 1.9), (12.9, 1.9), (12.9, 0)], SS, at=(-65.0, 0, 0), axis='y', seg=20))); return dict(main=L)
 
 
-def build(): return {'frag': frag(), 'flash': flash(), 'smoke': smoke(), 'knife': knife()}
+def build(): return {k: {q: T.strip(v) if k != 'knife' else v for q, v in d.items()} for k, d in {'frag': frag(), 'flash': flash(), 'smoke': smoke(), 'knife': knife()}.items()}

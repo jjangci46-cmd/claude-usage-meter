@@ -7,10 +7,10 @@ function geo(B, m, full) {
   const at = (C, [o, n]) => new C(B, o, n), g = new T.BufferGeometry(), p = at(Uint16Array, m.p), P = new Float32Array(p.length); for (let i = 0; i < P.length; i++) P[i] = (p[i] / 65535) * m.k + m.lo[i % 3];
   g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('normal', new T.BufferAttribute(at(Int16Array, m.n), 3, true)); g.setAttribute('uv', new T.BufferAttribute(at(Uint16Array, m.uv), 2, true)); if (full) { g.setAttribute('tangent', new T.BufferAttribute(at(Int16Array, m.t), 4, true)); g.setAttribute('kind', new T.BufferAttribute(at(Uint8Array, m.kind), 1)); } g.setIndex(new T.BufferAttribute(at(m.w === 2 ? Uint16Array : Uint32Array, m.ix), 1)); g.computeBoundingSphere(); return g;
 }
-// 모형과 그림을 읽는다. lite 면 적이 들 가벼운 총만
-export function asset(id, lite) {
-  const k = id + (lite ? ':lite' : ''); if (cache.has(k)) return cache.get(k);
-  const p = (async () => { const j = await (await fetch(`${DIR}/${id}.json`)).json(), B = await inflate(j.gz), big = id === 'attach' || id === 'nades' ? TEX.small : TEX.max, mx = lite ? 512 : big, [base, orm, normal] = await Promise.all(['base', 'orm', 'normal'].map(n => tex(`${DIR}/${id}_${n}.webp`, n === 'base', lite ? 4 : 8, n === 'base' ? mx : Math.min(mx, 2048)))), t = { base, orm, normal }; const a = { id, j, t, sock: {}, geo: {}, lo: j.lo ? geo(B, j.lo) : null }; for (const s in j.sockets) a.sock[s] = V(...j.sockets[s].slice(0, 3)); if (!lite) for (const m in j.mesh) a.geo[m] = { g: geo(B, j.mesh[m], true), pivot: V(...j.mesh[m].pivot) }; return a; })(); cache.set(k, p); p.catch(() => cache.delete(k)); return p;
+// 모형과 그림을 읽는다
+export function asset(id) {
+  const k = id; if (cache.has(k)) return cache.get(k);
+  const p = (async () => { const j = await (await fetch(`${DIR}/${id}.json`)).json(), B = await inflate(j.gz), big = id === 'attach' || id === 'nades' ? TEX.small : TEX.max, mx = big, [base, orm, normal] = await Promise.all(['base', 'orm', 'normal'].map(n => tex(`${DIR}/${id}_${n}.webp`, n === 'base', 8, n === 'base' ? mx : Math.min(mx, 2048)))), t = { base, orm, normal }; const a = { id, j, t, sock: {}, geo: {}, lo: j.lo ? geo(B, j.lo) : null, def: j.default }; for (const s in j.sockets) a.sock[s] = V(...j.sockets[s].slice(0, 3)); for (const m in j.mesh) a.geo[m] = { g: geo(B, j.mesh[m], true), pivot: V(...j.mesh[m].pivot) }; return a; })(); cache.set(k, p); p.catch(() => cache.delete(k)); return p;
 }
 export function forget(keep) { for (const [k, p] of cache) if (!keep.has(k)) { cache.delete(k); p.then(a => { for (const n in a.t) a.t[n].dispose(); for (const n in a.geo) a.geo[n].g.dispose(); a.lo?.dispose(); }).catch(() => {}); } }
 
@@ -31,6 +31,7 @@ const SCOPE = { vertexShader: RET.vertexShader, fragmentShader: `uniform sampler
     c = mix(c, rc, m * .97); c *= sh; gl_FragColor = vec4(mix(vec3(.0015), c, uOn), 1.); }` };
 const glass = (tint, op) => plain(new T.MeshPhysicalMaterial({ color: 0x000000, transparent: true, opacity: op, roughness: 0.02, metalness: 0, ior: 1.9, specularColor: new T.Color(tint), envMapIntensity: 1.1, depthWrite: false }));
 
+const NONE = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: T.DoubleSide });
 export class Weapon extends T.Group {
   static async load(id, build) { const b = fill(id, build), need = await Promise.all([asset(id), asset('attach').catch(() => null)]); return new Weapon(id, b, need[0], need[1]); }
   constructor(id, build, A, X) {
@@ -40,7 +41,7 @@ export class Weapon extends T.Group {
   s(name) { return this.sock[name] || this.sock[`front/${this.build.front}:${name}`] || this.sock[`stock/${this.build.stock}:${name}`] || null; }
   put(key, g, mat, parent = this) { const o = new T.Mesh(g.g, mat); o.position.copy(g.pivot); o.userData.home = g.pivot.clone(); o.userData.key = key; o.receiveShadow = true; parent.add(o); return o; }
   assemble() {
-    const { A, X, build: b, st } = this, on = new Set(['body', `front/${b.front}`, `stock/${b.stock}`, `mag/${b.mag}`]); for (const k in A.sock) this.sock[k] = A.sock[k].clone(); const irons = b.optic === 'none'; on.add(irons && A.geo['iron/up|main'] ? 'iron/up' : 'iron/std');
+    const { A, X, build: b, st } = this, id0 = this.gid, on = new Set(['body', `front/${b.front}`, `stock/${b.stock}`, `mag/${b.mag}`]); for (const k in A.sock) this.sock[k] = A.sock[k].clone(); const irons = b.optic === 'none'; on.add(irons && A.geo['iron/up|main'] ? 'iron/up' : 'iron/std');
     for (const k in A.geo) { const [mod, part] = k.split('|'); if (!on.has(mod)) continue; if (part === 'rounds') { this.caseG = A.geo[k].g; continue; } if (irons && /sidemount|topmount|optplate/.test(part)) continue; const o = this.put(k, A.geo[k], this.mat); if (mod.startsWith('mag/')) { const t = this.s('tube'); if (t && !this.st.act.includes('mag') && this.gid === 'm870') o.position.add(t), o.userData.home.copy(o.position); this.part.mag ||= o; if (part !== 'main') this.part['mag_' + part] = o; } else if (mod === 'body' || !/^main$/.test(part)) this.part[part] = o; else this.part[mod.split('/')[0]] = o; }
     // 부착물
     this.att = {}; const add = (slot, key, at, rot = 0) => { if (!X || !at || !X.geo[key + '|main']) return null; const g = new T.Group(); g.position.copy(at); g.rotation.z = rot; for (const k in X.geo) if (k.startsWith(key + '|')) { const o = this.put(k, X.geo[k], this.xmat, g); g.userData[k.split('|')[1]] = o; } this.add(g); this.att[slot] = g; return g; };
@@ -50,13 +51,14 @@ export class Weapon extends T.Group {
     // 눈높이: 조준기가 있으면 유리 가운데, 없으면 가늠자
     const S = st.sight, O = this.att.optic; this.sight = null; if (S && O) { const c = this.s('optic').clone(); c.y += S.h; this.eyeAt = V(0, c.y, c.z + S.z[0] + (S.relief || (S.type === 1 ? 0.135 : st.side ? 0.26 : 0.100))); const host = O, mk = (z, m, r = S.r) => { const o = new T.Mesh(S.rect && r === S.r ? new T.PlaneGeometry(S.rect[0] * 2, S.rect[1] * 2) : new T.CircleGeometry(r, 48), m); o.position.set(0, S.h, z); host.add(o); return o; };
       if (S.mag) { this.scope = mk(S.z[0] - 0.0005, new T.ShaderMaterial({ ...SCOPE, uniforms: { uTex: { value: null }, uEye: { value: V(0, 0, 1) }, uRad: { value: S.r }, uOn: { value: 0 }, uType: { value: S.type }, uGain: { value: 1 }, uRelief: { value: S.relief } } })); const f = mk(S.z[1] + 0.001, glass('#7a5cff', 0.25), S.type === 3 ? 0.0225 : 0.0150); f.rotation.y = Math.PI; f.material.side = T.DoubleSide; f.material.opacity = 0.9; } else { const f = mk(S.z[1], glass('#ff6a4a', 0.09)), r = mk(S.z[0], glass('#6ab8ff', 0.05)); f.renderOrder = 3; r.renderOrder = 4; this.dot = mk(S.z[0] - 0.0006, new T.ShaderMaterial({ ...RET, uniforms: { uEye: { value: V(0, 0, 1) }, uOn: { value: 1 }, uType: { value: S.type }, uNight: LIT.uNight, uR: { value: new T.Vector2(...(S.rect || [0, 0])) } }, transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor })); this.dot.renderOrder = 5; } this.sight = S; }
-    else { const i = this.s('irons') || V(0, 0.05, 0.5); this.eyeAt = V(0, i.y, i.z + (st.side ? 0.30 : 0.075)); }
-    this.traverse(o => { if (o.isMesh) o.frustumCulled = false; }); this.grip = this.s('grip') || V(0, -0.055, 0.55); this.lo = A.lo; this.magHome = this.part.mag ? this.part.mag.position.clone() : V(); if (this.part.sidemount && irons) this.part.sidemount.visible = false;
+    else { const i = this.s('irons') || V(0, 0.05, 0.5); this.eyeAt = V(0, i.y, i.z + (st.side ? 0.30 : { ak: 0.235, m870: 0.12, m249: 0.10 }[id0] ?? 0.075)); }
+    if (A.lo) { const o = new T.Mesh(A.lo, NONE); o.castShadow = true; o.userData.shade = 1; this.add(o); } this.traverse(o => { if (o.isMesh) o.frustumCulled = false; }); this.grip = this.s('grip') || V(0, -0.055, 0.55); this.lo = A.lo; this.magHome = this.part.mag ? this.part.mag.position.clone() : V(); if (this.part.sidemount && irons) this.part.sidemount.visible = false;
   }
   // 눈의 위치를 유리 기준으로 넘긴다
   eye(cam) { const d = this.dot || this.scope; if (!d) return; d.updateWorldMatrix(true, false); const e = cam.getWorldPosition(V()); d.worldToLocal(e); d.material.uniforms.uEye.value.copy(e); }
   beam(k) { const g = this.att[k]; if (!g) return null; const s = this.X.sock[`${k}/${this.build[k]}:beam`] || V(0, 0.02, -0.05); return g.localToWorld(s.clone()); }
-  dispose() { this.mat.dispose(); this.xmat?.dispose(); this.traverse(o => { if (o.material && o.material !== this.mat && o.material !== this.xmat) { o.material.dispose?.(); o.geometry.dispose(); } }); }
+  dispose() { this.mat.dispose(); this.xmat?.dispose(); this.traverse(o => { if (o.material && o.material !== NONE && o.material !== this.mat && o.material !== this.xmat) { o.material.dispose?.(); o.geometry.dispose(); } }); }
 }
-// 가벼운 총 (적, 그림자)
-export async function lite(id) { const a = await asset(id, true); return { g: a.lo, t: a.t, sock: a.sock, id }; }
+// 가벼운 총 (적이 든다)
+const lites = new Map();
+export function lite(id) { if (!lites.has(id)) lites.set(id, (async () => { const j = await (await fetch(`${DIR}/${id}_lo.json`)).json(), B = await inflate(j.gz), [base, orm, normal] = await Promise.all(['base', 'orm', 'normal'].map(n => tex(`${DIR}/${id}_lo_${n}.webp`, n === 'base', 4, 1024))), sock = {}; for (const s in j.sockets) sock[s] = V(...j.sockets[s].slice(0, 3)); return { g: geo(B, j.lo), t: { base, orm, normal }, sock, id, def: j.default }; })()); return lites.get(id); }

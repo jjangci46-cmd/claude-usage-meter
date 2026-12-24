@@ -17,7 +17,7 @@ export async function loadEnv(renderer, url) {
 // 세상을 그리고, 깊이만 지운 뒤 손과 총을 덧그린다. 그래야 총이 벽을 뚫지 않는다
 class WorldPass extends Pass {
   constructor(v) { super(); this.v = v; this.needsSwap = false; }
-  render(r, write, read) { const v = this.v; r.setRenderTarget(read); r.autoClear = false; r.clear(); r.render(v.scene, v.cam); if (v.shafts) v.shafts.render(r, read, v.cam, v.time); if (v.gun.visible) { r.clearDepth(); r.render(v.gun, v.gunCam); } }
+  render(r, write, read) { const v = this.v; r.setRenderTarget(read); r.autoClear = false; r.clear(); r.render(v.scene, v.cam); if (v.shafts && v.scene.visible) v.shafts.render(r, read, v.cam, v.time); if (v.gun.visible) { r.clearDepth(); r.render(v.gun, v.gunCam); } }
 }
 // 먼지 낀 공기에 드러나는 햇살: 시선을 따라가며 그늘인지 볕인지 그림자 지도에 물어 더한다
 export class Shafts {
@@ -36,9 +36,9 @@ export class Shafts {
 
 // 마지막 손질: 필름 톤, 렌즈 가장자리의 색 번짐, 어두운 모서리, 낱알
 const LENS = {
-  uniforms: { tDiffuse: { value: null }, uT: { value: 0 }, uEx: { value: 1 }, uHurt: { value: 0 }, uAim: { value: 0 }, uA: { value: 1.78 }, uP: { value: new T.Vector2(1 / 1920, 1 / 1080) }, uSh: { value: 0.36 } },
+  uniforms: { tDiffuse: { value: null }, uT: { value: 0 }, uEx: { value: 1 }, uHurt: { value: 0 }, uAim: { value: 0 }, uA: { value: 1.78 }, uP: { value: new T.Vector2(1 / 1920, 1 / 1080) }, uSh: { value: 0.36 }, uNV: { value: 0 }, uNG: { value: 30 }, uBlind: { value: 0 }, uGray: { value: 0 } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }',
-  fragmentShader: `uniform sampler2D tDiffuse; uniform float uT, uEx, uHurt, uAim, uA, uSh; uniform vec2 uP; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float uT, uEx, uHurt, uAim, uA, uSh, uNV, uNG, uBlind, uGray; uniform vec2 uP; varying vec2 vUv;
   // 옆 칸보다 튀는 만큼 더 살린다. 밝은 곳이 번지지 않게 폭을 묶는다
   vec3 sharp(vec2 u){ vec3 c = texture2D(tDiffuse, u).rgb, a = texture2D(tDiffuse, u + vec2(uP.x, 0.)).rgb, b = texture2D(tDiffuse, u - vec2(uP.x, 0.)).rgb, d = texture2D(tDiffuse, u + vec2(0., uP.y)).rgb, e = texture2D(tDiffuse, u - vec2(0., uP.y)).rgb; vec3 lo = min(c, min(min(a, b), min(d, e))), hi = max(c, max(max(a, b), max(d, e))); return clamp(c + (c - (a + b + d + e) * .25) * uSh, lo * .92, hi * 1.08); }
   float h(vec2 p){ p = fract(p * vec2(443.897, 441.423)); p += dot(p, p + 19.19); return fract(p.x * p.y); }
@@ -50,7 +50,10 @@ const LENS = {
     const mat3 I = mat3(1.19687900512017, -.0528968517574562, -.0529716355144438, -.0980208811401368, 1.15190312990417, -.0980434501171241, -.0990297440797205, -.0989611768448433, 1.15107367264116); return clamp(I * v, 0., 1.); }
   void main(){ vec2 c = vUv - .5; float r2 = dot(c * vec2(uA, 1.) / uA, c * vec2(uA, 1.) / uA), k = r2 * .0012; vec3 q = sharp(vUv); q.r += texture2D(tDiffuse, vUv - c * k).r - texture2D(tDiffuse, vUv).r; q.b += texture2D(tDiffuse, vUv + c * k).b - texture2D(tDiffuse, vUv).b; q = max(q, 0.);
     q *= uEx * (1. - smoothstep(.12, .70, r2 * (1.5 + .5 * uAim)) * (.34 + .10 * uAim)); vec3 o = agx(q); float g = dot(o, vec3(.3, .6, .1)); o = mix(o, vec3(g * 1.05, g * .42, g * .38), uHurt * smoothstep(.02, .30, r2) * .85);
-    o += (h(vUv * vec2(1913., 1077.) + fract(uT) * 61.) - .5) * .014 * (1. - g * .6); gl_FragColor = vec4(o, 1.); }`,
+    o += (h(vUv * vec2(1913., 1077.) + fract(uT) * 61.) - .5) * .014 * (1. - g * .6); o = mix(o, vec3(g), uGray);
+    if (uNV > .001) { // 야간투시경: 두 눈 관, 형광막, 어두울수록 자글거림
+      vec2 e = vec2((vUv.x - .5) * uA, vUv.y - .5); float m1 = length(e - vec2(-.24, 0.)), m2 = length(e - vec2(.24, 0.)), m = min(m1, m2), mask = smoothstep(.60, .50, m); vec2 px = floor(vUv / uP * .5); float L = dot(max(sharp(vUv), 0.), vec3(.30, .55, .15)) * uNG; float n1 = h(px * .00131 + fract(uT * 1.7)), n2 = h(px * .00173 + fract(uT * 2.3) + .37); L = L * (.86 + .28 * n1) + pow(n2, 60.) * .4 * (1. - smoothstep(.0, .8, L)) + .012; L = 1. - exp(-L * 1.25); L *= .93 + .07 * sin(vUv.y / uP.y * 1.6); vec3 nv = mix(vec3(.05, .20, .10), vec3(.62, 1., .74), smoothstep(.1, 1., L)) * L * 1.06; o = mix(o, nv * mask * (1. - .35 * smoothstep(.2, .55, m)), uNV); }
+    o = mix(o, vec3(1., .995, .97), uBlind); gl_FragColor = vec4(o, 1.); }`,
 };
 class LensPass extends Pass {
   constructor() { super(); this.m = new T.ShaderMaterial({ ...LENS, uniforms: T.UniformsUtils.clone(LENS.uniforms), depthTest: false, depthWrite: false }); this.q = new FullScreenQuad(this.m); }
@@ -67,6 +70,10 @@ export class View {
     const t = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, samples: this.samples, depthTexture: new T.DepthTexture(4, 4, T.UnsignedIntType) }); this.c = new EffectComposer(this.r, t); this.world = new WorldPass(this); this.bloom = new UnrealBloomPass(new T.Vector2(4, 4), 0.022, 0.45, 2.6); this.lens = new LensPass(); for (const p of [this.world, this.bloom, this.lens]) this.c.addPass(p); this.size();
   }
   size() { const w = innerWidth, h = innerHeight; const full = Math.min(devicePixelRatio || 1, 2, Math.sqrt(this.maxPx / (w * h))); this.r.setPixelRatio(Math.max(0.35, full * this.scale)); this.r.setSize(w, h, false); this.c.setPixelRatio(this.r.getPixelRatio()); this.c.setSize(w, h); for (const c of [this.cam, this.gunCam]) { c.aspect = w / h; c.updateProjectionMatrix(); } this.lens.u.uA.value = w / h; const b = this.c.renderTarget1; this.lens.u.uP.value.set(1 / b.width, 1 / b.height); }
+  // 배율 조준경용 그림. tanHalf 는 위아래 반각의 탄젠트
+  scope(tanHalf, size, prep) {
+    if (!this.sRT) { this.sRT = new T.WebGLRenderTarget(size, size, { type: T.HalfFloatType, samples: 2, generateMipmaps: false }); this.sCam = new T.PerspectiveCamera(10, 1, 0.3, 400); } if (this.sRT.width !== size) this.sRT.setSize(size, size); const c = this.sCam, r = this.r; this.cam.updateMatrixWorld(); c.position.setFromMatrixPosition(this.cam.matrixWorld); c.quaternion.setFromRotationMatrix(this.cam.matrixWorld); c.fov = (Math.atan(tanHalf) * 360) / Math.PI; c.updateProjectionMatrix(); c.updateMatrixWorld(); prep?.(c); r.setRenderTarget(this.sRT); r.autoClear = false; r.clear(); r.render(this.scene, c); r.setRenderTarget(null); return this.sRT.texture;
+  }
   draw(t) { this.time = t; this.lens.u.uT.value = t; this.c.render(); }
 }
 export { T };

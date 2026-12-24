@@ -13,10 +13,13 @@ if what == 'arch':
     sel([arch]); bpy.ops.object.bake(type='DIFFUSE', pass_filter=flt, margin=2, use_clear=True); a = np.empty(size * size * 4, np.float32); I.pixels.foreach_get(a); a = a.reshape(size, size, 4); np.save(f'{out}/lm_{kind}{tag}.npy', a); print('빛 지도', kind, a[..., :3][a[..., 3] > .5].mean(0).round(3), a[..., :3].max().round(2))
 elif what == 'props':
     O = sorted([o for o in bpy.data.objects if o.name[0] == 'P' and o.name[1:4].isdigit()], key=lambda o: o.name); R = {}
-    for o in O: o.data = o.data.copy(); [o.data.color_attributes.remove(c) for c in list(o.data.color_attributes)]; c = o.data.color_attributes.new('b', 'FLOAT_COLOR', 'POINT'); o.data.color_attributes.active_color = c; o.data.attributes.active_color_name = 'b'
-    sc.render.bake.target = 'VERTEX_COLORS'; sel(O); bpy.ops.object.bake(type='DIFFUSE', pass_filter=flt, target='VERTEX_COLORS', use_clear=True)
-    for o in O: a = np.empty(len(o.data.vertices) * 4, np.float32); o.data.color_attributes['b'].data.foreach_get('color', a); R[o.name] = a.reshape(-1, 4)[:, :3]
-    np.savez(f'{out}/props_{kind}{tag}.npz', **R); print('소품', kind, len(O), np.mean([v.mean() for v in R.values()]).round(3))
+    # 하나로 합쳐 한 번에 굽는다. 점마다 어느 소품의 몇 번째 점인지 적어 두었다가 되돌린다
+    for k, o in enumerate(O):
+        o.data = o.data.copy(); [o.data.color_attributes.remove(c) for c in list(o.data.color_attributes)]; n = len(o.data.vertices); a = o.data.attributes.new('oid', 'INT', 'POINT'); a.data.foreach_set('value', np.full(n, k, np.int32)); a = o.data.attributes.new('vid', 'INT', 'POINT'); a.data.foreach_set('value', np.arange(n, dtype=np.int32))
+    N_ = [(o.name, len(o.data.vertices)) for o in O]; sel(O); bpy.ops.object.join(); o = O[0]; c = o.data.color_attributes.new('b', 'FLOAT_COLOR', 'POINT'); o.data.color_attributes.active_color = c; o.data.attributes.active_color_name = 'b'; print('합침', len(o.data.vertices), flush=True)
+    sc.render.bake.target = 'VERTEX_COLORS'; sel([o]); bpy.ops.object.bake(type='DIFFUSE', pass_filter=flt, target='VERTEX_COLORS', use_clear=True); n = len(o.data.vertices); a = np.empty(n * 4, np.float32); o.data.color_attributes['b'].data.foreach_get('color', a); a = a.reshape(-1, 4)[:, :3]; oi, vi = np.empty(n, np.int32), np.empty(n, np.int32); o.data.attributes['oid'].data.foreach_get('value', oi); o.data.attributes['vid'].data.foreach_get('value', vi)
+    for k, (nm, m) in enumerate(N_): R[nm] = np.zeros((m, 3), np.float32); q = oi == k; R[nm][vi[q]] = a[q]
+    np.savez(f'{out}/props_{kind}{tag}.npz', **R); print('소품', kind, len(R), np.mean([v.mean() for v in R.values()]).round(3))
 else:
     G = [[x, y, z] for z in (.5, 1.6, 3.4) for y in np.arange(1.5, 46, 2.5) for x in np.arange(-12., 12.1, 3.)] if sc.get('map', 'warehouse') == 'warehouse' else [[x, y, z] for z in (.5, 1.7, 3.6) for y in np.arange(1.5, 95.1, 2.6) for x in np.arange(-42.6, 42.7, 2.84)]; D = [(1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)]; V, Fs = [], []
     for p in G:

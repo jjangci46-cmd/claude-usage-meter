@@ -35,11 +35,16 @@ export const ATT = {
 export const NOFIT = { m870: { optic: ['x6'], muzzle: ['brake', 'a2'] }, m24: { muzzle: ['a2'] }, mp5: { muzzle: ['a2', 'brake'], optic: ['x6'] }, g17: { optic: ['holo', 'tube', 'x3', 'x6'], muzzle: ['a2', 'brake'], under: ['vert', 'angle', 'stub', 'bipod'], left: [], right: ['light'] }, m1911: { optic: ['holo', 'tube', 'x3', 'x6'], muzzle: ['a2', 'brake'], under: ['vert', 'angle', 'stub', 'bipod'], right: ['light'] }, deagle: { optic: ['tube', 'x3', 'x6'], muzzle: ['a2', 'brake', 'supp'], under: ['vert', 'angle', 'stub', 'bipod'], right: ['light'] } };
 export const SLOT = { front: '총열', stock: '개머리판', mag: '탄창', optic: '조준기', muzzle: '총구', under: '앞손잡이', left: '레이저', right: '손전등', skin: '색' };
 export const START = { m4: { front: 'std', stock: 'm4', mag: '30', optic: 'tube', muzzle: 'a2', under: 'vert', right: 'light', left: 'none', skin: 'black' }, ak: { front: 'std', stock: 'wood', mag: '30', optic: 'none', muzzle: 'none', under: 'none' }, mp5: { front: 'std', stock: 'slide', mag: '30', optic: 'micro' }, m870: { front: 'std', stock: 'poly', mag: '5', optic: 'none' }, m24: { front: 'std', stock: 'poly', mag: '5', optic: 'x6', under: 'bipod' }, m249: { front: 'std', stock: 'fixed', mag: '200', optic: 'x3' }, g17: { front: 'std', mag: '17' }, m1911: { front: 'std', mag: '7' }, deagle: { front: 'std', mag: '7' } };
+// 레일이 있어야 붙는 것: 총열(앞덮개)마다 달린 레일. 표에 없으면 다 붙는다
+export const RAIL = { ak: { std: [], short: [], rail: ['under', 'left', 'right'] }, mp5: { std: ['under', 'left', 'right'], short: ['left', 'right'], sd: ['under', 'left', 'right'] } };
+const PLUG = { mp5: { sd: ['muzzle'] } }; // 총구에 아무것도 못 끼우는 총열
+// 어긋난 조합을 바로잡는다. last 는 방금 고른 칸: 레이저를 고르면 레일 달린 덮개로 바꿔 주고, 덮개를 고르면 못 다는 것을 뗀다
+export function settle(g, b, last) { const R = RAIL[g], P = PLUG[g]; if (R) for (const s of ['under', 'left', 'right']) if (b[s] && b[s] !== 'none' && !(R[b.front] || []).includes(s)) { const f = s === last && Object.keys(R).find(k => R[k].includes(s)); if (f) b.front = f; else b[s] = 'none'; } if (P && b.muzzle !== 'none' && P[b.front]?.includes('muzzle')) { if (last === 'muzzle') b.front = 'std'; else b.muzzle = 'none'; } return b; }
 export const fits = (g, s, v) => !(NOFIT[g]?.[s] || []).includes(v);
 // 끼울 수 있는 것 목록
 export function options(g, s) { const G = GUNS[g]; if (G.slots[s]) return G.slots[s].map(v => [v, MODS[`${g}.${s}.${v}`]?.name || v]); return Object.entries(ATT[s] || {}).filter(([v]) => fits(g, s, v)).map(([v, a]) => [v, a.name]); }
 export const slotsOf = g => [...Object.keys(GUNS[g].slots), 'optic', 'muzzle', 'under', 'left', 'right', 'skin'].filter(s => options(g, s).length > 1);
-export function fill(g, b = {}) { const o = {}; for (const s of [...Object.keys(GUNS[g].slots), 'optic', 'muzzle', 'under', 'left', 'right', 'skin']) { const L = options(g, s).map(x => x[0]), d = START[g]?.[s]; o[s] = L.includes(b[s]) ? b[s] : L.includes(d) ? d : L[0]; } return o; }
+export function fill(g, b = {}) { const o = {}; for (const s of [...Object.keys(GUNS[g].slots), 'optic', 'muzzle', 'under', 'left', 'right', 'skin']) { const L = options(g, s).map(x => x[0]), d = START[g]?.[s]; o[s] = L.includes(b[s]) ? b[s] : L.includes(d) ? d : L[0]; } return settle(g, o); }
 // 부품을 다 곱한 실제 성질
 export function stats(g, b0) {
   const G = GUNS[g], b = fill(g, b0), P = []; for (const s in b) { const m = G.slots[s] ? MODS[`${g}.${s}.${b[s]}`] : ATT[s]?.[b[s]]; if (m) P.push(m); } const x = k => P.reduce((a, p) => a * (p[k] ?? 1), 1), mag = MODS[`${g}.mag.${b.mag}`]?.n || 30, sup = P.some(p => p.quiet);

@@ -105,7 +105,12 @@ def export():
         for o in L: o.select_set(True)
         bpy.context.view_layer.objects.active = L[0]; bpy.ops.object.join() if len(L) > 1 else None; o = L[0]; o['pivot'] = [0, 0, 0]; t = sum(len(p.vertices) - 2 for p in o.data.polygons); m = o.modifiers.new('d', 'DECIMATE'); m.ratio = min(1, 7500 / t); m.delimit = {'UV'}; apply(o); lo = mesh(o, False)
     else: lo = None
-    S = {k: ([float(x) for x in ((-np.array([-v[0], v[1], v[2]]) * [1, 0, 0] * 0) if False else (np.array([-v[0], v[1], v[2]]) @ C.T * .001))] + [float(x) for x in v[3:]]) for k, v in getattr(M, 'SOCKETS', {}).items()}; out = dict(id=gid, name=getattr(M, 'NAME', gid), default=getattr(M, 'DEFAULT', {}), sockets=S, mesh=G, lo=lo, gz=base64.b64encode(gzip.compress(b''.join(buf), 9)).decode()); os.makedirs(f'{ROOT}/data/w', exist_ok=True); json.dump(out, open(f'{ROOT}/data/w/{gid}.json', 'w')); print(gid, '부품', len(G), '삼각형', tot, '가벼운 총', lo and lo['i'] // 3, os.path.getsize(f'{ROOT}/data/w/{gid}.json') // 1024, 'KB')
+    S = {k: ([float(x) for x in ((-np.array([-v[0], v[1], v[2]]) * [1, 0, 0] * 0) if False else (np.array([-v[0], v[1], v[2]]) @ C.T * .001))] + [float(x) for x in v[3:]]) for k, v in getattr(M, 'SOCKETS', {}).items()}; out = dict(id=gid, name=getattr(M, 'NAME', gid), default=getattr(M, 'DEFAULT', {}), sockets=S, mesh=G, lo=lo, gz=base64.b64encode(gzip.compress(b''.join(buf), 9)).decode()); os.makedirs(f'{ROOT}/data/w', exist_ok=True); json.dump(out, open(f'{ROOT}/data/w/{gid}.json', 'w'))
+    if lo:                                                                                         # 적이 드는 총은 이 작은 파일만 읽는다
+        m = {k: v for k, v in lo.items()}; raw = b''.join(buf); nb, o2 = [], 0
+        for k in ('p', 'n', 'uv', 'ix'): o, n = lo[k]; sz = n * (4 if k == 'ix' and lo['w'] == 4 else 2); b = raw[o:o + sz]; m[k] = [o2, n]; b += b'\0' * ((4 - len(b) % 4) % 4); nb.append(b); o2 += len(b)
+        json.dump(dict(id=gid, sockets=S, default=out['default'], lo=m, gz=base64.b64encode(gzip.compress(b''.join(nb), 9)).decode()), open(f'{ROOT}/data/w/{gid}_lo.json', 'w'))
+    print(gid, '부품', len(G), '삼각형', tot, '가벼운 총', lo and lo['i'] // 3, os.path.getsize(f'{ROOT}/data/w/{gid}.json') // 1024, 'KB')
 
 
 def pack():
@@ -114,7 +119,7 @@ def pack():
     for w in ('base', 'orm', 'normal'):
         a = np.load(f'{W}/{gid}_{w}.npy').astype(np.float32); s = a.shape[0]
         if w != 'base' and s > 2048: a = a.reshape(s // 2, 2, s // 2, 2, 3).mean((1, 3))
-        a = np.where(a <= .0031308, a * 12.92, 1.055 * np.maximum(a, 1e-6) ** (1 / 2.4) - .055) if w == 'base' else a; d = (r.rand(*a.shape[:2], 1) - .5) if w != 'normal' else 0; f = f'{ROOT}/data/w/{gid}_{w}.webp'; Image.fromarray((np.clip(a, 0, 1) * 255 + d + .5).clip(0, 255).astype(np.uint8)).save(f, quality=q + (5 if w == 'normal' else 0), method=5); print(gid, w, a.shape[0], os.path.getsize(f) // 1024, 'KB')
+        a = np.where(a <= .0031308, a * 12.92, 1.055 * np.maximum(a, 1e-6) ** (1 / 2.4) - .055) if w == 'base' else a; d = (r.rand(*a.shape[:2], 1) - .5) if w != 'normal' else 0; f = f'{ROOT}/data/w/{gid}_{w}.webp'; Image.fromarray((np.clip(a, 0, 1) * 255 + d + .5).clip(0, 255).astype(np.uint8)).save(f, quality=q + (5 if w == 'normal' else 0), method=5); print(gid, w, a.shape[0], os.path.getsize(f) // 1024, 'KB'); im = Image.open(f).convert('RGB').resize((1024, 1024), Image.LANCZOS); gid in ('attach', 'nades', 'g17', 'm1911', 'deagle') or im.save(f'{ROOT}/data/w/{gid}_lo_{w}.webp', quality=82, method=5)
 
 
 dict(build=build, show=show, uv=uv, bake=bake, export=export, pack=pack)[cmd]()
