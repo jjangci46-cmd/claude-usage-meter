@@ -129,7 +129,7 @@ def charge():
 
 def rounds():
     """튀어나가는 9mm 탄피"""
-    c = lathe('case', [(0, 0), (0, 4.6), (.3, 4.96), (1.1, 4.96), (1.4, 4.35), (2.2, 4.35), (2.8, 4.96), (19.1, 4.80), (19.1, 4.45), (15, 4.4)], BR, seg=32); c.data.transform(Matrix.Scale(-1, 4, (1, 0, 0))); return [weighted(c)]
+    c = lathe('case', [(0, 0), (0, 4.6), (.3, 4.96), (1.1, 4.96), (1.4, 4.35), (2.2, 4.35), (2.8, 4.96), (19.1, 4.80), (19.1, 4.45), (15, 4.4)], BR, seg=32); c.data.transform(Matrix.Scale(-1, 4, (1, 0, 0))); c.data.flip_normals(); return [weighted(c)]
 
 
 def topmount():

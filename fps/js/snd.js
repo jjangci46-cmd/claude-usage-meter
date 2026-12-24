@@ -1,6 +1,6 @@
 // 소리: 거리와 방향, 벽 뒤의 먹먹함, 안과 밖의 울림, 귀 먹음까지
 import * as T from 'three';
-const seq = (k, n) => Array.from({ length: n }, (_, i) => k + i), KIND = ['rifle', 'ak', 'smg', 'shotgun', 'sniper', 'pistol', 'pistol45', 'magnum', 'quiet'];
+const seq = (k, n) => Array.from({ length: n }, (_, i) => k + i), KIND = ['rifle', 'battle', 'ak', 'smg', 'shotgun', 'sniper', 'pistol', 'pistol45', 'magnum', 'quiet'];
 const N = [...KIND.flatMap(k => seq('g_' + k, 3)), 'tail_in', 'tail_inb', 'tail_out', 'tail_outb', ...seq('far', 4), ...seq('farb', 2), ...seq('farp', 2), ...seq('snap', 4), ...['con', 'met', 'wod'].flatMap(k => seq(k, 3)), ...seq('shell', 4), ...seq('step', 6), 'flesh', 'head', 'fall', 'drop', 'dry', 'magout', 'magin', 'bolt', 'cloth', 'hurt', 'pumpb', 'pumpf', 'boltb', 'boltf', 'shellin', 'cover', 'swap', 'pin', 'lever', 'bounce', 'boom', 'boomfar', 'bang', 'ring', 'hiss', 'swish', 'stab', 'nvg', 'tick', 'pick', 'beep', 'siren', 'amb', 'ambout', 'ambnight', 'tense'], pick = (k, n) => k + Math.floor(Math.random() * n), BIG = { shotgun: 1, sniper: 1, magnum: 1 };
 export class Snd {
   constructor() { this.b = {}; this.vol = 0.8; this.inside = true; this.raw = Promise.all(N.map(n => fetch(`data/snd/${n}.mp3`).then(r => r.arrayBuffer()).then(a => [n, a]).catch(() => null))); }

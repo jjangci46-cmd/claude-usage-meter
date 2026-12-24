@@ -55,6 +55,14 @@ def show():
         az_, el_ = radians(az), radians(el); d = Vector((np.cos(az_) * np.cos(el_), np.sin(az_) * np.cos(el_), np.sin(el_))); cam.location = t + d * (dist if not orth else L * 3); cam.rotation_euler = (-d).to_track_quat('-Z', 'Y').to_euler() if v != 'top' else (0, 0, 0); cam.data.type = 'ORTHO' if orth else 'PERSP'; cam.data.ortho_scale = L * 1.06; cam.data.angle = radians(38); sc.render.resolution_x, sc.render.resolution_y = (1500, max(420, int(1500 * (hi[2] - lo[2]) / L * 1.15))) if orth and v in ('side', 'left') else (1300, 800); sc.render.filepath = f'{W}/{gid}_{name}_{tag}.png'; bpy.ops.render.render(write_still=True)
 
 
+def weigh(L):
+    """눈앞에 오는 몸통에 그림을 더 주고, 어깨 뒤의 개머리판에는 덜 준다"""
+    if gid in ('mp5', 'ak') and not os.environ.get('WGT') or getattr(info(), 'ATTACH', False): return
+    bpy.ops.object.mode_set(mode='OBJECT')
+    for o in L: k = dict(body=1.35, iron=1.25, front=.85, mag=.72, stock=.5).get(split(o)[0].split('/')[0], 1.); d = o.data.uv_layers[0].data; q = np.empty(len(d) * 2, np.float32); d.foreach_get('uv', q); d.foreach_set('uv', q * k)
+    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.uv.select_all(action='SELECT')
+
+
 def uv():
     from kit import apply
     bpy.ops.wm.open_mainfile(filepath=f'{W}/{gid}.blend'); L = [o for o in parts() if split(o)[1] not in SKIP]
@@ -64,7 +72,7 @@ def uv():
         apply(o)
         while o.data.uv_layers: o.data.uv_layers.remove(o.data.uv_layers[0])
         o.data.uv_layers.new(name='UVMap')
-    bpy.ops.object.select_all(action='DESELECT'); [(o.hide_set(False), o.select_set(True)) for o in L]; bpy.context.view_layer.objects.active = L[0]; bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=radians(float(os.environ.get('ANG', 58))), island_margin=.0006, area_weight=.0, correct_aspect=True, scale_to_bounds=False); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.average_islands_scale(); bpy.ops.uv.pack_islands(rotate=True, margin=float(os.environ.get('MG', .0011)), shape_method=os.environ.get('SHAPE', 'CONVEX')); bpy.ops.object.mode_set(mode='OBJECT'); ar = sum(p.area for o in L for p in o.data.polygons); u = 0
+    bpy.ops.object.select_all(action='DESELECT'); [(o.hide_set(False), o.select_set(True)) for o in L]; bpy.context.view_layer.objects.active = L[0]; bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=radians(float(os.environ.get('ANG', 58))), island_margin=.0006, area_weight=.0, correct_aspect=True, scale_to_bounds=False); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.average_islands_scale(); weigh(L); bpy.ops.uv.pack_islands(rotate=True, margin=float(os.environ.get('MG', .0011)), shape_method=os.environ.get('SHAPE', 'CONVEX')); bpy.ops.object.mode_set(mode='OBJECT'); ar = sum(p.area for o in L for p in o.data.polygons); u = 0
     for o in L: d = o.data; q = np.empty(len(d.loops) * 2, np.float32); d.uv_layers[0].data.foreach_get('uv', q); q = q.reshape(-1, 2); d.calc_loop_triangles(); t = np.array([list(x.loops) for x in d.loop_triangles]); a, c, e = q[t[:, 0]], q[t[:, 1]], q[t[:, 2]]; u += np.abs((c[:, 0] - a[:, 0]) * (e[:, 1] - a[:, 1]) - (c[:, 1] - a[:, 1]) * (e[:, 0] - a[:, 0])).sum() / 2
     print(gid, '넓이 mm2', round(ar), '채움', round(float(u), 2), '4096일 때 mm 당 칸', round(4096 * (u / ar) ** .5, 2)); bpy.ops.wm.save_as_mainfile(filepath=f'{W}/{gid}_uv.blend')
 

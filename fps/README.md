@@ -1,14 +1,22 @@
 # 사각지대 (1인칭 총격전)
 
-PC 키보드와 마우스로 하는 짧은 FPS. `index.html` 을 웹 서버로 열면 된다.
+PC 키보드와 마우스로 하는 FPS. `index.html` 을 웹 서버로 열면 된다.
 
-- `js/` 게임: `game` 진행과 조작, `arms` 총 다루는 동작, `gun` `hands` 총과 손의 재질, `world` 창고, `man` 적의 몸, `foes` 적의 판단, `fx` 자국과 불꽃, `snd` 소리, `view` 화면
-- `art/` 만드는 과정(블렌더 파이썬): `m4` 소총 → `bake` → `export` → `pack`, `glove` → `glovebake`, `stage` → `stagebake` → `stageexport`, `soldier` → `soldierexport`, `sounds`
-- `bench.html`, `world.html` 재질과 무대 시험용
+## 게임 (`js/`)
+- `game` 진행, 조작, 화면 / `missions` 맵, 작전(소탕, 침투, 생존, 사격장), 적 배치 / `bench` 무기 작업대
+- `armory` 총과 부품의 성질표 / `weapon` 부품을 자리에 끼워 총 한 자루를 만든다(조준기 유리, 배율 조준경 포함) / `arms` 총 다루는 동작 / `gun` `hands` `lit` 총과 손의 재질과 빛
+- `world` 무대(구운 빛, 낮과 밤, 방마다 다른 반사, 하늘) / `solid` 총알 판정과 길 찾기 / `view` 화면(햇살, 야간투시경, 섬광)
+- `man` 적의 몸 / `foes` 적의 판단과 병종 / `nades` 수류탄, 섬광탄, 연막탄 / `fx` 자국과 불꽃 / `snd` 소리
+
+## 만드는 과정 (`art/`, 블렌더 파이썬)
+- 총: `guns/<이름>.py` → `guns/pipe.py build, uv, bake, export, pack` → `data/w/`. 규격은 `guns/SPEC.md`. 손 자세는 `poses.py`
+- 맵: `stage.py`(폐창고), `yard.py`(산업단지) → `stagebake.py`(낮, 밤) → `stageexport.py` → `data/map/`. 하늘은 `sky.py`, 무늬는 `tiles.py`, 소품은 `props.py`
+- 사람: `soldier` → `soldierexport`, 동작 `mocap`, 장갑 `glove` → `glovebake`, 소리 `sounds`
+- `range.html`, `bench.html`, `world.html` 은 개발용이라 게임에 넣지 않는다
 
 ## 쓴 자료
 - three.js (MIT, `lib/three-LICENSE.txt`)
-- Poly Haven 재질, 소품 모형, 환경 사진 (CC0)
+- Poly Haven 재질, 소품 모형, 하늘 사진 (CC0)
 - MakeHuman 인체와 옷본 (CC0)
 - 동작 녹화: mocap.cs.cmu.edu (NSF EIA-0196217 지원으로 만든 자료)
-- 총의 외형은 미 육군 PEO Soldier 공개 사진을 보고 직접 만들었다. 실제 제조사 표식은 없다. 겉모습만 있고 작동 구조는 없다.
+- 총의 외형은 위키미디어 공용과 미 육군 PEO Soldier 의 공개 사진을 보고 직접 만들었다. 실제 제조사 표식은 없다. 겉모습만 있고 작동 구조는 없다.

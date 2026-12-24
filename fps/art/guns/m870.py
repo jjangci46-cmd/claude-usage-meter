@@ -172,8 +172,8 @@ def rounds():
 def barrel(m0, t0, bead=True):
     """맨 총열, 고리, 탄창관. m0 총구 어깨, t0 탄창관 끝"""
     br = lathe('barrel', [(m0 - 13, 9.25), (m0 - 13, 9.8), (m0 - 12.5, 10.2), (m0 - .3, 10.2), (m0, 10.95), (m0 + 170, 11.1), (RF - 60, 12.2), (RF - 8, 12.8), (RF + 13, 12.8)], PH, seg=72); cut(br, lathe('c', [(m0 - 20, 9.3), (m0 + 90, 9.3), (m0 + 90, 0)], PH, seg=48)); weighted(br); L = [br]
-    tb = lathe('tube', [(t0, 11.4), (t0, TR0 - .7), (t0 + .7, TR0), (RF + 16, TR0)], PH, at=(0, 0, TZ), seg=64); L.append(weighted(tb)); g = lathe('gr', [(t0 + 9, 13.0), (t0 + 9, 14.8), (t0 + 10, 15.6), (t0 + 25, 15.6), (t0 + 26, 14.8), (t0 + 26, 13.0)], PH, at=(0, 0, TZ), seg=56)
-    w = prism('web', [(t0 + 9.6, TZ + 15, 2), (t0 + 9.6, -7), (t0 + 44, -7), (t0 + 27, TZ + 15.4, 4), (t0 + 25.4, TZ + 13)], PH, -5.6, 5.6); join(g, w); cut(g, lathe('c', [(t0, TR0 - .1), (t0 + 60, TR0 - .1)], PH, at=(0, 0, TZ), seg=56)); cut(g, lathe('c', [(t0 - 9, 10.6), (t0 + 90, 10.6)], PH, seg=48)); L.append(fin(g, .5, 2))
+    tb = lathe('tube', [(t0, 11.4), (t0, TR0 - .7), (t0 + .7, TR0), (RF + 16, TR0)], PH, at=(0, 0, TZ), seg=64); L.append(weighted(tb)); g = lathe('gr', [(t0 + 9, 0), (t0 + 9, 14.8), (t0 + 10, 15.6), (t0 + 25, 15.6), (t0 + 26, 14.8), (t0 + 26, 0)], PH, at=(0, 0, TZ), seg=56)
+    w = prism('web', [(t0 + 9.6, TZ + 15, 2), (t0 + 9.6, -7), (t0 + 44, -7), (t0 + 27, TZ + 15.4, 4), (t0 + 25.4, TZ + 13)], PH, -5.6, 5.6); join(g, w); cut(g, lathe('c', [(t0, TR0 - .15), (t0 + 60, TR0 - .15)], PH, at=(0, 0, TZ), seg=52)); cut(g, lathe('c', [(t0 - 9, 10.6), (t0 + 90, 10.6)], PH, seg=48)); L.append(fin(g, .5, 2))
     if bead: p = loft('ped', [[(-m, y, z) for y, z in ((-w, 9.6), (-w * .55, h), (w * .55, h), (w, 9.6))] for m, w, h in ((m0 + 9, 3.0, 12.4), (m0 + 12, 3.6, SIGHT - 1.8), (m0 + 19, 3.6, SIGHT - 1.6), (m0 + 34, 3.0, 12.2))], PH); L += [fin(p, .5, 2), weighted(lathe('bead', [(-2.1 * cos(a), 2.1 * sin(a)) for a in [k * pi / 12 for k in range(13)]], BR, at=(-(m0 + 15.5), 0, SIGHT), axis='z', seg=24))]
     return L
 
@@ -220,7 +220,7 @@ def shield(a, b):
     """총열 위 구멍 뚫린 방열판"""
     R0, R1, A = 15.6, 16.8, radians(118); K = 32; T_ = [-A + 2 * A * k / K for k in range(K + 1)]; S_ = [(R1 * sin(t), R1 * cos(t)) for t in T_] + [(R0 * sin(t), R0 * cos(t)) for t in reversed(T_)]; o = bar('shield', S_, PH, a, b); H = []; n = int((b - a - 20) / 19.0)
     for r, t in enumerate((-78, -39, 0, 39, 78)):
-        for i in range(n - (r % 2)): c = lathe('c', [(10, 4.9), (24, 4.9)], PH, axis='z', seg=20); c.data.transform(TR(a + 16 + 19.0 * i + (9.5 if r % 2 else 0), 0, 0) @ RX(t)); H.append(c)
+        for i in range(n - (r % 2)): c = lathe('c', [(10, 4.9), (24, 4.9)], PH, axis='z', seg=18); c.data.transform(TR(a + 16 + 19.0 * i + (9.5 if r % 2 else 0), 0, 0) @ RX(t)); H.append(c)
     cut(o, lump('c', H, PH)); L = [round_x(fin(o, .3, 1, 38), 24)]
     for m in (a + 5, b - 5):
         c = lathe('band', [(m - 4.2, 12.0), (m - 4.2, 17.0), (m - 3.8, 17.4), (m + 3.8, 17.4), (m + 4.2, 17.0), (m + 4.2, 12.0)], PH, seg=48); cut(c, box('c', m - 9, m + 9, -30, 30, -40, -9.0, PH)); L.append(fin(c, .3, 1, 50))

@@ -18,7 +18,7 @@ export const MAPS = {
 };
 export const MODES = { clear: { name: '소탕', note: '안에 있는 적을 전부 쓰러뜨린다.' }, hold: { name: '생존', note: '끝없이 몰려온다. 몇 차례나 버티는지 겨룬다.' }, sneak: { name: '침투', note: '문서 세 개를 찾아 정문으로 빠져나온다. 들키면 증원이 온다.' }, range: { name: '사격 연습장', note: '적이 없다. 총과 부품을 마음껏 시험한다.' } };
 export const TIMES = { day: { name: '낮' }, night: { name: '밤' } };
-const MIX = { easy: { sniper: 1.6 }, hard: {} };
+const by = (o, lv) => o[lv] ?? o.hard; // 지옥은 어려움과 같은 머릿수로 시작한다
 
 class Base {
   constructor(G, M) { this.G = G; this.M = M; this.t = 0; this.stage = 0; this.alarmed = false; }
@@ -30,11 +30,11 @@ class Base {
 }
 // 소탕
 class Clear extends Base {
-  start() { const G = this.G, big = this.M.posts.length > 12, P = [...this.M.posts], cut = { easy: 0.72, normal: 0.9, hard: 1 }[G.lv]; this.big = big; if (big) for (const p of P) { if (p[3] !== 'heavy' && p[3] !== 'sniper' && R() > cut) continue; this.put(p); } else for (const p of P.slice(0, 4)) this.put(p); this.waves = big ? [] : [['rifle', 'smg', 'm4', 'shot', 'rifle'], ['rifle', 'm4', 'shot', 'smg', 'heavy', 'rifle']]; this.qrf = big ? 2 : 0; this.total = this.left() + this.waves.reduce((a, w) => a + w.length, 0); G.say(big ? '조용히 들어가면 유리하다' : '들키기 전에 먼저 쏴라', 3); }
+  start() { const G = this.G, big = this.M.posts.length > 12, P = [...this.M.posts], cut = by({ easy: 0.72, normal: 0.9, hard: 1 }, G.lv); this.big = big; if (big) for (const p of P) { if (p[3] !== 'heavy' && p[3] !== 'sniper' && R() > cut) continue; this.put(p); } else for (const p of P.slice(0, 4)) this.put(p); this.waves = big ? [] : [['rifle', 'smg', 'm4', 'shot', 'rifle'], ['rifle', 'm4', 'shot', 'smg', 'heavy', 'rifle']]; this.qrf = big ? 2 : 0; this.total = this.left() + this.waves.reduce((a, w) => a + w.length, 0); G.say(big ? '조용히 들어가면 유리하다' : '들키기 전에 먼저 쏴라', 3); }
   label() { return ['남은 적', Math.max(0, this.left() + this.waves.reduce((a, w) => a + w.length, 0))]; }
   alert() { if (!this.big || this.alarmed) return; this.alarmed = true; this.stage = 1; this.at = this.t + rnd(16, 26); this.G.say('들켰다. 곧 증원이 온다', 2.6); }
   update(dt) {
-    const G = this.G; this.t += dt; const alive = G.foes.filter(f => !f.dead); if (this.big) { if (this.at && this.t > this.at && this.qrf > 0) { this.qrf--; this.stage = Math.min(2, this.stage + 1); const L = this.qrf ? ['rifle', 'smg', 'rifle', 'shot'] : ['m4', 'smg', 'shot', 'heavy', 'rifle']; G.queue.push(...L.slice(0, { easy: 3, normal: 4, hard: 5 }[G.lv])); G.say('증원이 들어온다', 2.6); this.at = this.qrf ? this.t + rnd(50, 75) : 0; } if (!alive.length && !G.queue.length && !(this.at && this.qrf && this.alarmed && this.t < this.at && false)) { this.wt = (this.wt || 0) + dt; if (this.wt > 1.6) { G.finish(true); } } else this.wt = 0; return; }
+    const G = this.G; this.t += dt; const alive = G.foes.filter(f => !f.dead); if (this.big) { if (this.at && this.t > this.at && this.qrf > 0) { this.qrf--; this.stage = Math.min(2, this.stage + 1); const L = this.qrf ? ['rifle', 'smg', 'rifle', 'shot'] : ['m4', 'smg', 'shot', 'heavy', 'rifle']; G.queue.push(...L.slice(0, by({ easy: 3, normal: 4, hard: 5 }, G.lv))); G.say('증원이 들어온다', 2.6); this.at = this.qrf ? this.t + rnd(50, 75) : 0; } if (!alive.length && !G.queue.length && !(this.at && this.qrf && this.alarmed && this.t < this.at && false)) { this.wt = (this.wt || 0) + dt; if (this.wt > 1.6) { G.finish(true); } } else this.wt = 0; return; }
     if (G.queue.length || alive.length > (this.stage === 0 ? 0 : 1)) { this.wt = 0; return; } this.wt = (this.wt || 0) + dt; if (this.waves.length) { if (this.wt > (this.stage === 0 ? 4 : 2.5)) { this.stage++; this.wt = 0; G.queue.push(...this.waves.shift()); G.resupply(1); G.say(this.waves.length ? '증원이 들어온다' : '마지막이다. 전부 몰려온다', 3); } } else if (!alive.length && this.wt > 1.6) G.finish(true);
   }
   mark() { const L = this.G.foes.filter(f => !f.dead); return this.big && L.length + this.G.queue.length <= 4 && this.t > 40 ? L.map(f => ({ p: f.m.pos, c: 'foe' })) : []; }
@@ -43,7 +43,7 @@ class Clear extends Base {
 // 생존
 class Hold extends Base {
   start() { this.n = 0; this.rest = 6; this.G.say('곧 몰려온다. 숨을 곳부터 찾아라', 3.5); }
-  roster(n) { const c = Math.round(({ easy: 3, normal: 4, hard: 5 }[this.G.lv]) + n * 1.35), L = []; for (let i = 0; i < c; i++) { const r = R(); L.push(n >= 4 && i === 0 ? 'heavy' : n >= 3 && i === 1 && this.G.world.open ? 'sniper' : r < 0.42 ? 'rifle' : r < 0.62 ? 'm4' : r < 0.82 || n < 2 ? 'smg' : 'shot'); } if (n >= 8) L.push('heavy'); return L; }
+  roster(n) { const c = Math.round((by({ easy: 3, normal: 4, hard: 5 }, this.G.lv)) + n * 1.35), L = []; for (let i = 0; i < c; i++) { const r = R(); L.push(n >= 4 && i === 0 ? 'heavy' : n >= 3 && i === 1 && this.G.world.open ? 'sniper' : r < 0.42 ? 'rifle' : r < 0.62 ? 'm4' : r < 0.82 || n < 2 ? 'smg' : 'shot'); } if (n >= 8) L.push('heavy'); return L; }
   label() { return this.rest > 0 ? ['다음 물결까지', Math.ceil(this.rest)] : [`${this.n}번째 물결`, this.left()]; }
   update(dt) { const G = this.G; this.t += dt; if (this.rest > 0) { this.rest -= dt; if (this.rest <= 0) { this.n++; this.stage = Math.min(2, Math.floor(this.n / 3)); G.queue.push(...this.roster(this.n)); G.say(`${this.n}번째 물결`, 2.4); G.st.wave = this.n; } return; } if (!G.queue.length && !G.foes.some(f => !f.dead)) { this.rest = 11; G.resupply(1); G.pl.band = Math.min(3, G.pl.band + 1); G.st.held = this.n; G.say('막아 냈다. 탄약과 붕대를 채웠다', 3); } }
   mark() { const L = this.G.foes.filter(f => !f.dead); return L.length + this.G.queue.length <= 3 && this.rest <= 0 ? L.map(f => ({ p: f.m.pos, c: 'foe' })) : []; }
@@ -52,13 +52,13 @@ class Hold extends Base {
 // 침투
 class Sneak extends Base {
   start() {
-    const G = this.G, P = this.M.posts, cut = { easy: 0.6, normal: 0.78, hard: 1 }[G.lv]; for (const p of P) if (p[3] !== 'heavy' && R() < cut) this.put(p); const L = [...this.M.intel].sort(() => R() - 0.5).slice(0, 3); this.docs = L.map(q => { const o = doc(); o.position.set(...q.p); const w = G.world, y = w.ray(V(q.p[0], 1.7, q.p[2]), V(0, -1, 0), 2, {}); o.position.y = y ? 1.7 - y.d + 0.012 : 0.012; G.scene.add(o); return { o, n: q.n, got: false }; }); this.got = 0; G.keen = { easy: 0.7, normal: 1, hard: 1.4 }[G.lv]; G.say('문서 세 개를 찾아라. 들키지 않는 게 좋다', 4);
+    const G = this.G, P = this.M.posts, cut = by({ easy: 0.6, normal: 0.78, hard: 1 }, G.lv); for (const p of P) if (p[3] !== 'heavy' && R() < cut) this.put(p); const L = [...this.M.intel].sort(() => R() - 0.5).slice(0, 3); this.docs = L.map(q => { const o = doc(); o.position.set(...q.p); const w = G.world, y = w.ray(V(q.p[0], 1.7, q.p[2]), V(0, -1, 0), 2, {}); o.position.y = y ? 1.7 - y.d + 0.012 : 0.012; G.scene.add(o); return { o, n: q.n, got: false }; }); this.got = 0; G.keen = by({ easy: 0.7, normal: 1, hard: 1.4 }, G.lv); G.say('문서 세 개를 찾아라. 들키지 않는 게 좋다', 4);
   }
   label() { return this.got < 3 ? ['찾은 문서', `${this.got}/3`] : ['탈출', '정문']; }
   alert() { if (this.alarmed) return; this.alarmed = true; this.stage = 1; this.at = this.t + rnd(14, 22); this.G.snd.siren(true); this.G.say('들켰다. 경보가 울린다', 3); this.G.st.seen = 1; }
   update(dt) {
     const G = this.G, p = G.pl; this.t += dt; for (const d of this.docs) if (!d.got) { d.o.userData.g.material.opacity = 0.30 + 0.2 * Math.sin(this.t * 4); const l = Math.hypot(d.o.position.x - p.pos.x, d.o.position.z - p.pos.z); if (l < 1.5) { d.got = true; G.scene.remove(d.o); this.got++; G.snd.play('pick', 0.8); G.snd.play('beep', 0.4); G.say(this.got < 3 ? `문서를 챙겼다. ${3 - this.got}개 남았다` : '다 찾았다. 정문으로 빠져나가라', 3); if (this.got === 3) this.stage = Math.max(1, this.stage); } }
-    if (this.alarmed) { if (this.at && this.t > this.at) { G.queue.push(...['rifle', 'smg', 'shot', 'm4', 'rifle'].slice(0, { easy: 2, normal: 4, hard: 5 }[G.lv])); this.at = this.t + rnd(45, 60); this.stage = 2; this.nq = (this.nq || 0) + 1; if (this.nq >= 3) this.at = 0; } if (this.t > 0 && !this.quiet && !G.foes.some(f => !f.dead && f.alert)) { this.quiet = 1; G.snd.siren(false); } }
+    if (this.alarmed) { if (this.at && this.t > this.at) { G.queue.push(...['rifle', 'smg', 'shot', 'm4', 'rifle'].slice(0, by({ easy: 2, normal: 4, hard: 5 }, G.lv))); this.at = this.t + rnd(45, 60); this.stage = 2; this.nq = (this.nq || 0) + 1; if (this.nq >= 3) this.at = 0; } if (this.t > 0 && !this.quiet && !G.foes.some(f => !f.dead && f.alert)) { this.quiet = 1; G.snd.siren(false); } }
     if (this.got === 3 && Math.hypot(p.pos.x - this.M.exit[0], p.pos.z - this.M.exit[1]) < 3.2) G.finish(true);
   }
   mark() { return this.got < 3 ? this.docs.filter(d => !d.got).map(d => ({ p: d.o.position, c: 'goal', n: d.n })) : [{ p: V(this.M.exit[0], 0, this.M.exit[1]), c: 'goal', n: '정문' }]; }

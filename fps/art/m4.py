@@ -130,7 +130,7 @@ def magazine():
 
 def rounds():
     """탄창 맨 위의 탄 하나와 날아가는 탄피"""
-    P = [(0, 0), (0, 4.7), (.6, 4.8), (1.2, 4.8), (1.6, 4.1), (3.0, 4.2), (3.6, 4.75), (36.5, 4.5), (40.0, 3.2), (44.6, 3.18)]; c = lathe('case', P + [(44.6, 2.9), (38, 2.9)], 'brass', seg=32); c.data.transform(Matrix.Scale(-1, 4, (1, 0, 0))); weighted(c); return [c]
+    P = [(0, 0), (0, 4.7), (.6, 4.8), (1.2, 4.8), (1.6, 4.1), (3.0, 4.2), (3.6, 4.75), (36.5, 4.5), (40.0, 3.2), (44.6, 3.18)]; c = lathe('case', P + [(44.6, 2.9), (38, 2.9)], 'brass', seg=32); c.data.transform(Matrix.Scale(-1, 4, (1, 0, 0))); c.data.flip_normals(); weighted(c); return [c]
 
 
 def sight():
