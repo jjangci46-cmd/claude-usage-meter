@@ -7,7 +7,8 @@ export class Support {
     this.m = new T.Points(g, new T.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, uniforms: this.u, vertexShader: 'uniform float uH; void main(){ vec4 c = modelViewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * c; gl_PointSize = uH * clamp(.030 - length(c.xyz) * .00022, .013, .026); }', fragmentShader: 'uniform vec3 uC; uniform float uK; void main(){ vec2 p = gl_PointCoord * 2. - 1.; float d = abs(p.x) + abs(p.y); float k = smoothstep(.98, .86, d) * (smoothstep(.52, .64, d) + smoothstep(.24, .12, d)); if (k < .02) discard; gl_FragColor = vec4(uC, k * uK); }' })); this.m.frustumCulled = false; this.m.renderOrder = 9; this.m.visible = false; this.reset();
   }
   reset() { this.n = 0; this.scan = 0; this.mort = 0; this.t = 0; this.Q = []; this.m.visible = false; this.hud(); }
-  get sky() { return !!this.G.world?.open; }
+  gift(n) { if (!n) return; this.scan = n; this.mort = this.sky ? n : 0; this.hud(); }
+  get sky() { return !!this.G.world?.open && !this.G.world.under; }
   kill() { if (this.G.mis.mode === 'range') return; this.n++; let s = ''; if (this.n % 5 === 0) { this.scan++; s = '정찰 무인기를 부를 수 있다 (4 키)'; } if (this.sky && this.n % 8 === 0) { this.mort++; s = '박격포를 부를 수 있다 (5 키)'; } if (s) { this.G.say(s, 2.4); this.G.snd.play('radio', 0.5); } this.hud(); }
   hud() { for (const [k, n] of [['u_scan', this.scan], ['u_mort', this.mort]]) { const e = $(k); if (!e) continue; e.hidden = !n; e.lastElementChild.textContent = n; } }
   callScan() { if (!this.scan) return this.G.say('정찰은 다섯 명을 쓰러뜨릴 때마다 한 번 온다', 1.8); this.scan--; this.t = 14; this.G.snd.play('radio', 0.7); this.G.say('무인기가 적을 비춘다', 1.6); this.hud(); }

@@ -1,6 +1,6 @@
 // 소리: 거리와 방향, 벽 뒤의 먹먹함, 안과 밖의 울림, 귀 먹음까지
 import * as T from 'three';
-const pick = (k, n) => k + Math.floor(Math.random() * n), BIG = { shotgun: 1, sniper: 1, magnum: 1 };
+const pick = (k, n) => k + Math.floor(Math.random() * n), BIG = { heavy: 1, shotgun: 1, sniper: 1, magnum: 1 };
 export class Snd {
   constructor() { this.b = {}; this.vol = 0.8; this.inside = true; this.raw = Promise.all([fetch('data/snd.json').then(r => r.json()), fetch('data/snd.mp3').then(r => r.arrayBuffer())]).then(([J, A]) => Object.entries(J).map(([n, [o, l]]) => [n, A.slice(o, o + l)])).catch(() => []); }
   async start() {
