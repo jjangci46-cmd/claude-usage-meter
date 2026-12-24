@@ -126,7 +126,7 @@ def dsub(X, Z): X, Z = np.asarray(X, float), np.asarray(Z, float); b = lambda x,
 
 
 def subway():
-    s = Level(); rs = np.random.RandomState(5); CR = M('#2a6ae8', .2, .1, 'plain', glow=.34); CV = M('#3e4250', .9, 0, 'rock', tile=.35); CL = clips()
+    s = Level(); rs = np.random.RandomState(5); CR = M('#2a6ae8', .2, .1, 'plain', glow=.34); CV = M('#747c92', .85, 0, 'rock', tile=.35); CL = clips()
     # 대합실
     s.floor(-12, 12, -6, 43, TILEF, 0, 1.0, bump=0); s.box((25, .4, 50), (0, 4.5, 18), CONC2)
     for e in (-1, 1): s.box((.5, 4.6, 50), (e * 12, 2.2, 18), TILEW); s.box((.12, .5, 50), (e * 11.72, 2.6, 18), M('#2fb06a', .35, 0, 'plain'), 0, 0); s.block(e * 12, 18, .8, 52)
@@ -176,6 +176,8 @@ def subway():
         for j in range(w): a = 2 * pi * j / (w - 1); r = 28.5 * cos(b) * (1 + .05 * sin(a * 7 + b * 4)); y = D2 - 1 + 16.5 * sin(b) + .9 * sin(a * 9 + b * 6); v.append((sin(a) * r, y, 196 + cos(a) * r))
     v = np.array(v); f = grid(m, w); keep = ~((v[f][:, :, 2].mean(1) < 172.5) & (np.abs(v[f][:, :, 0].mean(1)) < 6.2) & (v[f][:, :, 1].mean(1) < D2 + 5.2)); sheet(s, v, f[keep], CV, [(a[0] + a[1] * .5, a[2] + a[1] * .5) for a in v], .1)
     for x, z, h in ((-20, 184, 5.5), (21, 190, 6.5), (-22, 204, 7.5), (17, 212, 5.0), (-10, 218.5, 5.5), (8, 219, 4.4), (20.5, 203, 3.4), (-14, 176.5, 3.6), (13.5, 177, 3.0), (-4.0, 140, 2.0), (4.0, 150, 2.4), (-4.2, 160, 2.8)): y = float(hsub(x, z)); crystal(s, x, z, h, y, CR, 9, int(z)); lamp(s, x, y + 1.2, z, .22 + .05 * h, 1.2 + .28 * h, 6)
+    for x, z in ((0, 196), (-13, 186), (13, 186), (-13, 206), (13, 206)): lamp(s, x, D2 + 8.5, z, .10, 5.2, 6)                    # 천장 이끼의 푸른빛
+    for z in (120, 132, 144, 156, 168): lamp(s, 0, float(hsub(0, z)) + 3.6, z, .10, 1.7, 6 if z > 140 else 9)
     for i in range(26): a = rs.uniform(0, 2 * pi); r = rs.uniform(9, 26); x, z = sin(a) * r, 196 + cos(a) * r; L = rs.uniform(1.4, 4.2); y = D2 + 15.2 * np.sqrt(max(.05, 1 - (r / 29) ** 2)); v, f, u = tube([(x, y + 1, z), (x, y - L, z)], [.55 * L / 3, .02], 7); s.add(v, f, CV, u, crease=60)
     for x, z, r in ((-17.5, 194, 1.6), (15.8, 184, 1.4), (19, 214, 1.8), (-7, 175, 1.1)): rockpile(s, x, z, r, float(hsub(x, z)), CV, int(z), 2)
     rib(s, 9, 214, 20, 2.6, 4.6, .20, BONE, 3, y=D2); rib(s, 10.6, 211, 20, 2.4, 4.0, .18, BONE, 4, y=D2); skull(s, -13.5, 211, 130, .55, D2)
@@ -218,6 +220,10 @@ def terminal():
             x = e * 13.4; s.box((1.1, .12, 5.2), (x, .48, z), WD, 0, .03); s.box((.12, .85, 5.2), (x + e * .52, .95, z), WD, 0, .03); [s.box((1.1, .46, .14), (x, .23, z + q), BR, 0, .02) for q in (-2.3, 0, 2.3)]; s.block(x, z, 1.4, 5.4, 0, True)
             n, c = (('mirel', 'sit'), ('hero', 'sit'), ('roen', 'sit'), ('lad', 'sit'), ('king', 'sit'))[(i + (e > 0) * 2) % 5]; frozen(s, n, CL[c], (x - e * .05, .06, z - 1.2), -90 * e, 1.0, 1500, STAT, 0); n, c = (('captain', 'stand'), ('mirel', 'stand'), ('king', 'stand'), ('roen', 'stand'), ('hero', 'stand'))[(i + (e < 0)) % 5]; frozen(s, n, CL[c], (e * 11.4, 0, z + 3.6), float(rs.uniform(150, 210)), 1.0, 1700, STAT, 0); s.block(e * 11.4, z + 3.6, .8, .8, 0, True)
             s.box((.46, .34, .22), (x - e * .1, .72, z + 1.2), M('#6b4a2c', .7, 0, 'leather', tile=2) if i % 2 else M('#5a3a3a', .7, 0, 'leather', tile=2), 0, .04)
+    for z in (57, 74, 91, 106):                                                                      # 천장에서 내려온 둥근 등
+        v, f, u = tube([(0, 25.6, z), (0, 13.2, z)], .05, 6); s.add(v, f, BR, u); v, f, u = tube([(sin(a) * 2.4, 13.0, z + cos(a) * 2.4) for a in np.linspace(0, 2 * pi, 33)], .09, 7, False); s.add(v, f, BR, u)
+        for i in range(8): a = pi / 4 * i; q = (sin(a) * 2.4, 12.62, z + cos(a) * 2.4); v, f, u = ball((.26, .26, .26), q, 12); s.add(v, f, G_('#ffe0a0', 1.0), u); v, f, u = tube([(0, 13.9, z), (sin(a) * 2.4, 13.0, z + cos(a) * 2.4)], .035, 5); s.add(v, f, BR, u)
+        lamp(s, 0, 11.6, z, .12, 6.5, 11)
     # 0시 47분에 멈춘 큰 시계와 출발 안내판
     c = V(0, 14.2, 117.5); v, f, u = lathe([(.001, .05), (4.8, .05), (4.9, 0)], 56); s.add(move(v, rx(-90)), f, M('#f2ead2', .5, 0, 'plain', tile=.4, glow=.40), u, tuple(c)); ring_(s, c, 5.5, .75, BR, 64); ring_(s, c, 4.55, .10, M('#1a1c20', .5), 56, .06)
     for i in range(60): a = 2 * pi * i / 60; L_ = .62 if i % 5 == 0 else .20; w = .17 if i % 5 == 0 else .05; v, f = box((w, L_, .05), (0, 4.0 - L_ / 2 + .2, 0)); s.add(move(v, rz(-np.degrees(a))), f, M('#1a1c20', .5), None, tuple(c + V(0, 0, -.12)))

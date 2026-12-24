@@ -26,7 +26,7 @@ def vest(c, col=HIVIS, band=SILVER, low=.95, top=1.43):
 
 def headlamp(s, col='#2b2d33', on=True):
     """이마에 두른 끈과 전등"""
-    e = (s.eyes['L'] + s.eyes['R']) / 2; c = V(0, e[1] + .078, e[2] - .070); v, f, u = tube([c + V(sin(a) * .103, .020 * cos(a), cos(a) * .116) for a in np.linspace(0, 2 * pi, 41)], .0105, 7, cap=False, flat=(.55, 1.5)); s.put(v, f, M(col, .8, 0, 'cloth', tile=5), u, 'head')
+    e = (s.eyes['L'] + s.eyes['R']) / 2; c = V(0, e[1] + .078, e[2] - .070); v, f, u = tube([c + V(sin(a) * .100, .020 * cos(a), cos(a) * .118) for a in np.linspace(-1.08, 1.08, 21)], .0105, 7, flat=(.55, 1.5)); s.put(v, f, M(col, .8, 0, 'cloth', tile=5), u, 'head')
     v, f, u = lathe([(.001, .030), (.018, .030), (.024, .024), (.026, 0), (.024, -.006)], 16); s.put(move(v, rx(90), c + V(0, .020, .118)), f, M('#3a3d45', .4, .5, 'metal', tile=3), u, 'head', crease=40); v, f, u = lathe([(.001, .034), (.016, .032), (.017, .028)], 14); s.put(move(v, rx(90), c + V(0, .020, .118)), f, M('#fff1cc', .2, 0, glow=1.0) if on else M('#c8c8c8', .2), u, 'head'); return s
 
 

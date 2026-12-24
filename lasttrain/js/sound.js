@@ -1,7 +1,7 @@
 // 소리: 구워 둔 음악(data/music)과 효과음 묶음(data/sfx.mp3)을 튼다. 싸움이 시작되면 북과 금관 층이 겹쳐진다
 import { rnd, clamp, hypot, min, max, abs } from './math.js'; import { bytes } from './assets.js';
 let LEN = {}; // 곡마다 정확한 되풀이 길이(초)
-const LAYER = new Set(['siege', 'forest', 'snow', 'sun', 'boss', 'duel', 'god']), FURY = new Set(['boss', 'duel', 'god']), PAD = 0.12, GAIN = { camp: 0.85, sad: 0.9, lullaby: 0.9, bells: 0.95, title: 1, boss: 1, god: 1, duel: 0.95 };
+const LAYER = new Set(['metro', 'street', 'siege', 'forest', 'snow', 'sun', 'boss', 'duel', 'god']), FURY = new Set(['boss', 'duel', 'god']), PAD = 0.12, GAIN = { camp: 0.85, sad: 0.9, lullaby: 0.9, bells: 0.95, title: 1, boss: 1, god: 1, duel: 0.95 };
 // 자주 겹치는 소리는 이만큼(초) 띄운다
 const STEP = { foot: 1, snow: 1, grass: 1 }, GAP = { foot: 0.05, snow: 0.05, grass: 0.05, soul: 0.05, hoof: 0.05, cut: 0.03, guard: 0.05, stone: 0.12, hit: 0.03, swing: 0.03, orb: 0.06, stomp: 0.08, boom: 0.08, die: 0.05, ember: 0.08, heart: 0.9, vl: 0.055, vm: 0.05, vh: 0.05 };
 export const Snd = {
