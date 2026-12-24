@@ -99,3 +99,31 @@ export class Gubaek extends Duelist {
   sp2() { Math.random() < 0.5 ? this.waves(this.stage > 1 ? 3 : 2) : this.flashCut(1); } sp3() { this.flashCut(G.diff > 0 ? 2 : 1); } guard() { this.evade(); }
   look() { return G.cut ? this.md : [0.5, 0, 0.5]; }
 }
+
+// ── 8장: 필경사 ── 창만 한 깃펜으로 찌르고, 잉크 웅덩이를 깔고, 싸우는 중에 허공에 도운의 이름을 적는다. 다 적히기 전에 끊어야 한다
+const SCRIBE = {
+  jab: [['s1', 0.46, 14, { far: 1, r: 3.9, a: 0.7 }], ['s_thrust', 0.34, 14, { r: 4.0, a: 0.6 }], ['s1', 0.30, 14, { r: 3.9, a: 0.7 }]], sweep: [['g1', 0.52, 16, { r: 4.0, a: 1.6 }], ['s2', 0.36, 14, { r: 3.8, a: 3.2 }]], stroke: [['s3', 0.44, 14, { r: 3.6 }], ['g2', 0.36, 15, { r: 4.0, a: 1.5 }], ['h1', 0.56, 26, { big: 1, r: 4.0 }]], lunge: [['lunge', 0.52, 22, { far: 1, r: 4.1 }]], heavy: [['h1', 0.86, 32, { red: 1, big: 1, r: 4.1 }]],
+  whirl: [['whirl', 0.46, 14, { r: 4.1, a: 3.2 }], ['whirl', 0.34, 14, { r: 4.1, a: 3.2 }]], drop: [['plunge', 0.80, 30, { red: 1, big: 1, r: 4.0, a: 3.2, boom: 1, leap: 1 }]], dance: [['s1', 0.42, 12, { far: 1, r: 3.9 }], ['s2', 0.28, 12, { r: 3.8, a: 3.2 }], ['s3', 0.28, 12, { r: 3.6 }], ['s1', 0.30, 12, { far: 1, r: 3.9 }], ['g3', 0.56, 28, { big: 1, r: 4.0, boom: 1 }]],
+};
+export class Scribe extends Duelist {
+  constructor(p, yaw, o = {}) { super('scribe', p, yaw, { K: { mesh: 'scribe', hp: [2300, 3700, 4700][G.diff] * lvHp(), po: 270, idle: 'idle', run: 5.6, near: 3.4, ring: 5.6, wise: 0, soul: 340, xp: 1100, k: 1.10, r: 0.5, blade: [0.5, 1.44], atk: [['atk1', 12, 1]], boss: 1 }, boss: true, L: SCRIBE, ...o }); this.trailC = [0.9, 0.12, 0.10]; this.nm = '필경사'; this.ns = 0; }
+  sp2() { this.ink(); } sp3() { this.ns++ % 2 === 0 ? this.write2() : this.ink(); }
+  shock(g) { pool(g, 2.6, 6); }
+  // 잉크를 뿌린다. 떨어진 자리는 웅덩이가 되어 발을 붙잡는다
+  ink() { this.go('cast2'); this.kind2 = 'ink'; this.lay = []; this.hipYaw = 0; this.play('b_throw', { fade: 0.12, force: true, sp: 1.1 }); this.tell2(); this.i = 0; }
+  // 허공에 이름을 적는다. 세 글자가 다 적히면 큰 피해를 입는다. 한 대 세게 때리면 글씨가 번진다
+  write2() { this.go('cast2'); this.kind2 = 'name'; this.lay = []; this.hipYaw = 0; this.play('m_cast', { fade: 0.2, force: true, sp: 0.35 }); this.tell2(); this.i = 0; this.inkHp = this.max * 0.035; G.ui.skillName('차도운'); Snd.at('cast', this.p, 0.6, 1.6); G.ui.pop('이름이 적히고 있다'); }
+  castBig(dt, d, to) {
+    this.sT += dt; const t = this.sT, H = G.hero; this.yaw = turn(this.yaw, to, 5, dt);
+    if (this.kind2 === 'ink') { const N = this.stage > 1 ? 6 : 4; if (this.i < N && t > 0.5 + this.i * 0.24) { const f = scl(fwd(H.vyaw ?? 0), H.spd * 0.5), q = this.i % 2 ? add(H.p, [rnd(-4, 4), 0, rnd(-4, 4)]) : add(H.p, f); lob(add(this.p, [0, 2.6, 0]), q, { d: 16 * lvDmg(), foe: this, r: 2.0, T: 0.95, c: [1.6, 0.2, 0.16] }); const e = [...q]; let w = 0; G.things.push({ update(x) { w += x; if (w > 0.95) { this.dead = true; pool(e, 2.0, 5); } } }); this.i++; if (this.i < N) this.play('b_throw', { fade: 0.06, force: true, at: 0.4, sp: 1.6 }); } if (t > 0.9 + N * 0.24) { this.go('idle'); this.cd = rnd(0.4, 1.0); } return; }
+    // 세 글자가 차례로 켜진다
+    const T = 3.6 / [0.85, 1, 1.15][G.diff], c = add(this.p, [0, 3.0, 0]), R = [cos(this.yaw), 0, -sin(this.yaw)]; for (let k = 0; k < 3; k++) { const u = clamp((t - 0.5 - k * T / 3.4) / 0.4), q = add(c, R, (1 - k) * 0.85), z = 0.5 + 0.5 * sin(G.time * 9 + k); if (u <= 0) continue; for (const [x, y, w, h] of GL[k]) { const a = add(add(q, R, -(x - 0.5) * 0.7), [0, (0.5 - y) * 0.7, 0]); G.R.put(1, ...a, 0.028 * u, 9 * u, (0.8 + z) * u, 0.5 * u, 0, -R[0] * w * 0.35, -h * 0.35, -R[2] * w * 0.35); } G.R.put(0, ...q, 0.9 * u, 1.4, 0.12, 0.08, 0); } if (Math.random() < 0.5) G.fx.ember(c, 1, { c: [6, 0.8, 0.5], v: 1.4 });
+    if (t > T) { G.fx.flash(H.chest(), 3, [9, 0.8, 0.5], 0.3); G.flashTo([0.5, 0, 0], 0.7, 0.5); G.fx.shake(1); Snd.sfx('exec', 0.6, 1.4); H.inv = 0; if (H.st === 'dodge') H.go('free'); H.hurt(46 * lvDmg(), { from: this.p, foe: this, red: true, big: true }); this.go('idle'); this.cd = 1.2; } void d;
+  }
+  hurt(dmg, o = {}) { const w = this.st === 'cast2' && this.kind2 === 'name'; const r = super.hurt(dmg, o); if (w && r !== 'miss' && !this.broken) { this.inkHp -= dmg; if (this.inkHp <= 0) { G.ui.pop('글씨가 번졌다'); Snd.at('break', this.p, 1, 1.2); G.fx.flash(add(this.p, [0, 3, 0]), 2.4, [6, 0.8, 0.6], 0.2); G.fx.spark(add(this.p, [0, 3, 0]), 40, [0, 0, 0], { c: [6, 0.6, 0.4], v: 7 }); this.addPo(80); if (!this.broken) { this.lay = []; this.go('hit'); this.hT = 1.4; this.play('parried', { force: true, fade: 0.05 }); } } else if (this.st === 'hit') { this.go('cast2'); this.kind2 = 'name'; this.sT = max(0.5, this.wt ?? 0.5); } } return r; }
+  update(dt) { if (this.st === 'cast2' && this.kind2 === 'name') this.wt = this.sT; super.update(dt); }
+}
+// 글자 획: [x, y, 가로, 세로]
+const GL = [[[0.5, 0.05, 0.3, 0], [0.5, 0.2, 0.8, 0], [0.35, 0.35, 0.3, 0.35], [0.62, 0.35, -0.3, 0.35], [0.9, 0.3, 0, 1.0], [0.98, 0.3, 0.2, 0]], [[0.5, 0.1, 0.8, 0], [0.18, 0.25, 0, 0.5], [0.5, 0.4, 0.8, 0], [0.5, 0.58, 0, 0.3], [0.5, 0.75, 1.1, 0]], [[0.5, 0.08, 0.5, 0], [0.5, 0.32, 0.5, 0], [0.28, 0.2, 0, 0.4], [0.72, 0.2, 0, 0.4], [0.5, 0.48, 1.1, 0], [0.5, 0.58, 0, 0.2], [0.18, 0.78, 0, 0.4], [0.5, 0.95, 0.8, 0]]];
+// 잉크 웅덩이: 안에 서 있으면 발이 묶이고 조금씩 아프다
+export function pool(p, r, T) { const y = G.W.y(p[0], p[2]); if (!G.W.free(p[0], p[2], -0.5)) return; let t = 0, n = 0; Snd.at('stomp', p, 1.6, 0.4); G.things.push({ update(dt) { t += dt; if (t > T) { this.dead = true; return; } const H = G.hero; if (hypot(H.p[0] - p[0], H.p[2] - p[2]) < r * 0.85 && !H.air && !H.dead) { H.spd *= 1 - 4 * dt; n -= dt; if (n <= 0) { n = 0.6; H.hurt(5 * lvDmg(), { from: add(p, [0.01, 0, 0]), po: 2 }); } } }, draw() { const u = min(1, t * 6) * clamp((T - t) / 0.8); for (let i = 0; i < 3; i++) G.R.put(6, p[0] + sin(i * 2.1) * r * 0.25, y + 0.03 + i * 0.004, p[2] + cos(i * 2.1) * r * 0.25, r * (0.95 - i * 0.12) * u, 0, 0, 0, 0.92, 0, 0, 0, 0, 1); G.R.put(4, p[0], y + 0.05, p[2], r * 1.05 * u, 0.8, 0.10, 0.08, 0, 0, 0, 0, 0, 1); } }); }
