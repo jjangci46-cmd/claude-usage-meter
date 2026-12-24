@@ -1,14 +1,14 @@
 """회전식 6연발 40mm 유탄발사기 (게임용 겉모습만). m 은 기본 총열의 맨 끝에서 뒤로 잰 mm, 총열 축이 z=0.
-통은 총열보다 위에 축이 있고, 맨 아래 칸이 총열과 맞는다"""
+생김새는 공개된 사진(앞 오른쪽에서 비스듬히)을 따랐다: 통은 총열 아래에 매달려 맨 위 칸이 총열과 맞고, 앞은 둥근 판이 다 덮는다"""
 from kit import *
 RX, RY, RZ = (lambda d: Matrix.Rotation(radians(d), 3, 'X')), (lambda d: Matrix.Rotation(radians(d), 3, 'Y')), (lambda d: Matrix.Rotation(radians(d), 3, 'Z'))
 NAME = '6연발 유탄발사기'; DEFAULT = dict(front='std', stock='tele')
-PH, BL, ST, PO, PT, AN, RU, AL = 'phos', 'blued', 'steel', 'poly', 'polytex', 'anod', 'rubber', 'magal'
-CZ, PR, CR, CF, CB = 45.0, 45.0, 68.0, 310.0, 446.0                                                # 통 축 높이, 칸 중심까지 거리, 통 반지름, 통 앞끝과 뒤끝
-KY, KZ = 12.0, -41.0                                                                               # 통을 밖으로 젖히는 축 (y, z)
-ZT, ZS = 130.0, 40.0                                                                               # 윗레일 높이, 개머리판 관 높이
-SOCKETS = {'optic': (372, 0, ZT), 'optic0': (310, 0, ZT), 'optic1': (440, 0, ZT), 'irons': (440, 0, ZT + 36), 'eject': (CB, 0, 0), 'grip': (506, 0, -58), 'gripend': (534, 0, -118), 'trigger': (468, 0, -44), 'maggrab': (378, 60, CZ), 'butt': (812, 0, 10)}
-for _k, _m in (('std', 0), ('short', 97)): SOCKETS.update({f'front/{_k}:muzzle': (_m, 0, 0), f'front/{_k}:under': (206, 0, -36), f'front/{_k}:right': (206, -36, 0), f'front/{_k}:left': (206, 36, 0), f'front/{_k}:hold': (206, 0, -36)})
+PH, BL, ST, PO, PT, AN, RU, AL, OD, TX = 'phos', 'blued', 'steel', 'poly', 'polytex', 'anod', 'rubber', 'magal', 'od', 'tantex'
+CZ, PR, CR, CF, CB = -45.0, 45.0, 69.0, 310.0, 446.0                                               # 통 축 높이, 칸 중심까지 거리, 통 반지름, 통 앞끝과 뒤끝
+KY, KZ = 46.0, 13.0                                                                                # 통을 왼쪽 밖으로 젖히는 경첩 축 (y, z)
+ZT, ZS, ZH = 58.0, -4.0, 40.0                                                                      # 윗레일 높이, 개머리판 관 높이, 앞 덮개 레일 겉면
+SOCKETS = {'optic': (396, 0, ZT), 'optic0': (340, 0, ZT), 'optic1': (448, 0, ZT), 'irons': (440, 0, ZT + 36), 'eject': (CB, 0, 0), 'grip': (535, 0, -84), 'gripend': (561, 0, -145), 'trigger': (496, 0, -70), 'maggrab': (378, 62, CZ), 'butt': (812, 0, -34)}
+for _k, _m in (('std', 0), ('short', 97)): SOCKETS.update({f'front/{_k}:muzzle': (_m, 0, 0), f'front/{_k}:under': (206, 0, -ZH), f'front/{_k}:right': (206, -ZH, 0), f'front/{_k}:left': (206, ZH, 0), f'front/{_k}:top': (206, 0, ZH), f'front/{_k}:hold': (206, 0, -ZH)})
 
 
 # ── 도구 ──
@@ -62,14 +62,22 @@ def mirror(P): return P + [(-q[0], *q[1:]) for q in reversed(P)]                
 
 # ── 몸통 ──
 def frame():
-    """앞판, 위 다리, 뒤판으로 이어진 틀. 통이 그 사이에 걸린다"""
-    a = bar('fplate', mirror([(-15, -31, 8), (-29.4, -12, 14), (-30.4, 8, 14), (-34, CZ, 40), (-27, CZ + 54, 16), (-16.4, CZ + 74, 4), (-16.4, CZ + 79.6, 2)]), PH, 294, 305.6, 6); lug = loft('lug', [[(-m0, y, z) for y, z in fillet([(-12, -22), (26, -22), (KY + 9, KZ - 3, 7), (KY + 5, KZ - 8.6, 6), (KY - 5, KZ - 8.6, 6), (KY - 9, KZ - 3, 7)], 6)] for m0 in (294.6, 305.0)], PH); join(a, lug); cut(a, lathe('c', [(280, 21.4), (320, 21.4)], PH, seg=48)); L = [fin(a, 1.0, 2, 27)]
-    for y, z, r in ((0, CZ + 40, 9.0), (-19, CZ + 22, 5.5), (19, CZ + 22, 5.5)): cut(L[0], lathe('c', [(290, r), (296.4, r - .8)], PH, at=(0, y, z), seg=30))
-    L[0] = weighted(L[0])
-    s = bar('strap', mirror([(-12.0, CZ + 70.6, 1), (-16.4, CZ + 72.4, 2), (-16.4, CZ + 78.0, 2), (-10.4, CZ + 80.0, 1)]), PH, 296, 470, 4)
-    L.append(fin(s, .5)); L.append(fin(picatinny('urail', 262, 21, ZT, AN, 0, base=.6), .3, 1, 30)); g = prism('gus', [(262, CZ + 78.6), (262, CZ + 72, 2), (285, CZ + 69, 6), (296, CZ + 56, 4), (296, CZ + 78.6)], PH, -10.0, 10.0); L.append(fin(g, .8, 2))
-    r = bar('rplate', mirror([(-21, -36, 8), (-31, -14, 16), (-52, 14, 30), (-61, CZ, 60), (-50, CZ + 42, 34), (-24, CZ + 68, 14), (-16.4, CZ + 79.6, 3)]), PH, 450.4, 464, 7); L.append(fin(r, 1.2, 2, 27)); L.append(weighted(lathe('sock', [(280, 21.4), (280, 27.4), (281, 28.4), (294.6, 28.4), (294.6, 21.4)], PH, seg=56)))
-    for m0, y, z in ((464, 24, CZ + 46), (464, -24, CZ + 46), (464, 42, CZ + 4), (464, -42, CZ + 4)): L.append(weighted(move(lathe('bolt', [(463, 4.6), (465.6, 4.6), (466.2, 4.0), (466.2, 0)], ST, seg=6), y=y, z=z)))
+    """앞을 다 덮는 둥근 판, 총열을 무는 앞덩이, 통 위를 지나는 굵은 관, 뒤판"""
+    d = lathe('disc', [(305.8, 0), (305.8, 70), (299.6, 70), (297.4, 68.6), (296.0, 65.4), (294.6, 40), (294.0, 14), (294.0, 0)], OD, at=(0, 0, CZ), seg=112); cut(d, lathe('c', [(280, 21.4), (320, 21.4)], OD, seg=48))
+    for a, r0, r1 in ((180, 12, 66.5), (62, 14, 60), (-62, 14, 60)):                                # 판을 버티는 살
+        q = loft('rib', [[(-(m0 + (0 if r < 60 else 1.6)), w * u, r) for u in (-1, 1)] + [(-298, (w + 1.4) * u, r) for u in (1, -1)] for r, w, m0 in ((r0, 4.0, 289.6), (r1 - 9, 2.6, 292.6), (r1, 1.6, 295.0))], OD); q.data.transform(Matrix.Translation((0, 0, CZ)) @ Matrix.Rotation(radians(-a), 4, 'X')); join(d, q)
+    L = [fin(d, .8, 2, 27)]; b = bar('block', mirror([(-26.0, -19, 10), (-28.4, 0, 14), (-25.0, 17, 9), (-17.0, 28, 5), (-17.0, 51.4, 3)]), OD, 281, 307, 6); cut(b, lathe('c', [(270, 21.4), (320, 21.4)], OD, seg=48)); L.append(fin(b, 1.2, 2, 27)); L.append(weighted(lathe('sock', [(272, 21.4), (272, 27.0), (273, 28.0), (283, 28.0), (283, 21.4), (272, 21.4)], OD, seg=56)))
+    for e in (-1, 1): L.append(pin(294, 36, e * 16, e * 19.6, 5.0, ST, 24, 1.2))
+    L.append(weighted(lathe('strap', [(300, 9), (300, 11.0), (338, 11.0), (338.6, 11.8), (344.4, 11.8), (345, 11.0), (452, 11.0), (452, 9)], OD, at=(0, 0, 37.6), seg=40))); L.append(fin(bar('seat', mirror([(-7.8, 44, 1), (-7.8, 50.4)]), AN, 318, 466), .4)); L.append(fin(picatinny('urail', 317, 15, ZT, AN, 0, base=1.6), .3, 1, 30))
+    # 가운데 축 머리와 잠금 갈고리
+    L.append(weighted(lathe('axis', [(278.6, 0), (278.6, 6.4), (279.6, 7.6), (289, 7.6), (289.6, 10.8), (295, 11.4)], OD, at=(0, 0, CZ), seg=36)))
+    for y, z, r in ((-17, CZ + 9, 6.4), (15, CZ + 13, 5.6)): L.append(weighted(move(lathe('hook', [(279.4, 0), (279.4, r - 1), (280.4, r), (296, r)], OD, seg=28), y=y, z=z))); L.append(fin(box('hk', 280.6, 296, y - r * .75, y + r * .75, z - r - 9, z - r * .3, OD), 1.6, 2))
+    r = bar('rplate', [(66.0 * sin(t), CZ + 66.0 * cos(t)) for t in [2 * pi * i / 72 for i in range(72)]], OD, 450.6, 462); join(r, bar('rtop', mirror([(-20, 0, 1), (-20, 26, 8), (-15, 49.4, 5)]), OD, 450.6, 466, 5)); L.append(fin(r, 1.2, 2, 27)); L.append(weighted(lathe('rim', [(448.6, 64.0), (448.6, 69.6), (449.6, 70.8), (456.6, 70.8), (457.6, 69.6), (457.6, 64.0), (448.6, 64.0)], RU, at=(0, 0, CZ), seg=96)))
+    # 왼쪽 위의 경첩 막대. 통이 이 막대를 축으로 열린다
+    L.append(weighted(lathe('hinge', [(288, 0), (288, 3.2), (288.8, 4.0), (460.6, 4.0), (461.4, 3.2), (461.4, 0)], ST, at=(0, KY, KZ), seg=22)))
+    for m0, m1 in ((291, 304.6), (451.4, 459)):
+        k = loft('knk', [[(-m, y, z) for y, z in fillet([(20, 14, 2), (20, -12, 2), (KY + 1, KZ - 8.6, 7), (KY + 8.4, KZ - 1, 7), (KY + 3, KZ + 8.0, 6)], 6)] for m in (m0, m1)], OD); L.append(fin(k, .9, 2, 30))
+    for y, z in ((30, CZ + 36), (-30, CZ + 36), (44, CZ - 14), (-44, CZ - 14)): L.append(weighted(move(lathe('bolt', [(461, 4.6), (463.8, 4.6), (464.4, 4.0), (464.4, 0)], ST, seg=6), y=y, z=z)))
     return L
 
 
@@ -77,15 +85,15 @@ def rear():
     """뒤 덩이: 뒤판에서 개머리판 관으로 줄어들고 아래에 방아쇠 뭉치가 붙는다"""
     def ov(m0, w, zt, zb, n, k=44):
         c, h = (zt + zb) / 2, (zt - zb) / 2; return [(-m0, w * np.sign(sin(t)) * abs(sin(t)) ** (2 / n), c + h * np.sign(cos(t)) * abs(cos(t)) ** (2 / n)) for t in [2 * pi * i / k for i in range(k)]]
-    o = loft('hub', [ov(m0, w, zt, zb, n) for m0, w, zt, zb, n in ((462, 36, CZ + 40, -8, 3.2), (468, 35, CZ + 38, -8, 3.2), (482, 29, CZ + 28, -4, 3.0), (500, 23, 62, 6, 2.8), (520, 20.6, 60.4, 18, 2.6), (546, 20.0, 60, 20, 2.3), (552, 19.4, 59.4, 20.6, 2.2))], PH); L = [fin(o, .8, 2, 40)]
-    t = prism('tgrp', [(452, 6), (452, -30, 2), (458, -34, 2), (486, -36), (530, -36, 5), (538, -26, 8), (538, -8, 10), (524, 24, 4), (490, 24)], PT, -15.0, 15.0, 6); L.append(fin(t, 1.6, 3, 30))
-    C = [(440, -28), (438, -64.0, 13), (486, -66.0, 13), (492.4, -36)]; I = [(490.4, -36), (484.6, -63.6, 11), (440.4, -61.6, 11), (442.4, -28)]; L.append(fin(prism('guard', C + I, PT, -7.4, 7.4, 6), .9, 2, 40)); L.append(fin(prism('gfoot', [(436.0, -26, 1), (436.0, -33, 2), (456, -35, 1), (456, -26)], PT, -9.6, 9.6), .8, 2))
-    for e in (-1, 1): L += [pin(468, -22, e * 14, e * 16.0, 2.3, PH), pin(500, -8, e * 14, e * 16.0, 2.3, PH), pin(526, -24, e * 14, e * 16.0, 2.3, PH)]
-    lk = prism('lock', [(456, 66, 3), (474, 66, 3), (478, 56, 3), (470, 44, 4), (456, 44, 3)], ST, 37.0, 44.0); L.append(fin(lk, 1.0, 2)); L.append(torus('qd', 7.0, 1.8, (-532, 23.6, 34), PH, RX(90) @ RZ(0), 28)); return L
+    o = loft('hub', [ov(m0, w, zt, zb, n) for m0, w, zt, zb, n in ((460, 32, 28, -74, 3.2), (466, 31.4, 27.4, -73, 3.2), (482, 27, 24, -58, 3.0), (502, 22.6, 19.6, -38, 2.7), (524, 20.4, 17, -27, 2.4), (546, 20.0, 16, -24, 2.1), (552, 19.4, 15.4, -23.4, 2.05))], OD); L = [fin(o, .8, 2, 40)]
+    t = prism('tgrp', [(461, -30), (461, -60, 2), (486, -63, 4), (556, -63, 5), (566, -53, 8), (566, -34, 10), (546, -10, 8), (500, -6)], PT, -15.0, 15.0, 6); L.append(fin(t, 1.6, 3, 30))
+    C = [(463, -56), (462, -92.0, 13), (513, -94.0, 13), (521, -62)]; I = [(519, -62), (511.6, -91.6, 11), (464.4, -89.6, 11), (465.4, -56)]; L.append(fin(prism('guard', C + I, PT, -7.4, 7.4, 6), .9, 2, 40))
+    for e in (-1, 1): L += [pin(494, -48, e * 14, e * 16.0, 2.3, PH), pin(526, -26, e * 14, e * 16.0, 2.3, PH), pin(554, -48, e * 14, e * 16.0, 2.3, PH)]
+    lk = prism('lock', [(455, 12, 3), (476, 12, 3), (480, 3, 3), (472, -9, 4), (455, -9, 3)], ST, 33.0, 40.0); L.append(fin(lk, 1.0, 2)); L.append(torus('qd', 7.0, 1.8, (-536, 23.4, -6), PH, RX(90) @ RZ(0), 28)); return L
 
 
-GF = [(488.0, -34), (489.0, -42), (492.6, -49), (497.2, -58), (502.2, -69), (505.6, -76.5), (508.0, -80), (512.4, -89), (517.8, -101), (523.0, -112), (527.0, -121), (528.8, -126)]
-GB = [(538.0, -34), (534.0, -41), (532.6, -48), (535.6, -59), (541.0, -71), (545.0, -79), (547.2, -83), (552.0, -93), (557.6, -105), (563.0, -116), (567.6, -125), (569.4, -129.6)]
+GF = [(515.0, -61), (516.0, -69), (519.6, -76), (524.2, -85), (529.2, -96), (532.6, -103.5), (535.0, -107), (539.4, -116), (544.8, -128), (550.0, -139), (554.0, -148), (555.8, -153)]
+GB = [(565.0, -61), (561.0, -68), (559.6, -75), (562.6, -86), (568.0, -98), (572.0, -106), (574.2, -110), (579.0, -120), (584.6, -132), (590.0, -143), (594.6, -152), (596.4, -156.6)]
 
 
 def grip():
@@ -101,31 +109,32 @@ def grip():
 
 
 def cylinder():
-    """여섯 칸 통. 칸 사이 바깥은 둥글게 파였다"""
-    o = lathe('cyl', [(CF, 12), (CF, CR - 5), (CF + 4, CR - 1), (CF + 5.4, CR), (CB - 10, CR), (CB - 8.6, CR - 1.6), (CB - 4.4, CR - 1.6), (CB - 3, CR), (CB, CR - .8), (CB, 12), (CF, 12)], PH, at=(0, 0, CZ), seg=120)
-    for i in range(6):
-        a = i * pi / 3; cut(o, lathe('c', [(CF - 5, 20.4), (CB - 2.0, 20.4), (CB - 2.0, 22.6), (CB + 5, 22.6)], PH, at=(0, PR * sin(a), CZ - PR * cos(a)), seg=48)); b = a + pi / 6; c = loft('c', [[(-m0, (R_ + r * cos(t)) * sin(b) + r * sin(t) * cos(b), CZ - (R_ + r * cos(t)) * cos(b) + r * sin(t) * sin(b)) for t in [2 * pi * j / 44 for j in range(44)]] for m0, R_, r in ((CF - 4, 77, 17.0), (CB - 30, 77, 17.0), (CB - 14, 86, 15.0))], PH); cut(o, c)
-    L = [smooth(bevel(o, .6, 1, 30), 14)]
-    for i in range(6):                                                                             # 뒤쪽 톱니와 앞쪽 작은 구멍
-        b = i * pi / 3 + pi / 6; L.append(weighted(lathe('dot', [(CB - .5, 3.4), (CB + .5, 3.4), (CB + .9, 3.0), (CB + .9, 0)], ST, at=(0, 27 * sin(b), CZ - 27 * cos(b)), seg=18)))
-    L.append(weighted(lathe('hubf', [(CF - .8, 9), (CF - .8, 19.4), (CF, 20.4), (CF + 1, 20.4)], PH, at=(0, 0, CZ), seg=48))); L.append(weighted(lathe('hubr', [(CB - 1, 15), (CB + 1.4, 15), (CB + 2.0, 14.4), (CB + 2.0, 9)], ST, at=(0, 0, CZ), seg=40))); return L
+    """여섯 칸 통. 칸마다 겉이 둥글게 불룩하다"""
+    def out(t, d=0):
+        a = (t + pi / 6) % (pi / 3) - pi / 6; q = 24.6 ** 2 - (PR * sin(a)) ** 2; r = PR * cos(a) + max(0, q) ** .5; return (r ** 16 + 57.5 ** 16) ** (1 / 16) - d
+    N_ = 144; ring = lambda m0, d: [(-m0, out(2 * pi * i / N_, d) * sin(2 * pi * i / N_), CZ + out(2 * pi * i / N_, d) * cos(2 * pi * i / N_)) for i in range(N_)]; o = loft('cyl', [ring(CF, 3.4), ring(CF + 1.0, 1.4), ring(CF + 3.4, 0), ring(CB - 13, 0), ring(CB - 11.6, 1.2), ring(CB - 8.0, 1.2), ring(CB - 6.6, 0), ring(CB - 1.2, 0), ring(CB, 1.2)], OD)
+    for i in range(6): a = i * pi / 3; cut(o, lathe('c', [(CF - 5, 20.4), (CB - 2.0, 20.4), (CB - 2.0, 22.6), (CB + 5, 22.6)], OD, at=(0, PR * sin(a), CZ + PR * cos(a)), seg=48))
+    cut(o, lathe('c', [(CF - 5, 8.8), (CB + 5, 8.8)], OD, at=(0, 0, CZ), seg=28)); L = [smooth(bevel(o, .6, 1, 32), 20)]
+    for i in range(6): b = i * pi / 3 + pi / 6; L.append(weighted(lathe('dot', [(CB - .5, 3.4), (CB + .5, 3.4), (CB + .9, 3.0), (CB + .9, 0)], ST, at=(0, 27 * sin(b), CZ + 27 * cos(b)), seg=18)))
+    L.append(weighted(lathe('hubr', [(CB - 1, 9), (CB - 1, 15), (CB + 1.4, 15), (CB + 2.0, 14.4), (CB + 2.0, 9), (CB - 1, 9)], ST, at=(0, 0, CZ), seg=40))); return L
 
 
 def crane():
-    """통을 붙들고 왼쪽 아래 축으로 젖혀지는 팔"""
-    P = [(KY - 8, KZ + 2, 7), (KY - 5, KZ - 8.4, 6), (KY + 8, KZ - 7, 7), (33.0, -24, 14), (35.0, 2, 24), (30.0, 28, 20), (13, CZ + 13, 12), (-13, CZ + 13, 12), (-13, CZ - 12, 12), (6, CZ - 14, 8), (18.6, 20.5, 14), (25.6, 2, 22), (23.6, -15, 16)]
-    a = loft('arm', [[(-m0, y, z) for y, z in fillet(P, 6)] for m0 in (306.2, 309.0)], PH); L = [fin(a, .5)]; L.append(weighted(lathe('axle', [(306.4, 0), (306.4, 8.4), (CB + 3.0, 8.4), (CB + 3.6, 7.6), (CB + 3.6, 0)], ST, at=(0, 0, CZ), seg=28))); L.append(weighted(lathe('kpin', [(292.4, 0), (292.4, 4.6), (293, 5.2), (309.4, 5.2), (309.4, 0)], ST, at=(0, KY, KZ), seg=22))); return L
+    """통을 붙들고 왼쪽 위 경첩 막대를 축으로 돌아 나가는 팔"""
+    u = Vector((KY, KZ - CZ)); n = Vector((-u.y, u.x)).normalized(); P = [Vector((0, CZ)) - u.normalized() * 12 + n * 12, Vector((0, CZ)) - u.normalized() * 12 - n * 12, Vector((KY, KZ)) + u.normalized() * 7.4 - n * 7.4, Vector((KY, KZ)) + u.normalized() * 7.4 + n * 7.0]
+    a = loft('arm', [[(-m0, y, z) for y, z in fillet([(*P[0], 11), (*P[1], 11), (*P[2], 7), (*P[3], 7)], 7)] for m0 in (306.4, 309.0)], PH); cut(a, lathe('c', [(300, 4.2), (315, 4.2)], PH, at=(0, KY, KZ), seg=24)); L = [fin(a, .5)]
+    L.append(weighted(lathe('axle', [(306.6, 0), (306.6, 8.2), (CB + 3.0, 8.2), (CB + 3.6, 7.4), (CB + 3.6, 0)], ST, at=(0, 0, CZ), seg=28))); return L
 
 
 def selector():
     """양쪽 안전 손잡이. 앞을 가리키면 발사"""
     L = []
-    for e in (-1, 1): L.append(pin(514, -6, e * 14.4, e * 18.4, 6.0, PH, 26, .6)); L.append(fin(side('lev', [(519, -2.4, 3.4), (519, -9.6, 3.4), (497, -8.8, 2.4), (495.6, -6, 2), (497, -3.2, 2.4)], PH, e, 15.8, 19.2), .7, 2))
+    for e in (-1, 1): L.append(pin(540, -40, e * 14.4, e * 18.4, 6.0, PH, 26, .6)); L.append(fin(side('lev', [(545, -36.4, 3.4), (545, -43.6, 3.4), (523, -42.8, 2.4), (521.6, -40, 2), (523, -37.2, 2.4)], PH, e, 15.8, 19.2), .7, 2))
     return L
 
 
 def trigger():
-    P = [(479, -26), (478.4, -38, 7), (476.0, -47, 10), (475.4, -51, 5), (473.6, -57.6, 1), (469.8, -58.8, .9), (468.8, -57.4, .9), (471.0, -51, 6), (470.8, -45, 8), (469.6, -38, 7), (466, -32, 4), (465, -26)]; return [fin(prism('trig', P, PH, -4.4, 4.4, 5), .9, 2, 40)]
+    P = [(505, -52), (504.4, -64, 7), (502.0, -73, 10), (501.4, -77, 5), (499.6, -83.6, 1), (495.8, -84.8, 0.9), (494.8, -83.4, 0.9), (497.0, -77, 6), (496.8, -71, 8), (495.6, -64, 7), (492, -58, 4), (491, -52)]; return [fin(prism('trig', P, PH, -4.4, 4.4, 5), .9, 2, 40)]
 
 
 def rounds():
@@ -135,15 +144,19 @@ def rounds():
 
 # ── 앞쪽 ──
 def front(a):
-    """총열과 네 면 레일. a 는 총구 자리"""
-    b = lathe('barrel', [(a, 20.3), (a, 23.4), (a + 1.0, 24.4), (a + 9, 24.4), (a + 10, 23.6), (270, 23.6), (270.6, 25.2), (304, 25.2), (304, 20.3), (a, 20.3)], PH, seg=72)
-    for i in range(6): g = bar('c', [(19.0, -2.2), (20.9, -2.2), (20.9, 2.2), (19.0, 2.2)], PH, a + 3, 310); g.data.transform(Matrix.Rotation(i * pi / 3, 4, 'X')); cut(b, g)
-    L = [weighted(b)]; m0, m1 = max(a + 26, 118), 279.0; o = bar('sleeve', mirror([(-12, -29.0, 2), (-29.0, -12, 2), (-29.0, 12, 2), (-12, 27.6, 3)]), AN, m0, m1); cut(o, lathe('c', [(0, 23.9), (300, 23.9)], AN, seg=56))
+    """검은 총열과 여덟모 덮개. 빗면에는 비스듬한 구멍, 네 면에는 검은 레일. a 는 총구 자리"""
+    b = lathe('barrel', [(a, 20.3), (a, 23.8), (a + 1.0, 24.8), (a + 30, 24.8), (a + 30.6, 24.4), (a + 31.6, 24.4), (a + 32.2, 24.8), (290, 24.8), (290, 20.3), (a, 20.3)], AN, seg=72)
+    for i in range(6): g = bar('c', [(19.0, -2.2), (20.9, -2.2), (20.9, 2.2), (19.0, 2.2)], AN, a + 3, 320); g.data.transform(Matrix.Rotation(i * pi / 3 + pi / 6, 4, 'X')); cut(b, g)
+    L = [weighted(b)]; m0, m1 = max(a + 22, 122), 276.0; S_ = lambda d: mirror([(-12.6, -31.4 + d, 2), (-31.4 + d, -12.6, 2), (-31.4 + d, 12.6, 2), (-12.6, 31.4 - d, 2)]); o = bar('sleeve', S_(0), OD, m0, m1); cut(o, bar('c', mirror([(-11.6, -28.4, 1), (-28.4, -11.6, 1), (-28.4, 11.6, 1), (-11.6, 28.4, 1)]), OD, m0 - 5, m1 - 8)); cut(o, lathe('c', [(0, 25.0), (320, 25.0)], OD, seg=56)); W = (m1 - m0) / 9.0
     for e in (-1, 1):
-        for i in range(4): c = slot(m0 + 14 + 34 * i, m0 + 38 + 34 * i, 0, 4.4, 20, 34, m=AN, k=5); c.data.transform(Matrix.Rotation(radians(-45 if e > 0 else -135), 4, 'X')); cut(o, c)
-    L.append(fin(o, .5)); n = int((m1 - m0 - 5) / 10.007) + 1
-    for t in (180, 90, -90): L.append(fin(picatinny('r', m0 + .4, n, 36.0, AN, t, base=1.2), .3, 1, 30))
-    for m2 in (m0 + 8, m1 - 8): L.append(fin(box('clamp', m2 - 5, m2 + 5, -8, 8, 25.6, 32.0, AN), 1.2, 2)); L.append(pin(m2, 29.2, -9.6, 9.6, 2.4, ST, 16))
+        for q in (45, -45):                                                                        # 위아래 빗면의 비스듬한 구멍
+            for i in range(8):
+                c0 = m0 + W * (i + .75); h = 8.6; k = 3.6; c = prism('c', [(c0 - 2.9 - k, h, 1.4), (c0 + 2.9 - k, h, 1.4), (c0 + 2.9 + k, -h, 1.4), (c0 - 2.9 + k, -h, 1.4)] if q == 45 or i < 3 else [(c0 - 5.4, 3.0, 2.8), (c0 + 5.4, 3.0, 2.8), (c0 + 5.4, -3.0, 2.8), (c0 - 5.4, -3.0, 2.8)], OD, 22, 44, 4)
+                if q < 0 and i >= 3 and i % 2: bpy.data.objects.remove(c, do_unlink=True); continue
+                c.data.transform(Matrix.Rotation(radians(q if e > 0 else 180 - q), 4, 'X')); cut(o, c)
+    L.append(fin(o, .5)); n = int((m1 - m0 - 6) / 10.007) + 1
+    for t in (0, 180, 90, -90): L.append(fin(picatinny('r', m0 + 1.4, n, ZH, AN, t, base=2.8), .3, 1, 30))
+    for e in (-1, 1): L += [pin(m0 + 1.4 + 7.4 + 10.007 * i, 0, e * 34, e * 37.8, 2.7, ST, 16) for i in (1, 5, n - 6, n - 2)]
     return dict(main=L)
 
 
@@ -156,9 +169,9 @@ def tubeset():
 
 def stocktele():
     zc = ZS; D = -50.0; L = tubeset(); tb = lathe('tube', [(560, 14.6), (788, 14.6), (790, 12.6), (790, 0)], AN, at=(0, 0, zc), seg=44); join(tb, bar('key', [(-4.6, zc - 12), (-4.6, zc - 18.4, 1), (4.6, zc - 18.4, 1), (4.6, zc - 12)], AN, 564, 786)); [cut(tb, lathe('c', [(-22, 3.1), (-15.6, 3.1)], AN, at=(-(580 + 19 * i), 0, zc), axis='z', seg=14)) for i in range(6)]; L.append(fin(tb, .5))
-    o = bar('body', [(-9, zc + 21.6, 5), (-17.8, zc + 13, 8), (-18.8, zc - 5, 8), (-13.0, zc - 20.6, 6), (13.0, zc - 20.6, 6), (18.8, zc - 5, 8), (17.8, zc + 13, 8), (9, zc + 21.6, 5)], PT, 688, 801, 5); d = zc + 11; T = lambda P: [(q[0] + D, q[1] + d, *q[2:]) for q in P]
-    cut(o, prism('c', T([(730, 40), (730, 12), (741, 9.0), (752, 12, 4), (756, 40)]), PT, -40, 40)); web = prism('web', T([(748, -24), (748, -31.6, 3), (786, -39.0, 14), (812, -62.0, 20), (834, -98.0, 10), (851, -104.6), (851, -24)]), PT, -12.6, 12.6, 8); cut(web, prism('c', T([(796, -35.6, 4), (840, -35.6, 5), (840, -86.0, 7), (822, -59.0, 14)]), PT, -40, 40, 6)); join(o, web); cut(o, lathe('c', [(640, 14.8), (792, 14.8)], PT, at=(0, 0, zc), seg=44)); cut(o, box('c', 640, 788, -5.2, 5.2, zc - 19.2, zc, PT))
-    for e in (-1, 1): cut(o, slot(716, 782, zc - 1.0, 4.4, e * 19.6, e * 17.0, 3.4, PT))
+    o = bar('body', [(-9, zc + 21.6, 5), (-17.8, zc + 13, 8), (-18.8, zc - 5, 8), (-13.0, zc - 20.6, 6), (13.0, zc - 20.6, 6), (18.8, zc - 5, 8), (17.8, zc + 13, 8), (9, zc + 21.6, 5)], TX, 688, 801, 5); d = zc + 11; T = lambda P: [(q[0] + D, q[1] + d, *q[2:]) for q in P]
+    cut(o, prism('c', T([(730, 40), (730, 12), (741, 9.0), (752, 12, 4), (756, 40)]), TX, -40, 40)); web = prism('web', T([(748, -24), (748, -31.6, 3), (786, -39.0, 14), (812, -62.0, 20), (834, -98.0, 10), (851, -104.6), (851, -24)]), TX, -12.6, 12.6, 8); cut(web, prism('c', T([(796, -35.6, 4), (840, -35.6, 5), (840, -86.0, 7), (822, -59.0, 14)]), TX, -40, 40, 6)); join(o, web); cut(o, lathe('c', [(640, 14.8), (792, 14.8)], TX, at=(0, 0, zc), seg=44)); cut(o, box('c', 640, 788, -5.2, 5.2, zc - 19.2, zc, TX))
+    for e in (-1, 1): cut(o, slot(716, 782, zc - 1.0, 4.4, e * 19.6, e * 17.0, 3.4, TX))
     L.append(fin(o, 1.2, 2, 30)); L += pad(800.6, zc + 23, zc - 96); lv = prism('rel', T([(752, -32.4), (754, -37.6, 3), (782, -43.4, 5), (789, -40.4, 2), (784, -35.0, 3), (770, -32.0)]), PO, -6.4, 6.4); L.append(fin(lv, 1.1, 2)); L.append(pin(714, zc - 22.8, -9.4, 9.4, 2.4, ST)); return L
 
 
@@ -179,5 +192,5 @@ def stockfixed():
 
 
 def build():
-    G = {}; G['body'] = dict(main=frame() + rear() + grip(), cyl=(cylinder(), (0, 0, CZ)), crane=(crane(), (0, KY, KZ)), trigger=(trigger(), (-468, 0, -22)), selector=(selector(), (-514, 0, -6)), rounds=rounds())
+    G = {}; G['body'] = dict(main=frame() + rear() + grip(), cyl=(cylinder(), (0, 0, CZ)), crane=(crane(), (0, KY, KZ)), trigger=(trigger(), (-494, 0, -48)), selector=(selector(), (-540, 0, -40)), rounds=rounds())
     G['front/std'] = front(0); G['front/short'] = front(97); G['stock/tele'] = dict(main=stocktele()); G['stock/fixed'] = dict(main=stockfixed()); return G

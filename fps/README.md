@@ -11,12 +11,16 @@ PC 키보드와 마우스로 하는 FPS. `index.html` 을 웹 서버로 열면 �
 ## 만드는 과정 (`art/`, 블렌더 파이썬)
 - 총: `guns/<이름>.py` → `guns/pipe.py build, uv, bake, export, pack` → `data/w/`. 규격은 `guns/SPEC.md`. 손 자세는 `poses.py`
 - 맵: `stage.py`(폐창고), `yard.py`(산업단지) → `stagebake.py`(낮, 밤) → `stageexport.py` → `data/map/`. 하늘은 `sky.py`, 무늬는 `tiles.py`, 소품은 `props.py`
+- 사막 마을: `villageprops.py`(소품 모으기, 야자수와 모래주머니 만들기) → `village.py`(집을 둥근 모서리의 판으로 짓기) → `stagebake.py` → `stageexport.py 마을.blend … village geo|day|night`. 높이가 다른 땅(계단, 옥상)은 `stageexport.py` 의 `flood` 가 찾는다
 - 사람: `soldier` → `soldierexport`, 동작 `mocap`, 장갑 `glove` → `glovebake`, 소리 `sounds`
 - `range.html`, `bench.html`, `world.html` 은 개발용이라 게임에 넣지 않는다
 
 ## 쓴 자료
 - three.js (MIT, `lib/three-LICENSE.txt`)
 - Poly Haven 재질, 소품 모형, 하늘 사진 (CC0)
+  - 사막 마을 무늬: dry_ground_rocks, sandstone_cracks, cracked_concrete_wall, patterned_clay_plaster, stone_pathway, rough_wood, weathered_planks, bamboo_wall, rough_linen, rustic_stone_wall, palm_tree_bark
+  - 사막 마을 하늘: kloofendal_43d_clear_puresky
+  - 사막 마을 소품: antique_ceramic_vase_01, brass_pot_01, brass_vase_03, ceramic_vase_01, jug_01, wicker_basket_01/02, wooden_bucket_01, wine_barrel_01, wooden_table_02, WoodenTable_01, wooden_stool_01, tea_set_01, planter_pot_clay, plastic_crate_01, painted_wooden_chair_01/table/stool/shelves/cabinet, Ottoman_01, wooden_display_shelves_01, GothicBed_01, wooden_ladder, watering_can_metal_01, dead_tree_trunk_02, dry_branches_medium_01, rock_07, stone_01, namaqualand_boulder_02, quiver_tree_02 (야자수 잎과 모래주머니 모형은 직접 만들었다)
 - MakeHuman 인체와 옷본 (CC0)
 - 동작 녹화: mocap.cs.cmu.edu (NSF EIA-0196217 지원으로 만든 자료)
 - 총의 외형은 위키미디어 공용과 미 육군 PEO Soldier 의 공개 사진을 보고 직접 만들었다. 실제 제조사 표식은 없다. 겉모습만 있고 작동 구조는 없다.
