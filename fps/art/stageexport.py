@@ -20,7 +20,7 @@ if 'sec' in arch.data.attributes: a_ = np.empty(len(arch.data.polygons), np.int3
 od = np.lexsort((sec, mi)); T = T[od]; mi = mi[od]; sec = sec[od]                                      # 재질마다, 실내 맵은 구역마다 한 덩어리
 for i, n in enumerate(names):
     for k in np.unique(sec[mi == i]): w = np.nonzero((mi == i) & (sec == k))[0]; gr.append([n, int(w[0] * 3), int(len(w) * 3)] + ([int(k)] if 'sec' in arch.data.attributes else []))
-A_ = pack(P, N, U, U2, T.ravel(), dict(groups=gr)); PA, TA = P, T; print('건물', A_['v'], '점', len(T), '삼각형', flush=True)
+A_ = pack(P, N, U, U2, T.ravel(), dict(groups=gr)); PA, TA, U2A = P, T, U2; print('건물', A_['v'], '점', len(T), '삼각형', flush=True)
 NM = 'glass', 'skyglass'; sc = bpy.context.scene; ZN = json.loads(sc['zones']) if 'zones' in sc else [['hall', -13, 13, 0, 46, 8.4]]; BIG = name != 'warehouse'
 def lightmap(tag):
     """네모마다 따로 문질러 알갱이를 없앤다. 옆 네모와 섞이지 않는다"""
@@ -58,6 +58,7 @@ for n, O in pr.items():
         q = bpy.data.objects.new('lod', me.copy()); sc.collection.objects.link(q); d = q.modifiers.new('d', 'DECIMATE'); d.ratio = max(.12, 260 / len(T)); d.delimit = {'UV'}; dg = bpy.context.evaluated_depsgraph_get(); m2 = bpy.data.meshes.new_from_object(q.evaluated_get(dg)); P2, N2, U2_, _, I2, mi2, li2 = mesh(m2); T2 = I2.reshape(-1, 3); od = np.argsort(mi2, kind='stable'); T2 = T2[od]; mi2 = mi2[od]; g = [next(([int(np.nonzero(mi2 == i)[0][0] * 3), int((mi2 == i).sum() * 3)] for _ in [0] if (mi2 == i).any()), [0, 0]) for i, m in enumerate(me.materials) if (mi == i).any()]; co = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get('co', co); near = KD(co.reshape(-1, 3)).query(P2 @ C)[1]; J[n]['lod'] = pack(P2, N2, np.stack([U2_[:, 0], 1 - U2_[:, 1]], 1), None, T2.ravel(), dict(g=g, row=ofs)); LI.append(([o.name for o in O], near)); ofs += len(P2) * len(O); bpy.data.objects.remove(q)
     print(n, len(O), '개', len(P), '점', len(T), '삼각형', J[n].get('lod', {}).get('ix', [0, 0])[1] // 3)
 
+import hashlib; LAY = hashlib.md5(np.round(U2A * 65535).astype(np.uint16).tobytes() + json.dumps([J[n]['at'] for n in J]).encode()).hexdigest()[:12]                                    # 모양과 빛이 같은 판에서 나왔는지 견주는 표시
 def lights(tag):
     global A, off
     A = []; off = 0; pi, pd = np.load(f'{bk}/props_ind{tag}.npz'), np.load(f'{bk}/props_dir{tag}.npz'); W = 1024; c = np.concatenate([(pi[o] + pd[o])[li] for O, li in LI for o in O]); h = -(-len(c) // W); c = np.concatenate([c, np.zeros((W * h - len(c), 3))]); e = np.clip(tomap(c) * 255 + .5, 0, 255).astype(np.uint8); J_l = dict(w=W, h=h, d=put(np.concatenate([e, np.full((len(e), 1), 255, np.uint8)], 1)))
@@ -67,7 +68,7 @@ def lights(tag):
         b2 = bad.copy()
         for i in np.argwhere(bad): s = tuple(slice(max(0, v - 1), v + 2) for v in i); ok = ~bad[s]; q[tuple(i)] = q[s][ok].mean(0) if ok.any() else q[tuple(i)]; b2[tuple(i)] = not ok.any()
         bad = b2
-    pr_ = dict(x=X.round(3).tolist(), y=Z.round(3).tolist(), z=(-Y).round(3).tolist(), d=put(q.astype(np.float32))); S_ = light.sunof(name, bool(tag)); f = f'{out}/map/{name}_{"night" if tag else "day"}.json'; json.dump(dict(lmk=LMK, sq=1, sun=[S_.x, S_.z, -S_.y], light=J_l, probe=pr_, gz=base64.b64encode(gzip.compress(b''.join(A), 9)).decode()), open(f, 'w')); print(f, os.path.getsize(f) // 1024, 'KB')
+    pr_ = dict(x=X.round(3).tolist(), y=Z.round(3).tolist(), z=(-Y).round(3).tolist(), d=put(q.astype(np.float32))); S_ = light.sunof(name, bool(tag)); f = f'{out}/map/{name}_{"night" if tag else "day"}.json'; json.dump(dict(lay=LAY, lmk=LMK, sq=1, sun=[S_.x, S_.z, -S_.y], light=J_l, probe=pr_, gz=base64.b64encode(gzip.compress(b''.join(A), 9)).decode()), open(f, 'w')); print(f, os.path.getsize(f) // 1024, 'KB')
 def inside(g):
     """기둥이나 짐 속에 파묻힌 측정점"""
     from mathutils.bvhtree import BVHTree; from mathutils import Vector
@@ -133,8 +134,10 @@ def pvs(cs=4.):
                         if l < .4 or B.ray_cast(p, d / l, l - .05)[0] is None: X[j, i, n] = True; break
         Y_ = X.copy()
         for a, b in ((0, 1), (0, -1), (1, 1), (1, -1)): Y_ |= np.roll(X, b, a)
-        q = X.any(2); print('칸마다 보이는 구역 평균', round(float(Y_[q].sum(1).mean()), 1), '/', ns); more = dict(sd=put(np.packbits(Y_.reshape(ny * nx, ns), axis=1, bitorder='little').ravel()), sn=ns)
+        G3 = R.reshape(ny, nx, -1); D3 = G3.copy()
+        for a, b in ((0, 1), (0, -1), (1, 1), (1, -1)): D3 |= np.roll(G3, b, a)
+        R = D3.reshape(ny * nx, -1); q = X.any(2); print('칸마다 보이는 구역 평균', round(float(Y_[q].sum(1).mean()), 1), '/', ns); more = dict(sd=put(np.packbits(Y_.reshape(ny * nx, ns), axis=1, bitorder='little').ravel()), sn=ns)
     return dict(cs=cs, nx=nx, ny=ny, n=len(L), d=put(np.packbits(R, axis=1, bitorder='little').ravel()), **more)
-J_ = dict(nav=nav, zones=ZN, lights=json.loads(sc['lights']), arch=A_, props=J)
+J_ = dict(lay=LAY, nav=nav, zones=ZN, lights=json.loads(sc['lights']), arch=A_, props=J)
 if BIG: J_['pvs'] = pvs()
 f = f'{out}/map/{name}.json'; json.dump(dict(**J_, gz=base64.b64encode(gzip.compress(b''.join(A), 9)).decode()), open(f, 'w')); print(f, os.path.getsize(f) // 1024, 'KB', '그림', sum(os.path.getsize(f) for f in glob.glob(f'{out}/stage/*')) // 1024, 'KB')
