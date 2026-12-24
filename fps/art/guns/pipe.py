@@ -69,7 +69,8 @@ def uv():
     for o in L:
         q = o.modifiers.new('t', 'TRIANGULATE'); q.quad_method = q.ngon_method = 'BEAUTY'
         if hasattr(q, 'keep_custom_normals'): q.keep_custom_normals = True
-        apply(o)
+        apply(o); d = o.data; bad = [p.index for p in d.polygons if p.area < 1e-3]                    # 넓이 없는 조각 하나가 그림 전체를 차지하는 일을 막는다
+        if bad: import bmesh; b = bmesh.new(); b.from_mesh(d); b.faces.ensure_lookup_table(); bmesh.ops.delete(b, geom=[b.faces[i] for i in bad], context='FACES_ONLY'); b.to_mesh(d); b.free(); print('  없앤 조각', o.name, len(bad))
         while o.data.uv_layers: o.data.uv_layers.remove(o.data.uv_layers[0])
         o.data.uv_layers.new(name='UVMap')
     bpy.ops.object.select_all(action='DESELECT'); [(o.hide_set(False), o.select_set(True)) for o in L]; bpy.context.view_layer.objects.active = L[0]; bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=radians(float(os.environ.get('ANG', 58))), island_margin=.0006, area_weight=.0, correct_aspect=True, scale_to_bounds=False); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.average_islands_scale(); weigh(L); bpy.ops.uv.pack_islands(rotate=True, margin=float(os.environ.get('MG', .0011)), shape_method=os.environ.get('SHAPE', 'CONVEX')); bpy.ops.object.mode_set(mode='OBJECT'); ar = sum(p.area for o in L for p in o.data.polygons); u = 0

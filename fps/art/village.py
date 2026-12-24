@@ -209,7 +209,7 @@ def stairs(x, y, dx, dy, w, top, mat='adobe', run=.29):
     for i in range(n):
         L = run if i < n - 1 else 1.5; a = np.array([x + dx * run * i, y + dy * run * i]); b = a + [dx * L, dy * L]; c = np.array([sx * w, sy * w]); z = r * (i + 1); e = .03; V = lambda p, z: (*p, z); f = a + [dx * e, dy * e]
         q = lambda m, *p, den=.8: quad(m, *p, den=den); flip = (dx * sy - dy * sx) > 0; O = (lambda *p: p) if flip else (lambda *p: p[::-1])
-        q(mat, *O(V(f, z), V(b, z), V(b + c, z), V(f + c, z))); q(mat, *O(V(a, z - .03), V(f, z), V(f + c, z), V(a + c, z - .03)), den=.6); q(mat, *O(V(a, z - r - .02), V(a, z - .03), V(a + c, z - .03), V(a + c, z - r - .02)), den=.8); q(mat, *O(V(b, -.1), V(b, z), V(f, z), V(f, -.1))); q(mat, *O(V(f + c, -.1), V(f + c, z), V(b + c, z), V(b + c, -.1)))
+        q(mat, *O(V(f, z), V(b, z), V(b + c, z), V(f + c, z))); q(mat, *O(V(a, z - .03), V(f, z), V(f + c, z), V(a + c, z - .03)), den=.6); q(mat, *O(V(a, z - r - .02), V(a, z - .03), V(a + c, z - .03), V(a + c, z - r - .02)), den=.8); q(mat, *O(V(b, -.1), V(b, z), V(f, z), V(f, -.1))); q(mat, *O(V(f, -.1), V(f, z), V(a, z - .03), V(a, -.1)), den=.6); q(mat, *O(V(f + c, -.1), V(f + c, z), V(b + c, z), V(b + c, -.1))); q(mat, *O(V(a + c, -.1), V(a + c, z - .03), V(f + c, z), V(f + c, -.1)), den=.6)
         if i == n - 1: q(mat, *O(V(b, z), V(b, -.1), V(b + c, -.1), V(b + c, z)))
 
 
