@@ -16,7 +16,7 @@ function device() {
 export const ops = Base => ({
   bomb: class Bomb extends Base {
     start() {
-      const G = this.G, M = this.M, cut = by({ easy: 0.5, normal: 0.66, hard: 0.85 }, G.lv) * (M.thin || 1); this.at = apart(M.intel, 3, 15, G.pl.pos, 14).map(q => { const o = device(); o.position.set(q.p[0], rest(G, M, q) + 0.002, q.p[2]); o.rotation.y = rnd(-0.6, 0.6); G.scene.add(o); return { n: q.n, o, p: o.position, k: 0 }; }); this.got = 0; this.time = by({ easy: 330, normal: 270, hard: 235 }, G.lv) + (M.deep ? 20 : 0); this.max = this.time; this.sec = -1;
+      const G = this.G, M = this.M, cut = by({ easy: 0.5, normal: 0.66, hard: 0.85 }, G.lv) * (M.thin || 1); this.at = apart(M.intel, 3, 15, G.pl.pos, 14).map(q => { const o = device(); o.position.set(q.p[0], rest(G, M, q) + 0.002, q.p[2]); o.rotation.y = rnd(-0.6, 0.6); G.scene.add(o); return { n: q.n, o, p: o.position, k: 0 }; }); this.got = 0; this.time = by({ easy: 310, normal: 240, hard: 200 }, G.lv) + (M.deep ? 20 : 0); this.max = this.time; this.sec = -1;
       for (const p of this.away()) if (R() < cut) this.put(p); G.say('폭탄 셋이 돌아가고 있다. 가까이 가서 F 를 누르고 있어라', 5);
     }
     label() { return [`해체 ${this.got}/3`, clk(this.time)]; }
