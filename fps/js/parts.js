@@ -36,6 +36,14 @@ export class Parts extends T.Group {
     const dirt = { color: '{ float d = fbm(vOP.xy * 7. + vWP.x) * .6 + fbm(vOP.xy * 23.) * .4; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.155, .132, .104), smoothstep(.34, .72, d) * .62 + .16); }', rough: 'roughnessFactor = clamp(vRM.x + (fbm(vOP.xy * 11.) - .5) * .16, .05, 1.);' }, MET = 'metalnessFactor = vRM.y;', skin = { normal: 'metalnessFactor = vRM.y;', color: '{ float s = fbm(vec2(vOP.z * 1.2, atan(vOP.y, vOP.x) * 4.)); diffuseColor.rgb *= mix(.80, 1.06, s); }', rough: 'roughnessFactor = clamp(vRM.x + (fbm(vec2(vOP.z * 40., atan(vOP.y, vOP.x) * 3.)) - .5) * .22, .05, 1.);' };
     for (const q of J.wheel || []) { const g = (geo[q[4]] ||= wheel(q[4])), a = (q[3] * Math.PI) / 180, p = V(q[0] + Math.sin(a) * 1.3, q[1] + 0.7, q[2] + Math.cos(a) * 1.3); put(g, M('wheel', amb(p), { ...dirt, normal: MET }, 1.7), [q[0], q[1], q[2], q[3] + 0]); } for (const q of J.coil || []) put((geo.coil ||= coil()), M('coil', amb(V(q[0], q[1] + 0.8, q[2])), skin), q);
     if (J.ring) this.rings(J.ring, M);
+    if (J.win) this.wins(J.win, M);
+  }
+  // 담 밖 집들의 창: 인방, 창틀, 문턱, 반쯤 열린 덧창
+  wins(L, M) {
+    const A = [], hs = i => { const v = Math.sin(i * 91.7 + 3.1) * 43758.5; return v - Math.floor(v); }, wood = ['#4b3828', '#54402d', '#3f3024'], pnt = ['#1f5a5c', '#2c6a4a', '#5b4630', '#23606b']; const box = (w, h, d, x, y, z, c, T1, tilt = 0) => { const g = new T.BoxGeometry(w, h, d); if (tilt) g.rotateZ(tilt); g.translate(x, y, z).applyMatrix4(T1); A.push([g, c, 0.9, 0]); };
+    L.forEach(([x, y, z, w, h, nx, nz], i) => { const k = hs(i), T1 = new T.Matrix4().makeRotationY(Math.atan2(nx, nz)).setPosition(x, y, z), wd = wood[i % 3]; box(w + 0.42, 0.15, 0.16, (k - 0.5) * 0.08, h / 2 + 0.07, 0.03, wd, T1, (hs(i + 9) - 0.5) * 0.03); box(w + 0.14, 0.07, 0.20, 0, -h / 2 - 0.03, 0.05, '#8d7550', T1); for (const e of [-1, 1]) box(0.07, h, 0.09, e * (w / 2 - 0.035), 0, 0.01, wd, T1); box(w, 0.05, 0.05, 0, 0, 0.0, wd, T1);
+      if (k < 0.62) { const c = pnt[(hs(i + 5) * 4) | 0]; for (const e of [-1, 1]) { if (hs(i * 2 + e) < 0.18) continue; const a = 0.15 + hs(i * 3 + e) * 1.3, g = new T.BoxGeometry(w / 2, h - 0.04, 0.035).translate(-e * w / 4, 0, 0).rotateY(e * (Math.PI - a)).translate(e * w / 2, 0, 0.07).applyMatrix4(T1); A.push([g, c, 0.85, 0]); } } else if (k > 0.86) for (let u = -2; u <= 2; u++) box(0.022, h, 0.022, (u * w) / 6, 0, 0.03, '#2a2623', T1); });
+    const uAC = { value: Array.from({ length: 6 }, () => new T.Color()) }; this.world.ambient(V(0, 6, -40), uAC.value); const o = new T.Mesh(join(A), M('win', uAC, { color: '{ float d = fbm(vWP.xz * 3. + vWP.y * 4.); diffuseColor.rgb *= mix(.62, 1.15, d); }', normal: 'metalnessFactor = 0.;' }, 1.0)); o.castShadow = o.receiveShadow = true; o.frustumCulled = false; this.add(o);
   }
   // 전동차 손잡이 고리: 가까운 것은 촘촘하게, 먼 것은 성기게
   rings(L, M) {

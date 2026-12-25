@@ -64,8 +64,8 @@ export class Fx extends T.Group {
   blood(p, dir, k0 = 1, part, pl) {
     const L = this.amb(p), k = [0.24 * L[0], 0.012 * L[1], 0.012 * L[2]].map(x => x / Math.PI), km = [0.115 * L[0], 0.014 * L[1], 0.013 * L[2]].map(x => x / Math.PI), dk = [0.36, 0.33, 0.27].map((x, i) => (x * L[i]) / Math.PI), g = Math.min(1.8, k0), hd = part === 'head';
     for (let i = 0; i < 10 * g; i++) this.part(p, a.copy(dir).multiplyScalar(0.8 + R() * 4).add(b.set(rn(1.3), rn(1.3) + 0.7, rn(1.3))), { s: 0.0035 + R() * 0.007, k: 1, c: k, d: 0.45 + R() * 0.4, floor: 1 });
-    for (let i = 0; i < 4; i++) this.part(p, a.copy(dir).multiplyScalar(-0.5 - R() * 1.1).add(b.set(rn(0.5), rn(0.5) + 0.2, rn(0.5))), { s: 0.030, k: 2, c: hd ? km : dk, a: hd ? 0.42 : 0.34, d: 0.26 + R() * 0.2, grow: 0.7, drag: 5, g: 0 });
-    for (let i = 0; i < (pl ? 2 : 5 + 4 * g); i++) { const u = 0.45 + R() * 0.75; this.part(p, a.copy(dir).multiplyScalar(0.5 + R() * 3.4).add(b.set(rn(1.1), rn(1.1) + 0.2, rn(1.1))), { s: 0.024 * u, k: 2, c: km, a: 0.46, d: 0.20 + R() * 0.26, grow: 0.40 * u * (0.7 + 0.4 * g), drag: 5.5, g: 1.6 }); }
+    for (let i = 0; i < 3; i++) this.part(p, a.copy(dir).multiplyScalar(-0.4 - R() * 0.9).add(b.set(rn(0.6), rn(0.6) + 0.15, rn(0.6))), { s: 0.022, k: 2, c: hd ? km : dk, a: hd ? 0.38 : 0.24, d: 0.18 + R() * 0.15, grow: 0.34, drag: 5, g: 0 });
+    for (let i = 0; i < (pl ? 2 : 5 + 4 * g); i++) { const u = 0.45 + R() * 0.75; this.part(p, a.copy(dir).multiplyScalar(0.5 + R() * 3.4).add(b.set(rn(1.1), rn(1.1) + 0.2, rn(1.1))), { s: 0.024 * u, k: 2, c: km, a: 0.42, d: 0.18 + R() * 0.22, grow: 0.30 * u * (0.7 + 0.4 * g), drag: 5.5, g: 1.6 }); }
     if (pl) { this.part(p, b.set(0.01, 0.01, 0), { s: 0.055, k: 0, c: [13, 7.5, 3], d: 0.05, g: 0, drag: 0 }); for (let i = 0; i < 7; i++) this.part(p, a.copy(dir).multiplyScalar(-1.5 - R() * 3).add(b.set(rn(2.4), rn(2.4), rn(2.4))), { s: 0.003, k: 0, c: [20, 10, 3], d: 0.10 + R() * 0.2 }); return; }
     const r = this.world.ray(p, dir, 2.6, {}); if (r) this.decal(a.copy(p).addScaledVector(dir, r.d).clone(), r.n, 3, 0.25 + R() * 0.3, L);
   }
