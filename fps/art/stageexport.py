@@ -31,7 +31,12 @@ def grain():
     t = T[mi == names.index('timber')]; a, b, c = P[t[:, 0]], P[t[:, 1]], P[t[:, 2]]; ua, ub, uc = U[t[:, 0]], U[t[:, 1]], U[t[:, 2]]; e1, e2, d1, d2 = b - a, c - a, ub - ua, uc - ua; det = d1[:, 0] * d2[:, 1] - d1[:, 1] * d2[:, 0]; ok = np.abs(det) > 1e-9
     q = (e1 * d2[:, 1:2] - e2 * d1[:, 1:2]) / np.where(ok, det, 1)[:, None]; q /= np.linalg.norm(q, axis=1)[:, None] + 1e-9; L = np.stack([e1, e2, c - b], 1); n = np.linalg.norm(L, axis=2); k = n.argsort(1)[:, 1]; D = L[np.arange(len(L)), k] / (n[np.arange(len(L)), k][:, None] + 1e-9)
     f = ok & (n[np.arange(len(L)), k] > 1.6 * n.min(1)) & (np.abs((q * D).sum(1)) > .75); v = np.unique(t[f]); U[v] = U[v][:, ::-1]; print('나무 결을 돌린 면', int(f.sum()), '/', len(t))
-grain(); A_ = pack(P, N, U, U2, T.ravel(), dict(groups=gr), fine=True); PA, TA, U2A = P, T, U2; print('건물', A_['v'], '점', len(T), '삼각형', flush=True)
+def normals():
+    """한 변이 0 으로 접힌 사각형에서는 꼭짓점 방향이 깨져 그 면만 까맣게 보인다. 면과 어긋난 점을 면의 방향으로 고친다"""
+    a, b, c = P[T[:, 0]], P[T[:, 1]], P[T[:, 2]]; F = np.cross(b - a, c - a); L = np.linalg.norm(F, axis=1); soft_ = [i for i, n in enumerate(names) if n in ('yfol', 'cloth', 'clothr', 'clothb', 'rug', 'strap') or n.startswith('contain')]; ok = (L > 2e-6) & ~np.isin(mi, soft_); G = F / np.maximum(L, 1e-12)[:, None]; bad = ((N[T] * G[:, None]).sum(2) < .35) & ok[:, None]; v = np.unique(T[bad]); S = np.zeros_like(N, float); f = np.nonzero(ok)[0]
+    for k in range(3): np.add.at(S, T[f, k], F[f])
+    l = np.linalg.norm(S, axis=1); v = v[l[v] > 1e-9]; N[v] = S[v] / l[v][:, None]; print('방향을 고친 점', len(v))
+grain(); normals(); A_ = pack(P, N, U, U2, T.ravel(), dict(groups=gr), fine=True); PA, TA, U2A = P, T, U2; print('건물', A_['v'], '점', len(T), '삼각형', flush=True)
 NM = 'glass', 'skyglass', 'ysign', 'yfol', 'ydec'; sc = bpy.context.scene; ZN = json.loads(sc['zones']) if 'zones' in sc else [['hall', -13, 13, 0, 46, 8.4]]; BIG = name != 'warehouse'
 def lightmap(tag):
     """네모마다 따로 문질러 알갱이를 없앤다. 옆 네모와 섞이지 않는다"""
