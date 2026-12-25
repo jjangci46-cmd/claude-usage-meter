@@ -86,14 +86,14 @@ def grip():
 
 
 def bipod():
-    """접이식 양각대: 몸통 밑의 멍에. 구멍 뚫린 철판 다리와 속다리, 발은 legs 에서 앞으로 접어 둔다"""
+    """접이식 양각대: 몸통 밑의 멍에. 구멍 뚫린 철판 다리와 속다리, 발은 leg 에서 앞으로 접어 둔다"""
     y = prism('yoke', [(612, -22), (612, -30, 2), (621, -47.4, 6), (643, -47.4, 6), (652, -30, 2), (652, -22)], AN, -11.0, 11.0); L = [fin(y, 1.2, 2), pin(626, -26.8, -13.4, 13.4, 3.2, ST, 22)]
     for e in (-1, 1): L.append(weighted(lathe('ax', [(e * 9, 0), (e * 9, 6.2), (e * 21.0, 6.2), (e * 21.8, 5.4), (e * 21.8, 3.0), (e * 20.8, 2.6), (e * 20.8, 0)], ST, at=(-MB, 0, ZB), axis='y', seg=32)))
     return L
-def legs():
-    """다리 둘. 축을 중심으로 아래로 돌리면 선다"""
+def leg(e):
+    """다리 하나(e=1 왼쪽). 축을 중심으로 아래로 돌리면 선다"""
     L = []
-    for e in (-1, 1):
+    for e in (e,):
         c = e * 16.4; a = bar('leg', [(c - 7.4, 5.4, 1.5), (c + 7.4, 5.4, 1.5), (c + 7.4, -6.6), (c + 6.0, -6.6), (c + 6.0, 4.0), (c - 6.0, 4.0), (c - 6.0, -6.6), (c - 7.4, -6.6)], AN, MB - 206, MB + 9); [cut(a, prism('c', [(MB - 206 + d, -5), (MB - 197 + d, -12), (MB - 215 + d, -12)] if s else [(MB + 9, 6.6), (MB + 14, 6.6), (MB + 14, -8), (MB + 2, -8)], AN, -60, 60)) for s, d in ((0, 0),)]
         for i in range(9): cut(a, lathe('c', [(-60, 2.5), (60, 2.5)], AN, at=(-(MB - 194 + 19.6 * i), 0, -2.4), axis='y', seg=14))
         K = [fin(a, .5, 1, 34)]; s = lathe('shin', [(MB - 262, 0), (MB - 262, 4.6), (MB - 30, 4.6), (MB - 30, 0)], PH, at=(0, c, -1.6), seg=26)
@@ -203,6 +203,6 @@ def mag(n):
 
 
 def build():
-    G = {}; G['body'] = dict(main=upper() + lower() + topside() + well() + frame() + grip(), bolt=bolt(), trigger=(trigger(), (-1078, 0, -52)), selector=(selector(), (-1104, 0, -34.6)), catch=(catch(), (-1052, 0, -74)), bipod=bipod(), legs=(legs(), (-MB, 0, ZB)), handle=handle(), rails=rails(), rounds=rounds())
+    G = {}; G['body'] = dict(main=upper() + lower() + topside() + well() + frame() + grip(), bolt=bolt(), trigger=(trigger(), (-1078, 0, -52)), selector=(selector(), (-1104, 0, -34.6)), catch=(catch(), (-1052, 0, -74)), bipod=bipod(), legl=(leg(1), (-MB, 0, ZB)), legr=(leg(-1), (-MB, 0, ZB)), handle=handle(), rails=rails(), rounds=rounds())
     G['front/std'] = dict(main=front(0)); G['front/short'] = dict(main=front(229)); G['iron/std'] = dict(main=irons(0)); G['iron/up'] = dict(main=irons(1))
     G['stock/std'] = dict(main=st_std()); G['stock/light'] = dict(main=st_light()); G['mag/10'] = dict(main=mag(10)); G['mag/5'] = dict(main=mag(5)); return G
