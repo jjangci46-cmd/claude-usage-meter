@@ -10,6 +10,17 @@ export const SUN = { color: new T.Color(1, 0.9, 0.76), E: 13 }; const SKYS = { d
 // 모든 재질이 함께 쓰는 조각: 구운 빛, 상자 모양 방에 맞춘 반사, 정적 그림자 × 움직이는 그림자
 const LIGHT_MAPS = rep(rep(CH.lights_fragment_maps, 'irradiance += getIBLIrradiance( geometryNormal );', 'irradiance += bakedIrr;'), 'radiance += iblRadiance;', 'radiance += iblRadiance * bakedSpec;');
 const ENV = rep(CH.envmap_physical_pars_fragment, 'reflectVec = transformDirectionByInverseViewMatrix( reflectVec, viewMatrix );\n\t\t\tvec4', 'reflectVec = boxed( transformDirectionByInverseViewMatrix( reflectVec, viewMatrix ) );\n\t\t\tvec4');
+// 그림자 가장자리: 점마다 흩뿌리는 방식은 톱니와 낱알이 보인다. 무게를 맞춘 자리만 골라 읽어 5x5(좁은 것은 3x3) 넓이를 고르게 섞는다
+{ const s = CH.shadowmap_pars_fragment, i = s.indexOf('float phi = interleavedGradientNoise( gl_FragCoord.xy )'), j = s.indexOf(') * 0.2;', i); if (i < 0 || j < 0) throw Error('그림자 셰이더에서 못 찾음');
+  CH.shadowmap_pars_fragment = s.slice(0, i) + `vec2 uv_ = shadowCoord.xy * shadowMapSize, b_ = floor(uv_ + .5), f_ = uv_ + .5 - b_; b_ = (b_ - .5) * texelSize; float z_ = shadowCoord.z;
+			#define SH_(x, y) texture(shadowMap, vec3(b_ + vec2(x, y) * texelSize, z_))
+			if (shadowRadius > 2.) {
+				vec2 w0 = 4. - 3. * f_, w2 = 1. + 3. * f_, o0 = (3. - 2. * f_) / w0 - 2., o1 = (3. + f_) / 7., o2 = f_ / w2 + 2.;
+				shadow = (w0.y * (w0.x * SH_(o0.x, o0.y) + 7. * SH_(o1.x, o0.y) + w2.x * SH_(o2.x, o0.y)) + 7. * (w0.x * SH_(o0.x, o1.y) + 7. * SH_(o1.x, o1.y) + w2.x * SH_(o2.x, o1.y)) + w2.y * (w0.x * SH_(o0.x, o2.y) + 7. * SH_(o1.x, o2.y) + w2.x * SH_(o2.x, o2.y))) / 144.;
+			} else {
+				vec2 w0 = 3. - 2. * f_, w1 = 1. + 2. * f_, o0 = (2. - f_) / w0 - 1., o1 = f_ / w1 + 1.;
+				shadow = (w0.y * (w0.x * SH_(o0.x, o0.y) + w1.x * SH_(o1.x, o0.y)) + w1.y * (w0.x * SH_(o0.x, o1.y) + w1.x * SH_(o1.x, o1.y))) / 16.;
+			}` + s.slice(j + 8); }
 const DIRS = `#ifdef THINWALL
 	bool shell_ = false;
 	if (uCB.x > 0.) { // 컨테이너 안에 들어와 있다
