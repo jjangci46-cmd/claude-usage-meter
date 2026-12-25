@@ -10,8 +10,11 @@ export const SUN = { color: new T.Color(1, 0.9, 0.76), E: 13 }; const SKYS = { d
 // 모든 재질이 함께 쓰는 조각: 구운 빛, 상자 모양 방에 맞춘 반사, 정적 그림자 × 움직이는 그림자
 const LIGHT_MAPS = rep(rep(CH.lights_fragment_maps, 'irradiance += getIBLIrradiance( geometryNormal );', 'irradiance += bakedIrr;'), 'radiance += iblRadiance;', 'radiance += iblRadiance * bakedSpec;');
 const ENV = rep(CH.envmap_physical_pars_fragment, 'reflectVec = transformDirectionByInverseViewMatrix( reflectVec, viewMatrix );\n\t\t\tvec4', 'reflectVec = boxed( transformDirectionByInverseViewMatrix( reflectVec, viewMatrix ) );\n\t\t\tvec4');
-const DIRS = `#if defined(THINWALL) && NUM_DIR_LIGHTS > 0
-	if (abs(dot(normalize(vNormal), normalize(vViewPosition))) < mix(.018, .09, uInC * step(length(vViewPosition), 7.)) && dot(normalize(vNormal), directionalLights[0].direction) > 0.) discard; // 해를 받는 바깥 판을 거의 옆에서 보면 깊이 오차로 안쪽 판을 뚫고 비친다
+const DIRS = `#ifdef THINWALL
+	if (uCB.x > 0.) { // 들어와 있는 컨테이너의 바깥 판은 그리지 않는다. 1cm 뒤의 판이라 깊이 오차로 안쪽 판을 뚫고 점선처럼 비친다
+		vec2 q = vWP.xz - uCA.xy, t = vec2(-uCA.w, uCA.z), l = vec2(dot(q, uCA.zw), dot(q, t)), e = uCB - abs(l);
+		if (e.x > 0. && e.y > 0. && (e.x < e.y ? dot(vWN.xz, uCA.zw) * sign(l.x) : dot(vWN.xz, t) * sign(l.y)) > .05) discard;
+	}
 #endif
 ` + rep(CH.lights_fragment_begin, 'directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ i ] ) : 1.0;', `directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ i ] ) : 1.0;
 		#if UNROLLED_LOOP_INDEX == 0 && NUM_DIR_LIGHT_SHADOWS > 1
@@ -21,10 +24,10 @@ const DIRS = `#if defined(THINWALL) && NUM_DIR_LIGHTS > 0
 		directLight.color *= smoothstep(.06, .13, dot(bakedIrr, vec3(.3, .6, .1)) / uRef); // 얇은 벽: 사방이 막혀 어두운 자리에 새는 햇빛을 막는다
 		#endif`);
 const NOISE = `float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); } float vno(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + 1.), f.x), f.y); } float fbm(vec2 p){ float a = 0., w = .5; for (int i = 0; i < 4; i++){ a += vno(p) * w; p = p * 2.03 + 17.1; w *= .5; } return a / .9375; }`;
-const PARS = `vec3 bakedIrr = vec3(0.); float bakedSpec = 1.; varying vec3 vWP; uniform vec3 uBoxA, uBoxB, uBoxC; uniform vec2 uOff; uniform float uRain, uTm, uTh, uInC;
+const PARS = `vec3 bakedIrr = vec3(0.); float bakedSpec = 1.; varying vec3 vWP; uniform vec3 uBoxA, uBoxB, uBoxC; uniform vec2 uOff; uniform float uRain, uTm, uTh; uniform vec4 uCA; uniform vec2 uCB;
 vec3 boxed(vec3 r){ vec3 a = (uBoxB - vWP) / r, b = (uBoxA - vWP) / r, m = max(a, b); float d = min(min(m.x, m.y), m.z); return normalize(vWP + r * max(d, .1) - uBoxC); }
 ${NOISE}`;
-export const BOX = { uBoxA: { value: V(-12.9, 0, -46) }, uBoxB: { value: V(12.9, 7, 0) }, uBoxC: { value: V(0, 2.4, -21) }, uRef: { value: 0.3 }, uOff: { value: new T.Vector2() }, uRain: { value: 0 }, uTm: { value: 0 }, uTh: { value: 0 }, uInC: { value: 0 } };
+export const BOX = { uBoxA: { value: V(-12.9, 0, -46) }, uBoxB: { value: V(12.9, 7, 0) }, uBoxC: { value: V(0, 2.4, -21) }, uRef: { value: 0.3 }, uOff: { value: new T.Vector2() }, uRain: { value: 0 }, uTm: { value: 0 }, uTh: { value: 0 }, uCA: { value: new T.Vector4() }, uCB: { value: new T.Vector2() } };
 const WVS = 'vec4 wpos = vec4(transformed, 1.);\n#ifdef USE_INSTANCING\nwpos = instanceMatrix * wpos;\n#endif\nvWP = (modelMatrix * wpos).xyz;';
 export function patch(m, o) {
   m.userData.own = o.uniforms;
@@ -217,8 +220,12 @@ export class World extends T.Group {
     let dim = 1; if (t && sum < 0.0021) { let n = 0; for (const d of RAYS) { const l = t.hit(p.x, p.y, p.z, d[0], d[1], d[2], 14); n += l < 14 ? (l / 14) ** 2 * 0.5 : 1; } dim = Math.min(1, 0.02 + (n / RAYS.length) * 1.5); } // 둘레의 측정점이 모두 벽 너머면(컨테이너 안) 뚫린 만큼만 밝다
     for (let f = 0; f < 6; f++) { let r = 0, g = 0, l = 0; for (let q = 0; q < 8; q++) { const w = W[q] / sum; if (!w) continue; const s = (((j + (q >> 1 & 1)) * Z + k + (q >> 2)) * X + i + (q & 1)) * 18 + f * 3; r += P.d[s] * w; g += P.d[s + 1] * w; l += P.d[s + 2] * w; } { const m = (this.ref || 0) * 0.025; out[f].set(r, g, l).multiplyScalar(Math.PI * dim); out[f].r += m; out[f].g += m; out[f].b += m; }; } return out;
   }
-  // 컨테이너 안에 들어와 있나 (머리 위가 컨테이너 천장)
-  boxed(p) { const t = this.solids[0].t; if (!this.open || !(t.hit(p.x, p.y, p.z, 0, 1, 0, 1.9) < 1.9)) return false; let m = ''; for (const [k, n] of this.triMat) if (t.tri >= k) m = n; return /^contain/.test(m); }
+  // 들어와 있는 컨테이너의 자리와 방향, 크기를 잰다 (머리 위가 컨테이너 천장일 때)
+  boxed(p) {
+    const A = BOX.uCA.value, B = BOX.uCB.value, t = this.solids[0].t, con = () => { let m = ''; for (const [k, n] of this.triMat) if (t.tri >= k) m = n; return /^contain/.test(m); }; if (!this.open || !(t.hit(p.x, p.y, p.z, 0, 1, 0, 1.9) < 1.9) || !con()) { B.set(0, 0); return; }
+    if (B.x > 0) { const x = p.x - A.x, z = p.z - A.y; if (Math.abs(x * A.z + z * A.w) < B.x && Math.abs(z * A.z - x * A.w) < B.y) return; } const H = new Map(), Q = Math.PI / 2; for (let i = 0; i < 48; i++) { const a = (i / 48) * 6.2832; if (!(t.hit(p.x, p.y, p.z, Math.cos(a), 0, Math.sin(a), 8) < 8) || !con()) continue; const k = Math.round((((Math.atan2(t.nz, t.nx) % Q) + Q) % Q) / 0.035) % 45; H.set(k, (H.get(k) || 0) + 1); } if (!H.size) return;
+    const an = [...H].sort((a, b) => b[1] - a[1])[0][0] * 0.035, c = Math.cos(an), s = Math.sin(an), far = (x, z) => { let d = 0, n = 0; for (const o of [-0.13, -0.05, 0.03, 0.11]) { const h = t.hit(p.x - z * o, p.y, p.z + x * o, x, 0, z, 8); if (h < 8 && con()) { d = Math.max(d, h); n++; } } return n > 1 ? d : 0; }; let a = far(c, s), b = far(-c, -s), e = far(-s, c), f = far(s, -c); if (!a) a = Math.max(0.3, 6.05 - b); if (!b) b = Math.max(0.3, 6.05 - a); if (!e) e = Math.max(0.3, 6.05 - f); if (!f) f = Math.max(0.3, 6.05 - e); const u = (a - b) / 2, v = (e - f) / 2; A.set(p.x + c * u - s * v, p.z + s * u + c * v, c, s); B.set((a + b) / 2 + 0.09, (e + f) / 2 + 0.09);
+  }
   // 그 자리의 밝기 하나 (적이 어둠 속의 플레이어를 못 보게 할 때)
   level(p) { const o = this.ambient(p, LV); let s = 0; for (const c of o) s += (c.r * 0.3 + c.g * 0.6 + c.b * 0.1) / 6; return s; }
   // 광선: { d, n, name, mat }
