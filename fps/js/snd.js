@@ -67,6 +67,7 @@ export class Snd {
   }
   far(p, wall, kind) { if (kind === 'quiet') return this.play(pick('g_quiet', 3), 0.8, rn(0.95, 1.05), p, { near: 4, roll: 1.2, hr: 1, occ: 1 }); const k = FAR[kind] || kind, big = /sniper|dmr|shotgun|battle/.test(k), hid = this.hid(p), d = this.cam ? p.distanceTo(this.cam.getWorldPosition(v2)) : 9, r = rn(0.96, 1.04), n = this.b['far_' + k + '0'] ? k : 'rifle'; if (d < 16) this.play(pick('g_' + (this.b['g_' + kind + '0'] ? kind : 'rifle'), 3), 0.38 * (1 - d / 17), r, p, { near: 4, roll: 0.9, wall: hid, hr: 1, wet: 0.3 }); return this.play(pick('far_' + n, 3), big ? 1.05 : 0.78, r, p, { near: big ? 11 : 8, roll: 0.95, wall: hid, hr: 1, wet: 0.7 }); }
   snap(p) { this.play(pick('snap', 4), 1.1, rn(0.92, 1.08), p, { near: 2, hr: 1, wet: 0.25 }); }
+  glass(p) { if ((this.gt || 0) > this.x?.currentTime - 0.05) return; this.gt = this.x?.currentTime || 0; this.play(pick('glass', 4), 1.0, rn(0.9, 1.12), p, { near: 5 }); }
   impact(p, m) { this.play(pick(/steel|iron|contain|shutter|pipe/.test(m) ? 'met' : /wood|card|rubber/.test(m) ? 'wod' : 'con', 3), 0.9, rn(0.9, 1.15), p, { near: 3.2 }); }
   // 몸에 맞은 소리: 철모, 방탄판, 맨살
   body(f, part, p) { const a = part === 'head' ? 'helm' : f?.K?.armor && /chest|belly/.test(part) ? 'plate' : 'flesh'; this.play(pick(a, this.n[a] || 1), 0.55, rn(0.92, 1.1), p, { near: 9, roll: 0.9, wet: 0.35 }); }

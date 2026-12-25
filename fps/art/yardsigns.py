@@ -85,9 +85,12 @@ def draw(font, cards, out):
     def card(n):
         a = np.asarray(Image.open(f'{cards}/{n}.png').convert('RGBA')).astype(np.float32); k = np.clip((a[..., :3].max(-1) - 14) / 10, 0, 1); a[..., 3] *= k; return Image.fromarray(a.astype(np.uint8))
     def grade(im, sat=1., gain=1., warm=0.): a = np.asarray(im).astype(np.float32); g = a[..., :3] @ np.array([.3, .6, .1]); a[..., :3] = np.clip((g[..., None] + (a[..., :3] - g[..., None]) * sat) * gain * np.array([1 + warm, 1, 1 - warm]), 0, 255); return Image.fromarray(a.astype(np.uint8))
+    def green(im):
+        """마른 떨기나무를 푸르게: 밝기만 남기고 잎빛을 입힌다"""
+        a = np.asarray(im).astype(np.float32); g = a[..., :3] @ np.array([.3, .6, .1]) / 105.; c = np.array([66, 84, 38]) * g[..., None]; a[..., :3] = np.clip(a[..., :3] * .22 + c * .86, 0, 255); return Image.fromarray(a.astype(np.uint8))
     def fit(n, im, foot=True): x, y, w, h = R[A][n]; b = im.getbbox(); im = im.crop(b); k = min((w - 4) / im.width, (h - 3) / im.height); im = im.resize((max(1, int(im.width * k)), max(1, int(im.height * k))), Image.LANCZOS); c = Image.new('RGBA', (w, h)); c.paste(im, ((w - im.width) // 2, h - im.height if foot else (h - im.height) // 2), im); put(A, n, c)
     for n, f in (('t1', 'tree_small_02_0'), ('t2', 'island_tree_01_0'), ('t3', 'island_tree_02_0')): fit(n, grade(card(f), .62, 1.25, .04))
-    sh = [grade(card(f'shrub_02_{i}'), .75, 1.35, .03) for i in range(4)]; [fit(f's{i + 1}', sh[i]) for i in range(3)]
+    sh = [green(card(f'shrub_02_{i}')) for i in range(4)]; [fit(f's{i + 1}', sh[i]) for i in range(3)]
     def row(n, L, k0, k1, cnt, seed, sat=.8, gain=1.2):
         """풀포기를 겹쳐 심은 띠. 왼쪽 끝과 오른쪽 끝이 이어진다"""
         x, y, w, h = R[A][n]; c = Image.new('RGBA', (w * 2, h)); q = np.random.RandomState(seed)
@@ -96,7 +99,7 @@ def draw(font, cards, out):
             for o in (-w, 0, w): c.alpha_composite(im, (px + o, py)) if 0 <= px + o < w * 2 - im.width else None
         a = np.asarray(c); put(A, n, Image.fromarray(a[:, w // 2: w // 2 + w]))
     G1 = [card(f'grass_medium_01_{i}') for i in range(9)]; G2 = [card(f'grass_medium_02_{i}') for i in range(3)]; DD = [card(f'dandelion_01_{i}') for i in range(2)]; NT = [card(f'nettle_plant_{i}') for i in range(2)]
-    row('g1', G1 + G2 + DD[:1], .28, .86, 60, 41); row('g2', G1[3:] + G2, .18, .62, 70, 42); row('hedge', sh, .55, 1.0, 46, 43, .9, 1.0); row('hedge2', sh + NT, .4, .95, 60, 44, .8, .9)
+    row('g1', G1 + G2 + DD[:1], .28, .86, 60, 41); row('g2', G1[3:] + G2, .18, .62, 70, 42); row('hedge', sh, .55, 1.0, 74, 43, .95, 1.0); row('hedge2', sh + NT, .4, .95, 90, 44, .9, .95)
     for i, (L, k) in enumerate((([G1[3], G1[6], G1[0]], .9), ([G2[2], G2[1], G1[4]], .9), ([G1[7], G1[8], DD[0]], .7), ([NT[0], NT[1], G2[0]], .9), ([sh[1], G1[5]], .9), ([G2[0], G2[1], G1[2]], .95), ([DD[1], G1[6]], .6), ([sh[3], G2[1]], .9))):
         x, y, w, h = R[A][f'k{i + 1}']; c = Image.new('RGBA', (w, h)); q = np.random.RandomState(60 + i)
         for j in range(5): im = L[j % len(L)]; im = im.crop(im.getbbox()); s = min(h * k * q.uniform(.55, 1.) / im.height, w * .8 / im.width); im = im.resize((max(2, int(im.width * s)), max(2, int(im.height * s))), Image.LANCZOS); im = im.transpose(Image.FLIP_LEFT_RIGHT) if q.rand() < .5 else im; c.alpha_composite(grade(im, q.uniform(.5, .9), q.uniform(.9, 1.3), q.uniform(0, .14)), (int((w - im.width) * q.uniform(.1, .9)), h - im.height))
@@ -108,10 +111,10 @@ def draw(font, cards, out):
     def lines(n, f, k=4): x, y, w, h = R[A][n]; im = Image.new('RGBA', (w * k, h * k)); f(ImageDraw.Draw(im), w * k, h * k, k); put(A, n, im.resize((w, h), Image.LANCZOS))
     ST = (120, 122, 122, 255)
     def barb(d, w, h, k):
-        for i in range(9): c = (i + .5) * w / 9; [d.ellipse([c + o - h * .62, h * .06, c + o + h * .62, h * .94], outline=(150 - j * 24, 152 - j * 24, 152 - j * 24, 255), width=int(1.7 * k)) for j, o in enumerate((-h * .22, h * .18))]
+        for i in range(9): c = (i + .5) * w / 9; [d.ellipse([c + o - h * .62, h * .06, c + o + h * .62, h * .94], outline=(150 - j * 24, 152 - j * 24, 152 - j * 24, 255), width=int(3.4 * k)) for j, o in enumerate((-h * .22, h * .18))]
         q = np.random.RandomState(3)
-        for i in range(120): a = q.uniform(0, 6.28); c = (q.randint(9) + .5) * w / 9 + (-h * .22 if q.rand() < .5 else h * .18); x, y = c + cos(a) * h * .62, h * .5 + sin(a) * h * .44; d.line([(x - 4 * k, y - 3 * k), (x + 4 * k, y + 3 * k)], fill=(170, 172, 172, 255), width=int(1.6 * k)); d.line([(x - 4 * k, y + 3 * k), (x + 4 * k, y - 3 * k)], fill=(140, 142, 142, 255), width=int(1.6 * k))
-        d.line([(0, h * .52), (w, h * .52)], fill=(120, 122, 122, 255), width=int(1.6 * k))
+        for i in range(120): a = q.uniform(0, 6.28); c = (q.randint(9) + .5) * w / 9 + (-h * .22 if q.rand() < .5 else h * .18); x, y = c + cos(a) * h * .62, h * .5 + sin(a) * h * .44; d.line([(x - 4 * k, y - 3 * k), (x + 4 * k, y + 3 * k)], fill=(170, 172, 172, 255), width=int(2.6 * k)); d.line([(x - 4 * k, y + 3 * k), (x + 4 * k, y - 3 * k)], fill=(140, 142, 142, 255), width=int(2.6 * k))
+        d.line([(0, h * .52), (w, h * .52)], fill=(120, 122, 122, 255), width=int(3 * k))
     lines('barb', barb)
     def link(d, w, h, k):
         for i in range(-16, 32): x = i * w / 16; d.line([(x, 0), (x + h, h)], fill=(146, 150, 150, 255), width=int(1.7 * k)); d.line([(x + h, 0), (x, h)], fill=(128, 132, 132, 255), width=int(1.7 * k))
@@ -121,7 +124,7 @@ def draw(font, cards, out):
             [d.line([(0, y), (w, y)], fill=c, width=int(th * 1.5 * k)) for y in (th * k, h - th * k)]
             for i in range(cells): a, b = i * w / cells, (i + 1) * w / cells; d.line([(a, 0), (a, h)], fill=c, width=int(th * k)); d.line([(a, h), (b, 0)], fill=c, width=int(th * .8 * k)); d.line([(a, 0), (b, h)], fill=c, width=int(th * .8 * k))
         lines(n, f)
-    lat('lat', 6, 8, ST); lat('jib', 12, 7, (196, 150, 40, 255))
+    lat('lat', 6, 11, ST); lat('jib', 12, 11, (196, 150, 40, 255))
     lines('grate', lambda d, w, h, k: (d.rectangle([0, 0, w, h], fill=(16, 16, 16, 255)), [d.rectangle([x * k, 4 * k, (x + 7) * k, h - 4 * k], fill=(92, 92, 90, 255)) for x in range(2, 512, 13)], [d.rectangle([0, y0, w, y1], fill=(104, 104, 102, 255)) for y0, y1 in ((0, 6 * k), (h - 6 * k, h))]))
     # ── 덧바르는 얼룩 ──
     B = 'ydec'
@@ -138,8 +141,8 @@ def draw(font, cards, out):
     scatter('leaf', leaf, 520, 90)
     def junk(im, q, w, h):
         k = Image.new('RGBA', (120, 120)); d = ImageDraw.Draw(k); m = q.rand()
-        if m < .42: c = q.randint(170, 226); x = q.randint(26, 48); d.polygon([(60 - x, 60 - 34 + q.randint(-8, 8)), (60 + x, 60 - 30 + q.randint(-8, 8)), (60 + x - 6, 60 + 32), (60 - x + q.randint(0, 12), 60 + 36)], fill=(c, c - 4, c - 16, 255)); [d.line([(60 - x + 10, 44 + i * 8), (60 + x - 14, 44 + i * 8)], fill=(110, 110, 112, 255), width=2) for i in range(4) if q.rand() < .7]
-        elif m < .62: c = [(170, 40, 34), (40, 90, 150), (180, 182, 180), (44, 110, 62)][q.randint(4)]; d.rounded_rectangle([44, 24, 76, 92], 10, fill=(*c, 255)); d.rectangle([44, 34, 50, 84], fill=tuple(min(255, v + 60) for v in c) + (255,))
+        if m < .42: c = q.randint(112, 172); x = q.randint(26, 48); d.polygon([(60 - x, 60 - 34 + q.randint(-8, 8)), (60 + x, 60 - 30 + q.randint(-8, 8)), (60 + x - 6, 60 + 32), (60 - x + q.randint(0, 12), 60 + 36)], fill=(c, c - 6, c - 22, 255)); [d.line([(60 - x + 10, 44 + i * 8), (60 + x - 14, 44 + i * 8)], fill=(74, 72, 68, 255), width=2) for i in range(4) if q.rand() < .7]
+        elif m < .62: c = [(104, 46, 40), (50, 70, 92), (118, 118, 112), (58, 78, 60)][q.randint(4)]; d.rounded_rectangle([44, 24, 76, 92], 10, fill=(*c, 255)); d.rectangle([44, 34, 50, 84], fill=tuple(min(255, v + 34) for v in c) + (255,))
         elif m < .85: d.rounded_rectangle([54, 40, 62, 74], 3, fill=(214, 206, 190, 255)); d.rectangle([54, 40, 62, 52], fill=(186, 128, 66, 255))
         else: d.polygon([(30, 40), (88, 34), (96, 70), (60, 92), (26, 78)], fill=(148, 118, 78, 255)); d.line([(30, 40), (96, 70)], fill=(120, 94, 62, 255), width=3)
         s = q.uniform(.45, .8); k = k.resize((int(120 * s), int(120 * s)), Image.LANCZOS).rotate(q.uniform(0, 360), expand=True); x, y = q.randint(6, w - k.width - 6), q.randint(6, h - k.height - 6); im.alpha_composite(k, (x, y))
@@ -154,7 +157,7 @@ def draw(font, cards, out):
     paint('park', lambda d, w, h: d.text((w / 2, h / 2), 'P', font=F(h * .9), fill=255, anchor='mm'), .5, 3); paint('bay', lambda d, w, h: d.text((w / 2, h / 2), '07', font=F(h * .72), fill=255, anchor='mm'), .5, 4, (222, 176, 40)); paint('h1', lambda d, w, h: d.text((w / 2, h / 2 - 8), 'A 1', font=F(h * .92), fill=255, anchor='mm'), .42, 5, (226, 226, 216))
     paint('code1', lambda d, w, h: (d.text((w * .03, h * .3), 'GRDU 204815 7', font=F(h * .46), fill=255, anchor='lm'), d.text((w * .03, h * .76), '22G1   MAX. GROSS 30,480 KG', font=F(h * .24), fill=255, anchor='lm')), .25, 6, (228, 228, 222)); paint('code2', lambda d, w, h: (d.text((w * .03, h * .3), 'KSLU 731090 2', font=F(h * .46), fill=255, anchor='lm'), d.text((w * .03, h * .76), '22G1   TARE 2,230 KG', font=F(h * .24), fill=255, anchor='lm')), .25, 7, (228, 228, 222))
     paint('haz', lambda d, w, h: [d.polygon([(x, h), (x + 44, h), (x + 44 + h, 0), (x + h, 0)], fill=255) for x in range(-128, w + 88, 88)], .5, 8, (216, 170, 34))
-    for i, n in enumerate(('rust1', 'rust2')): w, h = R[B][n][2:]; q = np.random.RandomState(95 + i); s = noise(w, h, 4, q, 70); Y = np.arange(h)[:, None] / h; top = noise(w, 1, 7, q)[0]; rgba(n, np.array([92, 52, 30]) * (.7 + .6 * fbm(w, h, 9, q)[..., None]), np.clip((s - .42) * 3.4, 0, 1) * np.clip((.25 + .85 * top[None] - Y) * 3, 0, 1) * np.clip(np.sin(np.arange(w) / w * pi)[None] * 2.4, 0, 1) * .72)
+    for i, n in enumerate(('rust1', 'rust2')): w, h = R[B][n][2:]; q = np.random.RandomState(95 + i); s = noise(w, h, 5, q, 90) * .6 + noise(w, h, 26, q, 60) * .4; Y = np.arange(h)[:, None] / h; top = noise(w, 1, 9, q)[0]; rgba(n, np.array([88, 60, 42]) * (.7 + .6 * fbm(w, h, 9, q)[..., None]), np.clip((s - .36) * 2.0, 0, 1) * np.clip((.35 + .75 * top[None] - Y) * 1.5, 0, 1) * np.clip(np.sin(np.arange(w) / w * pi)[None] * 2.4, 0, 1) * .72)
     w, h = R[B]['damp'][2:]; q = np.random.RandomState(97); Y = 1 - np.arange(h)[:, None] / h; a = noise(w, h, 30, q) * .7 + noise(w, h, 8, q) * .3; al = np.clip((a * 1.15 - Y * .95) * 3.2, 0, 1) * (.45 + .25 * noise(w, h, 5, q)); x_, y_, _, _ = R[B]['damp']; c = np.zeros((h, w, 4), np.float32); c[..., :3] = np.array([44, 42, 32]) * (.7 + .5 * fbm(w, h, 12, q)[..., None]); c[..., 3] = al * np.clip(np.sin(np.arange(w) / w * pi)[None] * 5, 0, 1) * 255; put(B, 'damp', Image.fromarray(np.clip(c, 0, 255).astype(np.uint8)))
     # 투명한 자리의 빛깔을 둘레 색으로 메워 가장자리에 검은 테가 안 생기게 한다
     def bleed(im):

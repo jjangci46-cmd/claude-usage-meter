@@ -21,13 +21,13 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 button:focus-visible, input:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 .main { justify-self: start; background: var(--red); color: #160604; font-weight: 700; font-size: 19px; padding: 12px 40px; border-radius: 3px; }
 .main:hover { background: #ff6a58; }
-.row { display: flex; flex-wrap: wrap; gap: 12px; } .sub { font-weight: 600; font-size: 17px; padding: 12px 26px; border-radius: 3px; background: rgba(255, 255, 255, .13); } .sub:hover { background: rgba(255, 255, 255, .22); }
+.row { display: flex; flex-wrap: wrap; gap: 10px; } .sub { font-weight: 600; font-size: 17px; padding: 12px 26px; border-radius: 3px; background: rgba(255, 255, 255, .13); } .sub:hover { background: rgba(255, 255, 255, .22); }
 .keys { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, max-content)); gap: 4px 30px; max-width: 760px; font-size: 14.5px; color: var(--dim); }
 .keys b { color: var(--ink); font-weight: 600; margin-right: 8px; }
-.set { display: flex; flex-wrap: wrap; gap: 10px 32px; align-items: center; font-size: 15px; }
-.set label { display: flex; align-items: center; gap: 12px; }
-.set input { width: 128px; accent-color: var(--red); height: 32px; }
-.set span { display: inline-flex; align-items: center; gap: 2px; }
+.set { display: grid; gap: 8px; max-width: 620px; font-size: 15px; } .set > * { min-height: 44px; }
+.set label, .set span { display: grid; grid-template-columns: 130px minmax(0, 1fr) 48px; align-items: center; gap: 12px; }
+.set input { width: 100%; accent-color: var(--red); height: 32px; }
+#s3v { min-width: 44px; font-weight: 600; font-variant-numeric: tabular-nums; } #pause .set span:first-child { display: none; } .set span { grid-template-columns: 130px repeat(3, max-content); gap: 6px; }
 .set button { padding: 0 13px; color: var(--dim); border-radius: 3px; }
 .set button[aria-pressed=true] { color: var(--ink); background: rgba(255, 255, 255, .15); font-weight: 600; }
 #load i { display: block; width: min(420px, 70vw); height: 3px; background: rgba(255, 255, 255, .18); } #load i b { display: block; height: 100%; width: 0; background: var(--ink); transition: width .3s; }
@@ -50,7 +50,7 @@ dl { display: grid; grid-template-columns: repeat(5, max-content); gap: 0 44px; 
 #say { left: 0; right: 0; bottom: 21vh; text-align: center; font-size: 18px; font-weight: 600; } body.play #say { opacity: 0; } body.play #say.on { opacity: 1; }
 #grab { left: 0; right: 0; bottom: 30vh; justify-content: center; gap: 10px; align-items: center; font-size: 16px; display: flex; } #grab b { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 3px; background: var(--ink); color: #14150f; }
 #dir { position: fixed; left: 50%; top: 50%; pointer-events: none; } #dir i { position: absolute; width: 0; height: 0; animation: d .9s forwards; } #dir i::after { content: ''; position: absolute; left: -46px; top: -168px; width: 92px; height: 24px; border-top: 5px solid rgba(255, 60, 40, .8); border-radius: 50%; } @keyframes d { 60% { opacity: 1; } 100% { opacity: 0; } }
-#menu { grid-template-columns: minmax(0, 720px); }
+#menu { grid-template-columns: minmax(0, 840px); } #today { max-width: 720px; }
 .pick { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 22px; align-items: center; } .pick > span { font-size: 15px; color: var(--dim); } .seg { display: flex; flex-wrap: wrap; gap: 6px; } .seg button { padding: 0 18px; border-radius: 3px; background: rgba(42, 45, 38, .78); color: #d2cfc5; } .seg button:hover { background: rgba(74, 78, 67, .9); } .seg button[aria-pressed=true] { background: var(--ink); color: #14150f; font-weight: 600; }
 details summary { cursor: pointer; font-size: 15px; color: var(--dim); min-height: 32px; } details[open] summary { margin-bottom: 8px; }
 #arms { grid-template-columns: 236px minmax(0, 1fr) 400px; grid-template-rows: minmax(0, 1fr) max-content; align-content: stretch; gap: 18px; padding: clamp(16px, 3vh, 34px) clamp(16px, 2.4vw, 40px); background: none; overflow: hidden; cursor: grab; touch-action: none; } #arms:active { cursor: grabbing; } .panel { cursor: auto; overflow-y: auto; align-content: start; display: grid; gap: 14px; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .25) transparent; }
@@ -94,10 +94,9 @@ details summary { cursor: pointer; font-size: 15px; color: var(--dim); min-heigh
     <span>난이도</span><div class="seg"><button data-l="easy">쉬움</button><button data-l="normal">보통</button><button data-l="hard">어려움</button><button data-l="hell">지옥</button></div>
   </div>
   <p id="note2"></p>
-  <div class="row"><button class="main" id="go">들어간다</button><button class="sub" id="toarms">무기 조립: <span id="k1"></span>, <span id="k2"></span></button><button class="sub" id="torun">연속 작전</button><button class="sub" id="torec">기록</button></div>
+  <div class="row"><button class="main" id="go">들어간다</button><button class="sub" id="toarms">무기 조립: <span id="k1"></span>, <span id="k2"></span></button><button class="sub" id="torun">연속 작전</button><button class="sub" id="torec">기록</button><button class="sub" id="toopt">설정</button></div>
   <button id="today"><b>오늘의 작전</b><span id="dayt"></span></button>
   <details><summary>조작 보기</summary><div class="keys"><span><b>W A S D</b>이동</span><span><b>왼쪽 단추</b>사격</span><span><b>오른쪽 단추</b>조준</span><span><b>1 2 휠</b>총 바꾸기</span><span><b>R</b>재장전</span><span><b>G</b>던지기, 장비 쓰기</span><span><b>3</b>던질 것, 장비 고르기</span><span><b>V</b>칼</span><span><b>H</b>분대 명령</span><span><b>4</b>정찰 무인기</span><span><b>5</b>박격포</span><span><b>N</b>야간투시경</span><span><b>T</b>손전등</span><span><b>Shift</b>달리기</span><span><b>C</b>앉기</span><span><b>달리다 C</b>미끄러지기</span><span><b>Space</b>점프, 앞의 엄폐물 뛰어넘기</span><span><b>Q E</b>몸 내밀기</span><span><b>X</b>붕대</span><span><b>B</b>연발 단발</span><span><b>F</b>총 살펴보기, 떨어진 총 줍기, 폭탄 해체</span><span><b>ESC</b>멈춤, 메인으로</span></div></details>
-  <div class="set"><span>화질<button data-q="low">낮음</button><button data-q="mid">보통</button><button data-q="high">높음</button></span><label for="s1">마우스 감도<input id="s1" type="range" min="0.2" max="3" step="0.05"></label><label for="s2">소리<input id="s2" type="range" min="0" max="1" step="0.02"></label></div>
 </section>
 <section class="pane" id="run" hidden><h2 id="rh">연속 작전</h2><p id="rp"></p><ol id="rs"></ol><div id="rc" hidden></div><div class="row"><button class="main" id="rg"></button><button class="sub" id="rarm">무기 조립</button><button class="sub home">메인 화면으로</button></div></section>
 <section class="pane" id="rec" hidden><h2>기록과 도전 과제</h2><dl id="rnum"></dl><h3>작전 등급</h3><p id="rcnt"></p><div id="rtab"></div><h3>도전 과제</h3><div id="rgoal"></div><div class="row"><button class="main back">돌아가기</button></div></section>
@@ -107,7 +106,8 @@ details summary { cursor: pointer; font-size: 15px; color: var(--dim); min-heigh
   <div class="panel"><h2 id="gname"></h2><p id="gtip"></p><p id="gskill"></p><div id="bars"></div><p id="gnum"></p><div id="slots"></div></div>
   <div class="foot"><button class="main back">이 총으로 한다</button><button class="sub" id="rnd">아무렇게나 조합</button><button class="sub" id="def">기본으로 되돌리기</button><span id="setl">내 조합</span><div id="sets"></div><button class="sub" id="setsave" hidden></button><p>끌어서 돌리고 휠로 당겨 본다. 막대의 빨간 금은 기본 조합이다.</p></div>
 </section>
-<section class="pane" id="pause" hidden><h2>멈췄다</h2><div class="row"><button class="main" id="on">계속한다</button><button class="sub home">메인 화면으로</button></div><p>감도와 화질은 첫 화면에서 바꾼다. 소품과 재질 사진은 Poly Haven, 인체는 MakeHuman, 걸음은 CMU 동작 녹화, 총소리는 The Free Firearm Sound Library의 실제 녹음, 발소리와 쇳소리 일부는 Kenney와 OpenGameArt, 병사 목소리는 합성 음성 Kokoro, 그림 엔진은 three.js를 썼다.</p></section>
+<section class="pane" id="opt" hidden><h2>설정</h2><div class="set"><span>화질<button data-q="low">낮음</button><button data-q="mid">보통</button><button data-q="high">높음</button></span><label for="s1">마우스 감도<input id="s1" type="range" min="0.2" max="3" step="0.05"></label><label for="s4">조준할 때 감도<input id="s4" type="range" min="0.3" max="1.7" step="0.05"></label><label for="s3">시야각<input id="s3" type="range" min="50" max="80" step="1"><b id="s3v"></b></label><label for="s2">소리<input id="s2" type="range" min="0" max="1" step="0.02"></label><span>조준<button data-tg="tAim,0">누르는 동안</button><button data-tg="tAim,1">한 번 눌러 켜기</button></span><span>앉기<button data-tg="tCr,0">누르는 동안</button><button data-tg="tCr,1">한 번 눌러 켜기</button></span></div><p>화질을 바꾸면 게임을 다시 연다. 싸우다 멈춘 화면에서도 감도와 시야각을 바꿀 수 있다.</p><div class="row"><button class="main back">돌아가기</button></div></section>
+<section class="pane" id="pause" hidden><h2>멈췄다</h2><div class="row"><button class="main" id="on">계속한다</button><button class="sub home">메인 화면으로</button></div><p>화질은 첫 화면의 설정에서 바꾼다. 소품과 재질 사진은 Poly Haven, 인체는 MakeHuman, 걸음은 CMU 동작 녹화, 총소리는 The Free Firearm Sound Library의 실제 녹음, 발소리와 쇳소리 일부는 Kenney와 OpenGameArt, 병사 목소리는 합성 음성 Kokoro, 그림 엔진은 three.js를 썼다.</p></section>
 <section class="pane" id="lost" hidden><h2>그래픽 메모리가 모자란다</h2><p>화질을 한 단계 낮춰 두었다. 다시 열면 이어서 할 수 있다.</p><button class="main" id="rl">다시 연다</button></section>
 <section class="pane" id="dead" hidden><h2 id="dt">당했다</h2><p id="dp"></p><div class="row"><button class="main" id="re">다시 들어간다</button><button class="sub home">메인 화면으로</button></div></section>
 <section class="pane" id="end" hidden><h2 id="eh"></h2><div id="grade"><b id="eg"></b><div><strong id="es"></strong><small id="eb"></small><div id="ew"></div></div></div><dl><dd id="r1"></dd><dt>걸린 시간</dt><dd id="r2"></dd><dt>명중률</dt><dd id="r3"></dd><dt>쓰러뜨린 적</dt><dd id="r4"></dd><dt>머리를 맞힌 적</dt><dd id="r5"></dd><dt>맞은 횟수</dt></dl><div class="row"><button class="main" id="re2">다시 들어간다</button><button class="sub home">메인 화면으로</button></div></section>

@@ -34,7 +34,7 @@ Hand.close = close
 class Gun:
     def __init__(s, gid):
         import importlib.util
-        s.id = gid; q = importlib.util.spec_from_file_location('g_' + gid, f'{A}/guns/{gid}.py'); sys.path.insert(0, f'{A}/guns'); s.M = importlib.util.module_from_spec(q); q.loader.exec_module(s.M); sys.path.pop(0); bpy.ops.wm.open_mainfile(filepath=f'{W}/{gid}.blend'); s.O = {o.name[4:].split('.')[0]: o for o in bpy.data.objects if o.type == 'MESH' and '|' in o.name}; s.S = {k: a3(-v[0], v[1], v[2]) for k, v in getattr(s.M, 'SOCKETS', {}).items()}; s.D = dict(getattr(s.M, 'DEFAULT', {})); s.act = dict(m4='ar', scar='ar', p90='p90', ak='ak', mp5='mp5', m870='pump', m24='bolt', m249='lmg', svd='ak', m1014='semi', mgl='mgl', python='rev', m82='ak', uzi='mp5', aug='mp5', dbl='brk').get(gid, 'pistol'); s.mem = {}
+        s.id = gid; q = importlib.util.spec_from_file_location('g_' + gid, f'{A}/guns/{gid}.py'); sys.path.insert(0, f'{A}/guns'); s.M = importlib.util.module_from_spec(q); q.loader.exec_module(s.M); sys.path.pop(0); bpy.ops.wm.open_mainfile(filepath=f'{W}/{gid}.blend'); s.O = {o.name[4:].split('.')[0]: o for o in bpy.data.objects if o.type == 'MESH' and '|' in o.name}; s.S = {k: a3(-v[0], v[1], v[2]) for k, v in getattr(s.M, 'SOCKETS', {}).items()}; s.D = dict(getattr(s.M, 'DEFAULT', {})); s.act = dict(m4='ar', scar='ar', p90='p90', ak='ak', mp5='mp5', m870='pump', m24='bolt', m249='lmg', svd='ak', m1014='semi', mgl='mgl', python='rev', m82='ak', uzi='mp5', aug='mp5', dbl='brk', lever='lever').get(gid, 'pistol'); s.mem = {}
     def mesh(s, names, at=(0, 0, 0)):
         V, F, n = [], [], 0
         for k in names:
@@ -51,6 +51,9 @@ class Gun:
         V, _ = s.mesh([k]); q = V[:, ax] * sg; m = q > q.max() - th; return (V[m].min(0) + V[m].max(0)) / 2
 
 
+def strip(P, w=5.):
+    """옆모습 (m, z) 을 반폭 w 로 두껍게 한 벽. 레버의 고리에서 손가락이 감는 위쪽 띠"""
+    k = len(P); return tree(np.array([(-m, y, z) for y in (-w, w) for m, z in P], float), [list(range(k)), list(range(2 * k - 1, k - 1, -1))] + [[i, i + k, (i + 1) % k + k, (i + 1) % k] for i in range(k)])
 def near(VF, G, E):
     """손잡이 둘레의 면만 (개머리판에 손이 걸리지 않게)"""
     V, F = VF; a = nz(G - E); L = np.linalg.norm(G - E); c = np.array([V[list(f)].mean(0) for f in F]); t = (c - E) @ a; d = np.linalg.norm((c - E) - np.outer(t, a), axis=1); return tree(V, [f for f, k in zip(F, (t > -6) & (t < L + 10) & (d < 42)) if k])
@@ -66,14 +69,20 @@ def press(h, hit, at, d, n, arm, way, gap=1.4, far=60.):
     f(t); return t
 
 
-def grip(side, hit, G, E, thumb=19.5, turn=-9, roll=4, back=66., low=20., out=18.5, arm=(-.80, -.36, -.48), fingers=(3, 4, 5), th=(17., 20.), only=None):
-    """권총손잡이를 감싼다. G 손잡이 윗부분, E 아랫부분"""
-    e = -1 if side == 'R' else 1; a = nz(G - E); f = nz(np.cross(Y, a)); f = f if f[0] > 0 else -f; h = Hand(side); q = rot(a, radians(turn * -e)); f0 = q @ f; n0 = rot(f0, radians(roll * -e)) @ (q @ (Y * -e)); ar = a3(arm[0], arm[1] * -e, arm[2]); src = only or hit; best = None
-    for o in (out, out + 4, out + 8, out + 12):                                                    # 손바닥이 옆면에 걸리면 조금씩 비켜서 다시 민다
+def gather(h, k):
+    """벌어진 가운뎃손가락과 새끼손가락을 약손가락 쪽으로 모은다"""
+    c = h.pad(4)[0]
+    for f in (3, 5): i = h.bones.index(f'finger{f}-1'); q = []; [(h.ang.__setitem__((i, 1), v), q.append((np.linalg.norm(h.pad(f)[0] - c), v))) for v in (-k, k)]; h.ang[i, 1] = min(q)[1]
+def grip(side, hit, G, E, thumb=19.5, turn=-9, roll=4, back=66., low=20., out=18.5, arm=(-.80, -.36, -.48), fingers=(3, 4, 5), th=(17., 20.), only=None, up=None, rise=0., pinch=0.):
+    """권총손잡이를 감싼다. G 손잡이 윗부분, E 아랫부분. up 은 곧은 개머리판처럼 손잡이가 누웠을 때 손이 서는 쪽"""
+    e = -1 if side == 'R' else 1; a = nz(G - E) if up is None else nz(up); f = nz(np.cross(Y, a)); f = f if f[0] > 0 else -f; h = Hand(side); q = rot(a, radians(turn * -e)); f0 = q @ f; n0 = rot(f0, radians(roll * -e)) @ (q @ (Y * -e)); ar = a3(arm[0], arm[1] * -e, arm[2]); src = only or hit; best = None
+    for o in (out, out + 4, out + 8, out + 12) if up is None else ():                                                    # 손바닥이 옆면에 걸리면 조금씩 비켜서 다시 민다
         at = G - f * back + Y * e * o - a * low; t = press(h, src, at, f0, n0, ar, f0, gap=.4, far=44.)
         if best is None or t > best[0] + 6: best = (t, at, o)
         if t > -16: break
-    t, at, o = best; h.place(at + f0 * min(t, 14), f0, n0, ar); print('  손잡이', side, '밀기', round(t, 1), '옆', o, '파고듦', round(hit(h.skin()).min(), 1)); h.close(hit, fingers, 1.5); h.reach(1, G + f * th[0] - Y * e * thumb + a * th[1], f * .97 + Y * e * -.05, hit, x0=(.1, .1, .2, 0.), hi=(.7, .7, .7, .5), k=10.); return h
+    if up is not None: way = -Y * e; o = 0; at = G - f * back + Z * rise; t = press(h, hit, at, f0, n0, ar, way, gap=-1.2, far=70.); h.place(at + way * t, f0, n0, ar)               # 누운 손잡이: 높이를 정하고 옆에서 붙인다
+    else: t, at, o = best; h.place(at + f0 * min(t, 14), f0, n0, ar)
+    print('  손잡이', side, '밀기', round(t, 1), '옆', o, '파고듦', round(hit(h.skin()).min(), 1)); pinch and gather(h, pinch); h.close(hit, fingers, 1.5); h.reach(1, G + f * th[0] - Y * e * thumb + a * th[1], f * .97 + Y * e * -.05, hit, x0=(.1, .1, .2, 0.), hi=(.7, .7, .7, .5), k=10.); return h
 
 
 def cup(hit, H, zc, d=(.93, -.36, .06), n=(-.36, -.93, .02), off=(-52, 66, -86), arm=(-.74, .42, -.52), th=(38, 24, -36), away=(.95, -.1, .25), way=(0, -.62, .78)):
@@ -84,11 +93,11 @@ def cup(hit, H, zc, d=(.93, -.36, .06), n=(-.36, -.93, .02), off=(-52, 66, -86),
 def dense(V, F, s=7.):
     """긴 면에는 점이 드물다. 모서리를 따라 점을 채운다"""
     E = np.array(sorted({(min(a, b), max(a, b)) for f in F for a, b in zip(f, list(f[1:]) + [f[0]])})); A, B = V[E[:, 0]], V[E[:, 1]]; n = np.maximum(1, np.ceil(np.linalg.norm(B - A, axis=1) / s)).astype(int); i = np.repeat(np.arange(len(n)), n); t = (np.arange(n.sum()) - np.repeat(np.cumsum(n) - n, n)) / n[i]; return A[i] + (B[i] - A[i]) * t[:, None]
-def forend(hit, V, x, d=(.40, -.90, .16), n=(.02, .14, .99), arm=(-.68, .44, -.58), reach_=94., far=26.):
+def forend(hit, V, x, d=(.40, -.90, .16), n=(.02, .14, .99), arm=(-.68, .44, -.58), reach_=94., far=26., over=None):
     """덮개를 밑에서 받쳐 쥔다: 손바닥이 위를 보고, 네 손가락은 오른쪽 옆을 감아 올라가고, 엄지는 왼쪽 옆에 붙어 앞을 본다. V 는 덮개의 점들, x 는 받치는 자리"""
     m = np.abs(V[:, 0] - x) < 22; q = V[m]; core = q[np.abs(q[:, 1]) < 40]; zb = np.percentile(core[:, 2], 2); low = core[core[:, 2] < zb + 46]; yl, yr = np.percentile(low[:, 1], 98), np.percentile(low[:, 1], 2); zt = np.percentile(core[:, 2], 97); d = nz(a3(*d)); best = None
     for r in (reach_ - 14, reach_ - 7, reach_, reach_ + 7):                                        # 손가락 뿌리가 오른쪽 아래 모서리에 오게. 조금씩 옮겨 보며 제일 잘 감기는 자리를 고른다
-        h = Hand('L'); at = a3(x + 6, yr + 2, zb - 14) - d * r; press(h, hit, at, d, n, arm, (0, 0, 1), gap=.6, far=far); h.close(hit, (2, 3, 4, 5), 1.0); P = h.skin(); own = np.argmax(h.W, 1); tip = [hit(P[own == h.bones.index(f'finger{f}-3')]).min() for f in (2, 3, 4, 5)]; up = np.mean([P[own == h.bones.index(f'finger{f}-3')][:, 2].mean() for f in (2, 3, 4)]) - zb; pen = min(0, hit(P).min() + 2.5); s = up * .6 - sum(max(0, t - 3) for t in tip) * 1.6 + pen * 6
+        h = Hand('L'); at = a3(x + 6, yr + 2, zb - 14) - d * r; press(h, hit, at, d, n, arm, (0, 0, 1), gap=.6, far=far); h.close(hit, (2, 3, 4, 5), 1.0); P = h.skin(); own = np.argmax(h.W, 1); tip = [hit(P[own == h.bones.index(f'finger{f}-3')]).min() for f in (2, 3, 4, 5)]; up = np.mean([P[own == h.bones.index(f'finger{f}-3')][:, 2].mean() for f in (2, 3, 4)]) - zb; pen = min(0, hit(P).min() + 2.5); up = up if over is None else min(up, zt - zb + over) - max(0, up - (zt - zb) - over) * 2; s = up * .6 - sum(max(0, t - 3) for t in tip) * 1.6 + pen * 6
         if best is None or s > best[0]: best = (s, snap(h), tip, up, r)
     h = back(best[1]); print('  받침', round(x), '점수', round(best[0], 1), '손끝', np.round(best[2], 1), '올라감', round(best[3], 1), '거리', best[4], '폭', round(yl - yr), '높이', round(zt - zb)); h.reach(1, a3(x + 34, yl + 7.5, zb + min(30, (zt - zb) * .55)), (.97, -.04, .16), hit, x0=(.1, .1, .2, 0.), hi=(.8, .8, .8, .6), k=9.); return h
 
@@ -99,17 +108,19 @@ def poses(g):
     if i in ('attach', 'nades'): return special(g)
     G, E, T = S.get('grip'), S.get('gripend'), S['trigger']; side = g.act in ('pistol', 'rev'); stocks = [k.split('/')[1].split('|')[0] for k in g.O if k.startswith('stock/') and k.endswith('|main')]; vary = {st: (S[f'stock/{st}:grip'], S[f'stock/{st}:gripend']) for st in stocks if f'stock/{st}:grip' in S}                 # 개머리판마다 손잡이가 다를 때
     for st in (vary or [None]):
-        kw = dict(stock=st) if st else {}; h_ = g.hit(**kw); g0, e0 = vary[st] if st else (G, E); slope = nz(g0 - e0)[2]; o = dict(turn=-9, roll=4) if slope > .8 else dict(turn=-6, roll=10, low=8., back=60.); h = grip('R', h_, g0, e0, only=near(g.mesh([k for k in g.names(**kw) if k.startswith('body|main') or ((st or i == 'svd') and k.startswith('stock/'))]), g0, e0), **({**o, 'th': (22., 26.), 'thumb': 17., 'arm': (-.60, -.20, -.77)} if side else o)); p = f'{i}/{st}' if st else i; f = 2; k = h.bones.index('finger2-1'); h.ang[k] = (radians(10), 0, 0); h.reach(2, T + (9.5, 1.5, -7 if not side else -5), (.12, .98, -.05), h_, gap=.6); R[p + ':fire'] = snap(h); h.reach(2, T + (19, 5.5, -3), (.45, .89, .0), h_, gap=.6); R[p + ':hold'] = snap(h); g.right = h
+        kw = dict(stock=st) if st else {}; h_ = g.hit(**kw); hg = both(g.hit(only=[k for k in g.names(**kw) if k != 'body|lever']), strip(g.M.TOPS)) if g.act == 'lever' else h_; g0, e0 = vary[st] if st else (G, E); slope = nz(g0 - e0)[2]; o = dict(turn=-9, roll=4) if slope > .8 else dict(turn=-6, roll=10, low=8., back=60.); o = dict(turn=2, roll=8, back=112., rise=-15., pinch=.20, up=nz(g0 - e0) + Z * 1.8) if g.act == 'lever' else dict(turn=2, roll=8, back=138., rise=-13., pinch=.10, up=nz(g0 - e0) + Z * 1.5) if g.act == 'brk' else o; h = grip('R', hg, g0, e0, only=near(g.mesh([k for k in g.names(**kw) if k.startswith('body|main') or ((st or i == 'svd') and k.startswith('stock/'))]), g0, e0), **({**o, 'th': (22., 26.), 'thumb': 17., 'arm': (-.60, -.20, -.77)} if side else o)); p = f'{i}/{st}' if st else i; f = 2; k = h.bones.index('finger2-1'); h.ang[k] = (radians(10), 0, 0); h.reach(2, T + (9.5, 1.5, -7 if not side else -5), (.12, .98, -.05), h_, gap=.6); R[p + ':fire'] = snap(h); h.reach(2, T + (19, 5.5, -3), (.45, .89, .0), h_, gap=.6); R[p + ':hold'] = snap(h); g.right = h
+        if g.act == 'lever' and i + ':lever' not in R:                                             # 고리를 꺾을 때: 세 손가락은 고리에 두고 엄지는 옆으로 푼다
+            f = nz(a3(g0[0] - e0[0], 0, g0[2] - e0[2])); h.reach(1, g0 + f * 18 - Y * 34 - Z * 8, f, h_, x0=(0, .1, .1, 0.), hi=(.4, .4, .4, .6), k=10.); R[i + ':lever'] = snap(h)
     if side:                                                                                       # 권총: 오른손 위에 왼손을 겹친다
         r = g.right; hh = both(g.hit(), tree(r.skin(), r.F)); h = Hand('L'); a = nz(G - E); f = nz(np.cross(Y, a)); f = f if f[0] > 0 else -f; d = f * .84 - Y * .50 - a * .20; press(h, hh, G - f * 46 + Y * 52 - a * 40, d, -Y * .90 - f * .42 + a * .06, (-.52, .34, -.78), -Y * .86 + f * .5); h.close(hh, (2, 3, 4, 5), 1.2); h.reach(1, G + f * 40 + Y * 17 + a * 24, f, hh, x0=(.1, .1, .2, 0.), hi=(.7, .7, .7, .5), k=10.); L[i + ':hold'] = snap(h)
     else:
         for k in [k for k in S if k.endswith(':hold') and k.startswith('front/')]:
             fr = k.split('/')[1].split(':')[0]; H = S[k]
             if f'front/{fr}:grip' in S: L[f'{i}/{fr}:hold'] = snap(grip('L', g.hit(front=fr), S[f'front/{fr}:grip'], S[f'front/{fr}:gripend'], thumb=17., turn=-10, back=62., low=6., out=20., arm=(-.72, -.40, -.57), fingers=(2, 3, 4, 5), th=(14., 24.))); continue               # 앞에 따로 있는 손잡이를 감싼다
-            V, _ = g.mesh([q for q in g.names(front=fr) if q.startswith(('front/', 'body|pump'))]); m = np.abs(V[:, 0] - H[0]) < 14; zt = np.percentile(V[m][:, 2], 96) if m.any() else H[2] + 58; zc = max(H[2] + 20, min((H[2] + zt) / 2, H[2] + 29)); up = dict(d=(.94, -.30, .16), n=(-.20, -.40, .89), off=(-58, 34, -96), arm=(-.80, .34, -.50), th=(34, 26, -8), way=(0, 0, 1)) if g.act in ('bolt',) else {}; L[f'{i}/{fr}:hold'] = snap(cup(g.hit(front=fr), H, zc, **up) if up else forend(g.hit(front=fr), dense(*g.mesh([q for q in g.names(front=fr) if not q.startswith('mag/')])), H[0]))
+            V, _ = g.mesh([q for q in g.names(front=fr) if q.startswith(('front/', 'body|pump'))]); m = np.abs(V[:, 0] - H[0]) < 14; zt = np.percentile(V[m][:, 2], 96) if m.any() else H[2] + 58; zc = max(H[2] + 20, min((H[2] + zt) / 2, H[2] + 29)); up = dict(d=(.94, -.30, .16), n=(-.20, -.40, .89), off=(-58, 34, -96), arm=(-.80, .34, -.50), th=(34, 26, -8), way=(0, 0, 1)) if g.act in ('bolt',) else {}; L[f'{i}/{fr}:hold'] = snap(cup(g.hit(front=fr), H, zc, **up) if up else forend(g.hit(front=fr), dense(*g.mesh([q for q in g.names(front=fr) if not q.startswith('mag/')])), H[0], **(dict(reach_=118., over=2.) if g.act == 'lever' else {})))
         for k in [k for k in S if k.endswith(':hold') and k.startswith('stock/')]: st = k.split('/')[1].split(':')[0]; H = S[k]; L[f'{i}/{st}:sup'] = snap(cup(g.hit(stock=st), H, H[2] + 26, d=(.94, -.30, .16), n=(-.20, -.40, .89), off=(-58, 34, -96), arm=(-.80, .34, -.50), th=(34, 26, -8), way=(0, 0, 1)))
     M = S.get('maggrab')
-    if M is not None and g.act not in ('pump', 'bolt', 'semi', 'mgl', 'brk'):
+    if M is not None and g.act not in ('pump', 'bolt', 'semi', 'mgl', 'brk', 'lever'):
         mg = [k for k in g.names() if k.startswith('mag/')]; mh = g.hit(only=mg); h = Hand('L')
         if side: press(h, mh, M + (-8, 26, -92), (.10, -.12, .98), (.05, -.98, -.12), (-.62, .30, -.74), (0, -.3, 1)); h.close(mh, (2, 3, 4, 5), 1.5); h.reach(1, M + (-14, -4, -2), (.2, -.3, .9), mh, x0=(.1, .2, .2, 0.), hi=(.8, .8, .8, .6), k=5.)
         elif g.act == 'lmg': press(h, mh, M + (-20, 70, -100), (.55, -.30, .78), (.10, -.93, .36), (-.66, .36, -.66), (0, -1, .15)); h.close(mh, (2, 3, 4, 5), 1.5); h.reach(1, M + (-40, 40, -10), (.1, -.3, .95), mh, x0=(.1, .2, .2, 0.), hi=(.8, .8, .8, .6), k=5.)
@@ -133,7 +144,7 @@ def poses(g):
         c = S['maggrab']; h = Hand('L'); press(h, g.hit(), c + (-40, 128, -10), (.55, -.72, .42), (.10, -.94, -.32), (-.62, .52, -.58), (0, -1, 0)); h.close(g.hit(), (2, 3, 4, 5), 1.4); L[i + ':open'] = snap(h)
     if g.act == 'brk':                                                                             # 산탄 두 발을 쥐고, 꺾여 올라온 약실 뒤에 갖다 댄다
         V, F = g.mesh(['body|rounds']); H = S['hinge']; b = S['breech'] - H; q = rot(Y, -.66); q = q if (q @ b)[2] > b[2] else q.T; K = q @ b + H; W2 = [(V @ q.T) + K + Y * s for s in (-11.2, 11.2)]; mh = tree(np.concatenate(W2), F + [[i + len(V) for i in f] for f in F]); h = Hand('L'); press(h, mh, K + (-84, 40, 34), (.90, -.34, -.10), (.10, -.52, -.85), (-.78, .40, -.48), (.2, -.5, -.84), gap=1.); h.close(mh, (2, 3, 4, 5), 1.2, lim=((1.2, 1.4, .9),) * 5); h.reach(1, K + (-20, 12, -12), (.9, -.3, .2), mh, x0=(.1, .2, .2, 0.), hi=(.9, .9, .9, .6), k=5.); q_ = snap(h); q_['obj'] = K; L[i + ':shell'] = q_
-    if g.act in ('pump', 'semi'):
+    if g.act in ('pump', 'semi', 'lever'):
         K = S.get('port', S['eject'] * (1, 0, 0) + (10, 0, -34)); h = rest(Hand('L'), .75); h.place(K + (-70, 34, -78), (.66, -.30, .68), (.20, -.50, .84), (-.70, .40, -.58)); h.reach(1, K + (-22, 0, -14), (.8, -.2, .5), g.hit(), x0=(.1, .1, .1, 0.), hi=(.7, .7, .7, .6), k=4.); q = snap(h); q['obj'] = K + (22, 0, -14); L[i + ':shell'] = q
     if g.act == 'lmg': V, _ = g.mesh(['body|cover']); K = (V.min(0) + V.max(0)) / 2; K[2] = V[:, 2].max(); h = Hand('L'); press(h, g.hit(), K + (-30, 74, 34), (.30, -.94, -.05), (.0, -.12, -.99), (-.22, .74, -.63), (0, -.05, -1)); h.close(g.hit(), (2, 3, 4, 5), 1.2, lim=((.9, .9, .6),) * 5); L[i + ':cover'] = snap(h)
     return dict(L=L, R=R)

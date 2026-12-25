@@ -9,6 +9,12 @@ def place(i0, x, y, r=0, z=0.):
     for i in range(i0, len(S.Q)): m, P, d, u = S.Q[i]; S.Q[i] = (m, [np.array([p[0] * c - p[1] * s + x, p[0] * s + p[1] * c + y, p[2] + z]) for p in P], d, u)
 
 
+def disc(m, p, d, r, N=12, den=.3):
+    """관 끝을 막는 동그라미. d 는 바라보는 쪽"""
+    p, d = np.array(p, float), np.array(d, float); d /= np.linalg.norm(d); u = np.cross(d, (0, 0, 1)); u = u / np.linalg.norm(u) if np.linalg.norm(u) > 1e-6 else np.array([1., 0, 0]); v = np.cross(d, u); c = [p + r * (cos(2 * pi * i / N) * u + sin(2 * pi * i / N) * v) for i in range(N)]
+    for i in range(0, N - 2, 2): quad(m, c[0], c[i + 1], c[i + 2], c[min(i + 3, N - 1)] if i + 3 < N else c[i + 2], den=den)
+
+
 # ───────── 그림 붙이기 ─────────
 def sign(n, x, y, z, face, w, off=.02, board=None, m='ysign', den=.55, h=None):
     """벽의 (x, y), 높이 z(가운데)에 붙이는 표지. face: 바라보는 쪽(도). board 가 있으면 뒤에 두께 있는 판을 댄다"""
@@ -39,7 +45,7 @@ def weeds(q, p0, p1, side, h=(.16, .34), fill=.75, off=(.05, .16)):
 def tree(n, x, y, h, r, z=0.): card(n, x, y, r, h / asp('yfol', n), h, z, den=.05); card(n, x, y, r + 80, h / asp('yfol', n), h, z, den=.05)
 def planter(q, x0, x1, y0, y1, h=.42, hedge='hedge2', top=.55):
     """화단: 콘크리트 턱, 흙, 떨기나무"""
-    t = .14; [box('block', *b, 0, h, .6, 'b') for b in ((x0, x1, y0, y0 + t), (x0, x1, y1 - t, y1), (x0, x0 + t, y0 + t, y1 - t), (x1 - t, x1, y0 + t, y1 - t))]; quad('ground', (x0 + t, y0 + t, h - .07), (x1 - t, y0 + t, h - .07), (x1 - t, y1 - t, h - .07), (x0 + t, y1 - t, h - .07), den=.4); lx = x1 - x0 >= y1 - y0; n = max(1, int((y1 - y0 if lx else x1 - x0) / .45))
+    t = .14; [box('block', *b, 0, h, .6, 'b') for b in ((x0, x1, y0, y0 + t), (x0, x1, y1 - t, y1), (x0, x0 + t, y0 + t, y1 - t), (x1 - t, x1, y0 + t, y1 - t))]; quad('roof', (x0 + t, y0 + t, h - .07), (x1 - t, y0 + t, h - .07), (x1 - t, y1 - t, h - .07), (x0 + t, y1 - t, h - .07), den=.4); lx = x1 - x0 >= y1 - y0; n = max(1, int((y1 - y0 if lx else x1 - x0) / .45))
     for k in range(n):
         o = (k + .5) / n; L = (x1 - x0 if lx else y1 - y0) - .3; m = max(1, int(round(L / 2.2)))
         for i in range(m): w = L / m; c = -L / 2 + (i + .5) * w; u0 = q.uniform(0, .3); cx, cy = ((x0 + x1) / 2 + c, y0 + (y1 - y0) * o) if lx else (x0 + (x1 - x0) * o, (y0 + y1) / 2 + c); card(hedge if q.rand() < .7 else 'hedge', cx, cy, 0 if lx else 90, w * 1.06, top * q.uniform(.8, 1.1), h - .09, .3, (u0, u0 + .7), q.uniform(-.06, .06))
@@ -60,7 +66,7 @@ def pole(x, y, h=8.4, r=0, trans=False):
     N = 10; tube('block', [(x, y, 0), (x, y, h * .5)], .165, N, .2); tube('block', [(x, y, h * .5), (x, y, h)], .13, N, .12); c, s = cos(radians(r)), sin(radians(r)); T = []
     for z, w in ((h - .35, .95), (h - 1.2, .7)): beam('steel', (x - c * w, y - s * w, z), (x + c * w, y + s * w, z), .09, .09, .2)
     for k in (-.85, .1, .85): a = (x + c * k, y + s * k); tube('white', [(*a, h - .30), (*a, h - .10)], .045, 7, .2); T.append((*a, h - .10))
-    if trans: [(tube('shutter', [(x + c * k, y + s * k, h - 2.7), (x + c * k, y + s * k, h - 1.75)], .24, 12, .25), quad('shutter', *[(x + c * k + a * .17, y + s * k + b * .17, h - 1.75) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))], den=.2)) for k in (-.42, .42)]; beam('steel', (x - c * .8, y - s * .8, h - 2.75), (x + c * .8, y + s * .8, h - 2.75), .10, .08, .2)
+    if trans: [(tube('shutter', [(x + c * k, y + s * k, h - 2.7), (x + c * k, y + s * k, h - 1.75)], .24, 12, .25), disc('shutter', (x + c * k, y + s * k, h - 2.7), (0, 0, -1), .24), quad('shutter', *[(x + c * k + a * .17, y + s * k + b * .17, h - 1.75) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))], den=.2)) for k in (-.42, .42)]; beam('steel', (x - c * .8, y - s * .8, h - 2.75), (x + c * .8, y + s * .8, h - 2.75), .10, .08, .2)
     return T
 def lattice(x, y, h, w0, w1, r=0, n='lat', arms=(), den=.03):
     """송전탑, 크레인 기둥: 네 면에 철망 그림을 붙인다"""
@@ -95,15 +101,16 @@ def beams(x, y, r, n=5, rows=2, l=6., s=.24):
             hbeam(M_, (X0, yy, z + s / 2), (X1, yy, z + s / 2), s, s, .016, .45)
         z += s + .10
     place(i0, x, y, r)
-def wheel(x, y, z, r, w, N=16):
+def wheel(x, y, z, r, w, N=22):
     """트레일러 바퀴 (y 방향 축)"""
     A = [2 * pi * i / N for i in range(N)]; p = lambda a, q, yy: (x + q * cos(a), yy, z + q * sin(a))
     for i in range(N):
-        a, b = A[i], A[(i + 1) % N]; quad('dark', p(b, r, y - w / 2), p(a, r, y - w / 2), p(a, r, y + w / 2), p(b, r, y + w / 2), den=.4)
-        for e in (-1, 1): Y = y + e * w / 2; f = [p(a, r, Y), p(b, r, Y), p(b, r * .56, Y), p(a, r * .56, Y)]; quad('dark', *(f if e < 0 else f[::-1]), den=.4); Y2 = Y - e * .05; f = [p(a, r * .56, Y2), p(b, r * .56, Y2), (x, Y2, z), (x, Y2, z)]; quad('shutter', *(f if e < 0 else [f[1], f[0], f[2], f[3]]), den=.4); f = [p(a, r * .56, Y), p(b, r * .56, Y), p(b, r * .56, Y2), p(a, r * .56, Y2)]; quad('shutter', *(f if e < 0 else f[::-1]), den=.3)
+        a, b = A[i], A[(i + 1) % N]; g = w / 2 - .035; quad('dark', p(b, r, y - g), p(a, r, y - g), p(a, r, y + g), p(b, r, y + g), den=.35)
+        for e in (-1, 1): Y = y + e * w / 2; s = r - .035; f = [p(a, r, y + e * g), p(b, r, y + e * g), p(b, s, Y), p(a, s, Y)]; quad('dark', *(f if e < 0 else f[::-1]), den=.3); f = [p(a, s, Y), p(b, s, Y), p(b, r * .56, Y), p(a, r * .56, Y)]; quad('dark', *(f if e < 0 else f[::-1]), den=.4); Y2 = Y - e * .05; f = [p(a, r * .56, Y2), p(b, r * .56, Y2), (x, Y2, z), (x, Y2, z)]; quad('steel', *(f if e < 0 else [f[1], f[0], f[2], f[3]]), den=.4); f = [p(a, r * .56, Y), p(b, r * .56, Y), p(b, r * .56, Y2), p(a, r * .56, Y2)]; quad('steel', *(f if e < 0 else f[::-1]), den=.3)
+    for e in (-1, 1): c = y + e * (w / 2 - .05); tube('pipe', [(x, c, z), (x, c + e * .065, z)], r * .22, 10, .25); disc('pipe', (x, c + e * .065, z), (0, e, 0), r * .22, 10, .25)
 def trailer(x, y, r, load='box'):
     """세워 둔 평판 트레일러 9.6m. load: 'box' 컨테이너, 'coil' 쇠 두루마리, None"""
-    i0 = len(S.Q); h = 1.12; [hbeam('steel', (-4.8, e * .45, h - .22), (4.8, e * .45, h - .22), .12, .32, .014, .4) for e in (-1, 1)]; [beam('steel', (a, -1.2, h - .07), (a, 1.2, h - .07), .08, .10, .3) for a in np.linspace(-4.7, 4.7, 11)]; box('wood', -4.8, 4.8, -1.22, 1.22, h - .02, h + .03, .5); [box('containr', -4.8, 4.8, *sorted((e * 1.22, e * 1.27)), h - .12, h + .04, .4) for e in (-1, 1)]; box('containr', -4.86, -4.8, -1.27, 1.27, h - .30, h + .04, .4); box('containr', 4.8, 4.86, -1.27, 1.27, h - .12, h + .04, .4)
+    i0 = len(S.Q); h = 1.12; [hbeam('steel', (-4.8, e * .45, h - .22), (4.8, e * .45, h - .22), .12, .32, .014, .4) for e in (-1, 1)]; [box('steel', *sorted((f * 4.80, f * 4.815)), e * .45 - .062, e * .45 + .062, h - .382, h - .06, .3) for e in (-1, 1) for f in (-1, 1)]; [beam('steel', (a, -1.2, h - .07), (a, 1.2, h - .07), .08, .10, .3) for a in np.linspace(-4.7, 4.7, 11)]; box('wood', -4.8, 4.8, -1.22, 1.22, h - .02, h + .03, .5); [box('containr', -4.8, 4.8, *sorted((e * 1.22, e * 1.27)), h - .12, h + .04, .4) for e in (-1, 1)]; box('containr', -4.86, -4.8, -1.27, 1.27, h - .30, h + .04, .4); box('containr', 4.8, 4.86, -1.27, 1.27, h - .12, h + .04, .4)
     for a in (-3.9, -2.7): [(wheel(a, e * .98, .50, .50, .26), wheel(a, e * .70, .50, .50, .24)) for e in (-1, 1)]; beam('steel', (a, -.9, .50), (a, .9, .50), .10, .10, .3)
     for e in (-1, 1): beam('steel', (2.9, e * .75, .02), (2.9, e * .75, h - .1), .12, .12, .4, up=(1, 0, 0)); box('steel', 2.72, 3.08, e * .75 - .14, e * .75 + .14, 0, .03, .3)
     quad('ysign', (-4.875, 1.0, h - .27), (-4.875, -1.0, h - .27), (-4.875, -1.0, h - .15), (-4.875, 1.0, h - .15), den=.3, uv=uv('ysign', 'haz'))
@@ -132,6 +139,7 @@ def shelter(x, y, r, w=3.6):
     """쉼터: 기둥 넷, 기운 지붕, 등받이 판, 긴 의자"""
     i0 = len(S.Q); d = 1.7; [beam('steel', (a, b, 0), (a, b, 2.25 + (.18 if b < 0 else 0)), .07, .07, .5, up=(0, 1, 0)) for a in (-w / 2, w / 2) for b in (-d / 2, d / 2)]
     for z, f in ((2.30, 1), (2.26, -1)): q = [(-w / 2 - .25, -d / 2 - .3, z + .21), (w / 2 + .25, -d / 2 - .3, z + .21), (w / 2 + .25, d / 2 + .15, z - .02), (-w / 2 - .25, d / 2 + .15, z - .02)]; quad('iron', *(q if f > 0 else q[::-1]), den=.5)
+    E = [(-w / 2 - .25, -d / 2 - .3, .21), (w / 2 + .25, -d / 2 - .3, .21), (w / 2 + .25, d / 2 + .15, -.02), (-w / 2 - .25, d / 2 + .15, -.02)]; [quad('iron', (*a[:2], a[2] + 2.26), (*b[:2], b[2] + 2.26), (*b[:2], b[2] + 2.30), (*a[:2], a[2] + 2.30), den=.2) for a, b in zip(E, E[1:] + E[:1])]
     box('shutter', -w / 2, w / 2, d / 2 - .02, d / 2 + .02, .35, 2.0, .6); box('wood', -w / 2 + .15, w / 2 - .15, d / 2 - .50, d / 2 - .12, .42, .46, .6); [box('steel', a - .04, a + .04, d / 2 - .46, d / 2 - .16, 0, .42, .4) for a in (-w / 2 + .4, 0, w / 2 - .4)]; tube('pipe', [(w / 2 - .3, -.45, 0), (w / 2 - .3, -.45, .72)], .10, 12, .5); quad('dark', *[(w / 2 - .3 + a * .07, -.45 + b * .07, .721) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))], den=.3); place(i0, x, y, r)
 def bump(x0, x1, y, w=.44):
     """과속방지턱 (x 방향으로 길다)"""
@@ -174,7 +182,7 @@ def press(x, y, r):
     box('white', 1.06, 1.36, -.55, -.10, 0, 1.45, .6); quad('ysign', (1.07, -.556, 1.02), (1.35, -.556, 1.02), (1.35, -.556, 1.21), (1.07, -.556, 1.21), den=.7, uv=uv('ysign', 'panel')); tube('pipe', [(1.2, 0, 1.2), (1.2, .3, 2.6), (.98, .3, 2.7)], .03, 7, .3); tube('pipe', [(-.7, .72, .5), (-.7, .95, .5), (-.7, .95, 2.7), (-.7, .70, 2.7)], .035, 7, .3); place(i0, x, y, r)
 def lathe_(x, y, r):
     """선반: 긴 받침, 주축대, 심압대"""
-    i0 = len(S.Q); G = 'containg'; box(G, -1.35, -.55, -.35, .35, 0, .62, .6); box(G, .75, 1.35, -.32, .32, 0, .62, .6); box('trim', -.55, .75, -.40, .30, .16, .24, .4); box('steel', -1.35, 1.45, -.26, .26, .62, .84, .6); box(G, -1.35, -.70, -.34, .34, .84, 1.42, .6); tube('pipe', [(-.70, 0, 1.12), (-.52, 0, 1.12)], .17, 16, .4); tube('pipe', [(-.52, 0, 1.12), (.62, 0, 1.12)], .038, 10, .4); box(G, .62, .98, -.16, .16, .84, 1.24, .5); box('steel', -.10, .22, -.34, .30, .84, 1.00, .5); box('steel', .02, .12, -.12, .02, 1.00, 1.16, .4); tube('pipe', [(.06, -.34, .78), (.06, -.42, .78)], .09, 12, .4); quad('ysign', (-1.26, -.346, 1.02), (-.80, -.346, 1.02), (-.80, -.346, 1.33), (-1.26, -.346, 1.33), den=.7, uv=uv('ysign', 'panel')); place(i0, x, y, r)
+    i0 = len(S.Q); G = 'containg'; box(G, -1.35, -.55, -.35, .35, 0, .62, .6); box(G, .75, 1.35, -.32, .32, 0, .62, .6); box('trim', -.55, .75, -.40, .30, .16, .24, .4); box('steel', -1.35, 1.45, -.26, .26, .62, .84, .6); box(G, -1.35, -.70, -.34, .34, .84, 1.42, .6); tube('pipe', [(-.70, 0, 1.12), (-.52, 0, 1.12)], .17, 16, .4); disc('pipe', (-.52, 0, 1.12), (1, 0, 0), .17, 16); tube('pipe', [(-.52, 0, 1.12), (.62, 0, 1.12)], .038, 10, .4); box(G, .62, .98, -.16, .16, .84, 1.24, .5); box('steel', -.10, .22, -.34, .30, .84, 1.00, .5); box('steel', .02, .12, -.12, .02, 1.00, 1.16, .4); tube('pipe', [(.06, -.34, .78), (.06, -.42, .78)], .09, 12, .4); disc('pipe', (.06, -.42, .78), (0, -1, 0), .09); quad('ysign', (-1.26, -.346, 1.02), (-.80, -.346, 1.02), (-.80, -.346, 1.33), (-1.26, -.346, 1.33), den=.7, uv=uv('ysign', 'panel')); place(i0, x, y, r)
 def conveyor(x, y, r, L=8., h=.86):
     """롤러 컨베이어: 높이 .9. 뛰어넘을 수 있다"""
     i0 = len(S.Q); [box('containw', 0, L, *sorted((e * .36, e * .42)), h - .13, h + .03, .5) for e in (-1, 1)]; n = int(L / .16)
@@ -205,6 +213,7 @@ def block(x, y, w, d, h, n, r=0, den=.03):
 def drum(x, y, r0, r1, h, n, N=14, cap=True, z=0., den=.04):
     """둥근 것: 굴뚝, 저장 탑"""
     for i in range(N): a, b = 2 * pi * i / N, 2 * pi * (i + 1) / N; f = lambda r, t, zz: (x + r * cos(t), y + r * sin(t), z + zz); quad('ysign', f(r0, a, 0), f(r0, b, 0), f(r1, b, h), f(r1, a, h), den=den, uv=uv('ysign', n, (i % 7) / 7, (i % 7 + 1) / 7)); cap and quad('ysign', f(r1, a, h), f(r1, b, h), f(0, 0, h + r1 * .35), f(0, 0, h + r1 * .35), den=den, uv=uv('ysign', 'roof', .1, .3, .1, .3)); z and quad('ysign', f(r0, b, 0), f(r0, a, 0), f(0, 0, 0), f(0, 0, 0), den=den, uv=uv('ysign', 'roof', .1, .3, .1, .3))
+def beacon(x, y, z, s=.22): box('redlamp', x - s, x + s, y - s, y + s, z, z + s * 2, .1)
 def crane(x, y, h, jib, r):
     """먼 타워 크레인"""
     lattice(x, y, h, 1.5, 1.5, r, 'jib', den=.03); c, s = cos(radians(r)), sin(radians(r)); f = lambda t, z, o=0.: (x + c * t - s * o, y + s * t + c * o, z)

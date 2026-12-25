@@ -2,7 +2,7 @@
 좌표: x 오른쪽, y 안쪽(걸어 들어가는 쪽), z 위. 단위 m. 건물 조각은 전부 네모라서 빛 지도를 빈틈없이 깐다"""
 import bpy, sys, os, json, numpy as np; from math import sin, cos, pi, radians, atan2, hypot; from mathutils import Matrix, Vector
 W, L, H, RH = 13., 46., 6.2, 8.4; Q = []                                                           # 네모: (재질, 네 점, uv 크기, 빛 지도 밀도)
-MATS = ['floor', 'block', 'iron', 'steel', 'plaster', 'shutter', 'contain', 'glass', 'wood', 'dark', 'pipe', 'trim', 'ground', 'lampglow', 'skyglass', 'road', 'yard', 'brick', 'plain', 'lino', 'ceil', 'roof', 'door', 'paintw', 'white', 'fence', 'tankw', 'containr', 'containg', 'containw', 'floodglow', 'ysign', 'yfol', 'ydec']
+MATS = ['floor', 'block', 'iron', 'steel', 'plaster', 'shutter', 'contain', 'glass', 'wood', 'dark', 'pipe', 'trim', 'ground', 'lampglow', 'skyglass', 'road', 'yard', 'brick', 'plain', 'lino', 'ceil', 'roof', 'door', 'paintw', 'white', 'fence', 'tankw', 'containr', 'containg', 'containw', 'floodglow', 'ysign', 'yfol', 'ydec', 'redlamp']
 def quad(m, a, b, c, d, den=1., uv=None): Q.append((m, [np.array(p, float) for p in (a, b, c, d)], den, uv))
 def box(m, x0, x1, y0, y1, z0, z1, den=1., skip=''):
     P = lambda x, y, z: (x, y, z)
@@ -133,6 +133,7 @@ def contain(x, y, ln, r):
     corr((-w / 2, -ln / 2, 0), (-w / 2, ln / 2, 0), (-1, 0, 0)); corr((w / 2, -ln / 2, 0), (w / 2, ln / 2, 0), (1, 0, 0)); corr((-w / 2, ln / 2, 0), (w / 2, ln / 2, 0), (0, 1, 0))
     box('contain', -w / 2, w / 2, -ln / 2, ln / 2, h - .06, h - .02, .7); box('wood', -w / 2 + .04, w / 2 - .04, -ln / 2, ln / 2 - .04, .10, .15, .7)
     for e in (-1, 1): box('contain', *sorted((e * w / 2, e * (w / 2 - .10))), -ln / 2, ln / 2, 0, .16, .6); box('contain', *sorted((e * w / 2, e * (w / 2 - .06))), -ln / 2, ln / 2, h - .12, h, .6); [box('contain', *sorted((e * (w / 2 + .004), e * (w / 2 - .12))), yy, yy + .12, 0, h, .7) for yy in (-ln / 2 - .004, ln / 2 - .116)]
+    for z0, z1 in ((0, .16), (h - .12, h)): box('contain', -w / 2 + .12, w / 2 - .12, ln / 2 - .10, ln / 2 - .002, z0, z1, .6)          # 막힌 끝의 아래위 틀
     box('contain', -w / 2, w / 2, -ln / 2, -ln / 2 + .08, h - .14, h, .6); box('contain', -w / 2, w / 2, -ln / 2, -ln / 2 + .08, 0, .12, .6)
     # 문 두 짝: 하나는 활짝, 하나는 반쯤
     for e, a in ((-1, 250), (1, 118)):
@@ -205,7 +206,7 @@ def fill():
     K.weeds(q, (-12.9, 45.92), (-3.4, 45.92), -1, (.14, .30), .7); K.weeds(q, (3.4, 45.92), (12.9, 45.92), -1, (.14, .30), .7); K.weeds(q, (-12.93, 38.4), (-12.93, 45.9), -1, (.12, .28), .6); K.card('ivy', -12.95, 44.6, 90, 2.2, 2.3)
     for x, y in ((12.2, 1.2), (11.6, .9), (-6.6, 45.0), (6.4, 28.4)): P('trashbag', x, y, 0, q.uniform(0, 360), q.uniform(.9, 1.1))
     for x, y, z, r in ((8.9, 6.2, 0, 86), (8.9, 6.2, .36, 80), (-7.2, 21.0, 0, 4), (3.6, 36.6, 0, 100)): P('plastic_container', x, y, z, r)
-    P('wooden_ladder', -8.0, 20.6, 0, 100); P('garden_hose_wall_mounted_01', W - .02, 14.0, 1.0, 270); P('wall_clock', 9.6, 20.17, 2.1, 180); P('bench_vice_01', -10.6, 5.0, .79, 0); P('spray_paint_bottles', 11.4, 23.0, .79, 20); P('water_manhole_cover', -1.0, 24.6, -.045, 30)
+    P('wooden_ladder', -12.1, 35.4, 0, 100); P('garden_hose_wall_mounted_01', W - .13, 13.4, 1.0, 270); P('wall_clock', 9.9, 20.17, 2.1, 180); P('bench_vice_01', -10.6, 5.0, .79, 0); P('spray_paint_bottles', 11.4, 23.0, .79, 20); P('water_manhole_cover', -1.0, 24.6, -.045, 30)
 
 
 def pack(size, dens, pad=2):
@@ -222,6 +223,18 @@ def pack(size, dens, pad=2):
     return at
 
 
+ROUND = dict(tankw=35, pipe=50, dark=35, block=35, white=35, steel=35)                               # 둥근 것(탱크, 관, 바퀴, 흄관)의 모난 면을 부드럽게: 이 각도보다 완만하게 꺾인 이웃 면끼리 법선을 섞는다
+def soften(me):
+    N, C = [], {}
+    for i, (m, P, _, _) in enumerate(Q): n = np.cross(P[2] - P[0], P[3] - P[1]) if np.linalg.norm(P[2] - P[3]) > 1e-6 else np.cross(P[1] - P[0], P[2] - P[0]); N.append(n); m in ROUND and [C.setdefault((m, *np.round(p * 500).astype(int)), []).append(i) for p in P[:3 if np.linalg.norm(P[2] - P[3]) < 1e-6 else 4]]
+    U = [n / (np.linalg.norm(n) + 1e-12) for n in N]; out = []
+    for i, (m, P, _, _) in enumerate(Q):
+        for p in P[:3 if np.linalg.norm(P[2] - P[3]) < 1e-6 else 4]:
+            if m not in ROUND: out.append(U[i]); continue
+            c = cos(radians(ROUND[m])); s = sum(N[j] for j in set(C[(m, *np.round(p * 500).astype(int))]) if U[j] @ U[i] > c); out.append(s / (np.linalg.norm(s) + 1e-12))
+    me.polygons.foreach_set('use_smooth', [True] * len(me.polygons)); me.normals_split_custom_set([tuple(v) for v in out]); print('부드럽게', len(C))
+
+
 def assemble(name, lib_path, out_path):
     zones = [['hall', -13, 13, 0, 46, 8.4]]; size = 2048; lo, hi = 4., 60.
     if name == 'yard': import yard; PAL.clear(); yard.building(); yard.dress(); zones = yard.ZONES; size = 4096
@@ -234,12 +247,14 @@ def assemble(name, lib_path, out_path):
         k = len(V); V += [tuple(p) for p in P]; tri = np.linalg.norm(P[2] - P[3]) < 1e-6; n = np.cross(P[1] - P[0], P[2] - P[0]); n = n / (np.linalg.norm(n) + 1e-9); a = P[1] - P[0]; e = a / np.linalg.norm(a); F.append((k, k + 1, k + 2) if tri else (k, k + 1, k + 2, k + 3)); MI.append(MATS.index(m)); ax = int(np.argmax(np.abs(n)))
         # 무늬 자리는 세상 좌표로: 이어지는 벽끼리 무늬가 맞는다. 각재는 길이 방향을 따른다
         big = m in ('floor', 'block', 'iron', 'plaster', 'shutter', 'ground', 'skyglass', 'road', 'yard', 'brick', 'plain', 'lino', 'ceil', 'roof', 'paintw', 'fence'); u = [(p[0], p[1]) if ax == 2 else (p[1], p[2]) if ax == 0 else (p[0], p[2]) for p in P] if big else [((p - P[0]) @ e + (i * .37) % 3, (p - P[0]) @ np.cross(n, e) + (i * .73) % 3) for p in P]
+        if m == 'tankw' and ax == 0: u = [(p[1], p[2]) for p in P]                                 # 탱크 끝판은 조각마다 돌리지 않고 한 장으로
         if m == 'iron' and ax == 2: u = [(p[1], p[0]) for p in P]
         if uv is not None: x0_, y0_, x1_, y1_ = uv; u = [(a_ * 16, 16 - b_ * 16) for a_, b_ in (((x0_, y0_), (x1_, y0_), (x1_, y1_), (x0_, y1_)) if not tri else ((x0_, y0_), (x1_, y0_), ((x0_ + x1_) / 2, y1_)))]  # 그림 한 장에서 오려 쓰는 재질
         if big and not tri:                                                                        # 4mm 씩 겹쳐 이음매로 빛이 새지 않게
             ex, ey = P[1] - P[0], P[3] - P[0]; ex, ey = ex / np.linalg.norm(ex) * .004, ey / np.linalg.norm(ey) * .004; V[k:] = [tuple(p) for p in (P[0] - ex - ey, P[1] + ex - ey, P[2] + ex + ey, P[3] - ex + ey)]
         x, y, w, h, t = at[i]; c = [(x + .5, y + .5), (x + w - .5, y + .5), (x + w - .5, y + h - .5), (x + .5, y + h - .5)]; c = [c[0], c[3], c[2], c[1]] if t else c; c = [(p / size, q / size) for p, q in c]; r = 3 if tri else 4; U0 += u[:r]; U1 += c[:r]
     me_ = bpy.data.meshes.new('arch'); me_.from_pydata(V, [], F); o = bpy.data.objects.new('arch', me_); bpy.context.scene.collection.objects.link(o); o.data.materials.clear(); [o.data.materials.append(bpy.data.materials.new('ARC-' + m)) for m in MATS]; o.data.polygons.foreach_set('material_index', MI); a = o.data.uv_layers.new(name='UVMap'); a.data.foreach_set('uv', np.array(U0, np.float32).ravel()); a = o.data.uv_layers.new(name='LM'); a.data.foreach_set('uv', np.array(U1, np.float32).ravel())
+    if name in ('yard', 'warehouse'): soften(o.data)
     for i, (n, x, y, z, r, s, rx, ry) in enumerate(PROPS):
         b = lib[n]; q = bpy.data.objects.new(f'P{i:03d}-{n}', b.data); bpy.context.scene.collection.objects.link(q); c = Matrix.Identity(4)
         if rx: hz = max(v[2] for v in b.bound_box); c = Matrix.Rotation(radians(rx), 4, 'X') @ Matrix.Translation((0, 0, -hz / 2))

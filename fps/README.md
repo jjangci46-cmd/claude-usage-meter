@@ -6,7 +6,7 @@ PC 키보드와 마우스로 하는 FPS. `index.html` 을 웹 서버로 열면 �
 - `game` 진행, 조작, 화면 / `missions` 맵, 작전(소탕, 점령, 침투, 생존, 사격장), 적 배치 / `ops` 폭탄 해체와 표적 제거 / `score` 등급과 점수, 특별 규칙, 오늘의 작전, 총 숙련도 / `run` 연속 작전(다섯 판을 이어서 하고 사이마다 능력을 고른다) / `bench` 무기 작업대
 - `armory` 총과 부품의 성질표 / `weapon` 부품을 자리에 끼워 총 한 자루를 만든다(조준기 유리, 배율 조준경 포함) / `arms` 총 다루는 동작 / `gun` `hands` `lit` 총과 손의 재질과 빛
 - `world` 무대(구운 빛, 낮과 밤, 방마다 다른 반사, 하늘) / `solid` 총알 판정과 길 찾기 / `view` 화면(햇살, 야간투시경, 섬광)
-- `man` 적의 몸 / `foes` 적의 판단과 병종 / `nades` 수류탄, 섬광탄, 연막탄 / `fx` 자국과 불꽃 / `noise` 연기와 먼지의 결 / `snd` 소리
+- `man` 적의 몸과 내려다볼 때 보이는 내 다리 / `foes` 적의 판단과 병종(섬광탄 던지고 밀기, 연막 치고 건너기는 `trick`) / `record` 기록, 도전 과제, 작전 등급표 / `nades` 수류탄, 섬광탄, 연막탄 / `fx` 자국과 불꽃 / `noise` 연기와 먼지의 결 / `snd` 소리
 
 ## 만드는 과정 (`art/`, 블렌더 파이썬)
 - 총: `guns/<이름>.py` → `guns/pipe.py build, uv, bake, export, pack` → `data/w/`. 규격은 `guns/SPEC.md`. 손 자세는 `poses.py`
@@ -34,4 +34,4 @@ PC 키보드와 마우스로 하는 FPS. `index.html` 을 웹 서버로 열면 �
 - 총소리, 메아리, 먼 총소리: The Free Firearm Sound Library, Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney (CC0, github.com/blkpanfa/sidekick-sounds 에서 받음)
 - 발소리, 쇳소리, 새, 바람, 비: Kenney, OpenGameArt 작가들 (CC0, npm game-sound-effects 0.2.5), SFX Kit by Wyzowl (CC0, npm @fastmotion/sfx 0.7.0)
 - 병사 목소리: Kokoro-82M 음성 합성 (모형 Apache-2.0, kokoro-onnx MIT). 합성 목소리 둘씩을 섞어 만든 것으로 실제 사람의 목소리가 아니다. 가공은 WORLD(pyworld, MIT)
-- 총의 외형은 위키미디어 공용과 미 육군 PEO Soldier 의 공개 사진을 보고 직접 만들었다. 실제 제조사 표식은 없다. 겉모습만 있고 작동 구조는 없다.
+- 총의 외형은 위키미디어 공용과 미 육군 PEO Soldier 의 공개 사진을 보고 직접 만들었다. 쌍열 산탄총과 레버액션 소총은 스미스소니언 국립미국사박물관 사진(CC0, AF*33182, AF*43502), 대물 저격총·우지·불펍은 Open Images 에 실린 사진(CC BY 2.0: Isbi Armor, Laineema, Peter Stevens, Zachi Evenor)을 보고 만들었다. 사진 자체는 쓰지 않았다. 실제 제조사 표식은 없다. 겉모습만 있고 작동 구조는 없다.
