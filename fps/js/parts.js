@@ -49,6 +49,13 @@ export class Parts extends T.Group {
     if (J.box) for (const [x, y, z, r, w, h, d, c] of J.box) put(join([[new T.BoxGeometry(w, h, d), c, 0.62, 0.1]]), M('box', amb(V(x, y + 0.5, z)), { ...dirt, normal: MET }, 1.5), [x, y, z, r]);
     if (J.ring) this.rings(J.ring, M);
     if (J.win) this.wins(J.win, M);
+    if (J.lamp) this.lamps(J.lamp, M);
+  }
+  // 마을 벽등: 벽판, 휜 팔, 법랑 갓, 알전구. 밤에는 전구가 켜진다
+  lamps(L, M) {
+    const A = [], B = [], arm = new T.CatmullRomCurve3([V(0, 0.02, 0), V(0, 0.09, 0.05), V(0, 0.135, 0.13), V(0, 0.105, 0.20), V(0, 0.07, 0.205)]), shade = [[0.012, 0.075], [0.026, 0.072], [0.034, 0.055], [0.036, 0.040], [0.062, 0.026], [0.100, -0.012], [0.118, -0.034], [0.121, -0.036]], inn = [[0.121, -0.036], [0.116, -0.036], [0.098, -0.016], [0.058, 0.020], [0.020, 0.034]]; const lat = (P, s) => new T.LatheGeometry([...P].reverse().map(([r, y]) => new T.Vector2(r, y)), s);
+    for (const [x, y, z, a] of L) { const T1 = new T.Matrix4().makeRotationY((a * Math.PI) / 180).setPosition(x, y, z), put = (g, c, r, m) => A.push([g.applyMatrix4(T1), c, r, m]); put(lat([[0.0, 0.014], [0.040, 0.013], [0.046, 0.008], [0.046, -0.03]], 20).rotateX(Math.PI / 2), '#2f3b36', 0.6, 0.2); put(new T.TubeGeometry(arm, 14, 0.0085, 8), '#2c3733', 0.55, 0.3); put(lat(shade, 28).translate(0, 0, 0.205), '#2e5a50', 0.35, 0); put(lat(inn, 28).translate(0, 0, 0.205), '#efeade', 0.5, 0); B.push([new T.SphereGeometry(0.030, 14, 10).scale(1, 1.15, 1).translate(0, -0.006, 0.205).applyMatrix4(T1), '#ffffff', 1, 0]); }
+    const uAC = { value: Array.from({ length: 6 }, () => new T.Color()) }; const a0 = (L[1][3] * Math.PI) / 180; this.world.ambient(V(L[1][0] + Math.sin(a0) * 1.4, 1.6, L[1][2] + Math.cos(a0) * 1.4), uAC.value); const n = this.world.night, o = new T.Mesh(join(A), M('lamp', uAC, { normal: 'metalnessFactor = vRM.y;', rough: 'roughnessFactor = vRM.x;' }, 1.4)); o.castShadow = !n; o.receiveShadow = true; o.frustumCulled = false; const b = new T.Mesh(join(B), new T.MeshBasicMaterial({ color: n ? new T.Color(1, 0.72, 0.38).multiplyScalar(this.world.bulb || 5) : new T.Color(0.42, 0.40, 0.35) })); b.frustumCulled = false; this.add(o, b);
   }
   // 담 밖 집들의 창: 인방, 창틀, 문턱, 반쯤 열린 덧창
   wins(L, M) {
