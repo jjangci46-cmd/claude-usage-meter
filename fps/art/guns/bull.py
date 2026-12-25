@@ -27,11 +27,11 @@ EDGE = np.array([[-34, -20, 0, 13, 14.4], [166, 160.4, 154.6, 157.4, 157.4]])   
 
 def width(m, z):
     """윗부분은 한 단 넓고, 손잡이와 방아쇠울 쪽으로 가면서 좁아진다"""
-    m, z = np.asarray(m, float), np.asarray(z, float); w = LO + (HI - LO) * ease((sdf(np.stack([m, z], 1), HIGH) + 1.6) / 3.4); wl = np.interp(m, [150, 170, 217, 231, 262, 285], [13.0, 11.6, 11.6, 16.2, 16.6, 17.0]); t = ease((-z - 17) / 23) * ease((345 - m) / 10); w = w + (wl - w) * t
-    return w - 2.4 * ease((np.interp(z, *EDGE) - m) / 2.6) * (z < 14.4) - 1.0 * ease((m - 573) / 5)
+    m, z = np.asarray(m, float), np.asarray(z, float); w = LO + (HI - LO) * ease((sdf(np.stack([m, z], 1), HIGH) + 1.6) / 3.4); wl = 11.8 + 4.6 * ease((m - 211) / 24) + 1.2 * ease((168 - m) / 18); t = ease((-z - 17) / 23) * ease((345 - m) / 10); w = w + (wl - w) * t
+    return w - 2.4 * ease((np.interp(z, *EDGE) - m) / 4.0) * (z < 14.4) - 1.0 * ease((m - 573) / 5)
 def soft(m, z):
     """가장자리 둥글기"""
-    m, z = np.asarray(m, float), np.asarray(z, float); r = 3.0 + 5.0 * ease((z - 34) / 8) * ease((m - 135) / 20); r = r + 9.0 * ease((-z - 8) / 6) * ease((343 - m) / 6) * ease((m - 268) / 8); g = ease((-z - 34) / 14) * ease((m - 224) / 8) * ease((290 - m) / 6); r = r + (14.4 - r) * g; return r + (5.4 - r) * ease((-z - 28) / 8) * ease((228 - m) / 6)
+    m, z = np.asarray(m, float), np.asarray(z, float); r = 3.0 + 5.0 * ease((z - 34) / 8) * ease((m - 135) / 20); r = r + 9.0 * ease((-z - 8) / 6) * ease((343 - m) / 6) * ease((m - 268) / 8); g = ease((-z - 30) / 20) * ease((m - 218) / 18) * ease((290 - m) / 6); r = r + (14.4 - r) * g; return r + (5.4 - r) * ease((-z - 24) / 14) * ease((232 - m) / 20)
 def surf(m, z):
     """옆면이 m, z 에서 얼마나 나와 있는가"""
     X = np.array([[m, z]], float); d = float(sdf(X, OUT)[0]); w = float(width([m], [z])[0]); r = min(w, float(soft([m], [z])[0])); d = min(max(d, 0), r); return w - r + (r * r - (r - d) ** 2) ** .5
@@ -53,7 +53,8 @@ def shell():
             if l < 1e-6 or max(a.x, b.x) < 101: continue
             t = (b - a) / l; k = max(1, int(l / 7))
             E += [tuple(a + t * (l * (i + .5) / k) + Vector((-t.y, t.x)) * d) for i in range(k) for d in (-2.6, -1.6, -.6, .6, 1.7, 2.8)]
-    E += [(float(np.interp(z, *EDGE)) - d, z) for z in np.arange(-32, 14, 4.) for d in (-.8, 0, .9, 1.8, 2.6, 3.4)]; o = slab('shell', OUT, [TRIG, SLIT], width, soft, PT, lines=E, grid=11, gap=7); C = []
+    E += [(float(np.interp(z, *EDGE)) - d, z) for z in np.arange(-32, 14, 4.) for d in (-.8, 0, .9, 1.8, 2.6, 3.4)]
+    E += [(a, b) for a in np.arange(150, 292, 4.6) for b in np.arange(-139, 14, 4.6) if min(math.hypot(a - p, b - q) for p, q in E[-114:]) > 2.4]; o = slab('shell', OUT, [TRIG, SLIT], width, soft, PT, lines=E, grid=11, gap=5)
     cut(o, box('c', 348, 520, -18.4, 18.4, -3.4, 21.0, PT)); cut(o, prism('c', [(352, -50), (352, -90), (412.6, -90), (412.6, -20), (352, -20)], PT, -13.4, 13.4)); cut(o, box('c', 352, 412.6, -12.4, 12.4, -30, 6, PT)); cut(o, box('c', 188, 214, -5.0, 5.0, -40, -16, PT))
     for e in (-1, 1):
         y = lambda d: (e * (HI - d), e * 40); yl = lambda d: (e * (LO - d), e * 40)
@@ -61,7 +62,7 @@ def shell():
         cut(o, prism('c', [(188.0, -7.0, 3), (188.0, -25.4, 4), (170.6, -25.4, 2), (169.6, -11, 6), (174, -6.0, 4)], PT, *sorted(yl(4.0)))); [cut(o, box('c', a - .35, a + .35, *sorted(y(.8)), 4, 60, PT)) for a in (324.6, 284.8)]; cut(o, lathe('c', [(e * (HI - .9), 13.9), (e * 40, 13.9), (e * 40, 14.8), (e * (HI - .9), 14.8), (e * (HI - .9), 13.9)], PT, at=(-303.4, 0, 18.8), axis='y', seg=56)); cut(o, lathe('c', [(e * (HI - 3), 6.7), (e * 40, 6.7)], PT, at=(-303.4, 0, 18.8), axis='y', seg=36))
         cut(o, lathe('c', [(e * (HI - 1.0), 9.5), (e * 40, 9.5)], PT, at=(-557.4, 0, 27.6), axis='y', seg=44)); cut(o, lathe('c', [(e * (HI - 9), 4.5), (e * 40, 4.5)], PT, at=(-557.4, 0, 27.6), axis='y', seg=28)); [cut(o, box('c', *sorted(q[:2]), *sorted(y(.55)), *sorted(q[2:]), PT)) for q in ((538.0, 538.6, 9, 38.6), (538.0, 571, 38.0, 38.6))]
         cut(o, lathe('c', [(e * (LO - 1.8), 12.2), (e * 40, 12.2)], PT, at=(-490.6, 0, -49.0), axis='y', seg=52)); cut(o, lathe('c', [(e * (LO - 1.0), 10.6), (e * 40, 10.6)], PT, at=(-446.6, 0, -64.6), axis='y', seg=48))
-    cut(o, prism('c', [(437.6, 16.4, 2.4), (437.6, .4, 2.4), (351.8, .4, 2.4), (351.8, 16.4, 2.4)], PT, -40, -10)); [cut(o, lathe('c', [(e * 9, 5.4), (e * 40, 5.4)], PT, at=(-529.6, 0, -32.0), axis='y', seg=32)) for e in (-1, 1)]; cut(o, lathe('c', [(-40, 2.4), (40, 2.4)], PT, at=(-341.2, 0, -20.4), axis='y', seg=20)); cut(o, box('c', 176, 300, -8.4, 8.4, 38, 60, PT)); return [settle(o, 34)]
+    cut(o, prism('c', [(437.6, 16.4, 2.4), (437.6, .4, 2.4), (351.8, .4, 2.4), (351.8, 16.4, 2.4)], PT, -40, -10)); [cut(o, lathe('c', [(e * 9, 5.4), (e * 40, 5.4)], PT, at=(-529.6, 0, -32.0), axis='y', seg=32)) for e in (-1, 1)]; cut(o, lathe('c', [(-40, 2.4), (40, 2.4)], PT, at=(-341.2, 0, -20.4), axis='y', seg=20)); cut(o, box('c', 176, 283, -8.4, 8.4, 38, 60, PT)); return [settle(o, 34)]
 
 
 def trims():
