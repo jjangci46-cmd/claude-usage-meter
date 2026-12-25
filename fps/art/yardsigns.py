@@ -78,8 +78,39 @@ def draw(font, cards, out):
     im, d, w, h = cell(S, 'silo'); x = np.arange(w) / w; a = np.ones((h, w, 3)) * np.array([172, 174, 168]) * (.95 + .08 * np.sign(np.sin(np.arange(w) * .5)))[None, :, None]; a *= (1 - .18 * ((np.arange(h) % 43) < 2))[:, None, None]; put(S, 'silo', worn(Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)), 1.2, 35, .8))
     im, d, w, h = cell(S, 'chim'); d.rectangle([0, 0, w, h], fill=(176, 170, 158)); [d.rectangle([0, y, w, y + 46], fill=(166, 52, 40) if i % 2 == 0 else (214, 210, 200)) for i, y in enumerate(range(0, 276, 46))]; put(S, 'chim', worn(im, 1.2, 36, .3))
     im, d, w, h = cell(S, 'roof'); d.rectangle([0, 0, w, h], fill=(122, 126, 126)); [d.line([(x, 0), (x, h)], fill=(104, 108, 108), width=3) for x in range(0, w, 14)]; put(S, 'roof', worn(im, 1.2, 37, .7))
-    q = np.random.RandomState(38); im, d, w, h = cell(S, 'apt'); d.rectangle([0, 0, w, h], fill=(206, 202, 192)); d.rectangle([0, 0, w, 40], fill=(150, 160, 166)); [d.rectangle([12 + i * 62, 48 + j * 26, 12 + i * 62 + 44, 48 + j * 26 + 15], fill=tuple(int(v * k_) for k_ in [.75 + .6 * q.rand() ** 2] for v in (84, 94, 104))) for i in range(8) for j in range(18)]; [d.rectangle([x, 40, x + 4, h], fill=(178, 174, 164)) for x in (0, 126, 250, 374, 508)]; t(d, 60, 22, '102', 26, (232, 232, 226)); put(S, 'apt', worn(im, .8, 38))
-    im, d, w, h = cell(S, 'tower'); d.rectangle([0, 0, w, h], fill=(110, 124, 134)); [d.rectangle([6 + i * 42, 10 + j * 32, 6 + i * 42 + 37, 10 + j * 32 + 24], fill=tuple(int(v * k_) for k_ in [.72 + .45 * q.rand() ** 2] for v in (92, 112, 126))) for i in range(12) for j in range(16)]; put(S, 'tower', worn(im, .6, 39))
+    # 먼 고층 건물: 층 띠, 창틀, 베란다 그늘, 유리에 비친 하늘과 구름. 네모 격자만 있으면 멀리서 회색 모자이크로 보인다
+    def big(n, f): w, h = R[S][n][2:]; q = np.random.RandomState(len(n) * 13); a = f(w * 3, h * 3, q); put(S, n, Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).resize((w, h), Image.LANCZOS))
+    def apt(w, h, q):
+        a = np.ones((h, w, 3), np.float32) * np.array([200, 196, 187]) * (.94 + .10 * fbm(w, h, 160, q)[..., None]); top = 96; n, m = 20, 4; fh = (h - top) / n; uw = w / m
+        for k in range(m):
+            x0 = int(k * uw); a[:, x0:x0 + 10] *= .72; a[:, x0 + int(uw * .5) - 4:x0 + int(uw * .5) + 4] *= .86
+            for j in range(n):
+                y0 = int(top + j * fh); a[y0:y0 + 5] *= .90
+                for u, v, bal in ((.06, .46, True), (.54, .72, False), (.78, .94, False)):
+                    x1, x2 = int(x0 + u * uw), int(x0 + v * uw); y1, y2 = y0 + int(fh * .18), y0 + int(fh * (.94 if bal else .74)); g = .55 + .75 * q.rand() ** 2; H = max(1, y2 - y1); t_ = np.linspace(0, 1, H)[:, None, None]; c = np.array([70, 82, 94]) * g * (.62 + .75 * t_)
+                    if q.rand() < .30: c = c * .45 + np.array([176, 170, 156]) * .55 * (.8 + .2 * t_)  # 커튼
+                    a[y1:y2, x1:x2] = c; k_ = max(2, (x2 - x1) // (34 if bal else 30)); xs = np.linspace(x1, x2, (4 if bal else 2) + 1).astype(int); 
+                    for x in xs: a[y1:y2, max(0, x - 2):x + 2] = (214, 214, 208)
+                    a[y1:y1 + 3, x1:x2] *= .5; a[y2 - 3:y2, x1:x2] = (206, 204, 196)
+                    if bal: yb = y0 + int(fh * .62); a[yb:y2, x1:x2] = np.array([186, 183, 175]) * (.92 + .10 * q.rand()); a[yb:yb + 4, x1:x2] = (226, 224, 216); a[y2:y2 + 4, x1:x2] *= .7
+                    elif q.rand() < .35: x = int(q.uniform(x1, max(x1 + 1, x2 - 26))); a[y2 + 2:y2 + 20, x:x + 26] = (168, 168, 164); a[y2 + 20:y2 + 24, x:x + 26] *= .6  # 실외기
+        a[:top] = np.array([122, 136, 146]) * (.94 + .1 * fbm(w, top, 60, q)[..., None]); a[top - 8:top] *= .7; im = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)); ImageDraw.Draw(im).text((190, top / 2 - 4), '102', font=F(74), fill=(232, 232, 226), anchor='mm'); im = np.asarray(im).astype(np.float32)
+        st = noise(w, h, 7, q, 220); return im * (1 - .16 * np.clip((st - .55) * 5, 0, 1))[..., None]
+    def tower(w, h, q):
+        n, m = 22, 16; top = 40; Y = np.linspace(0, 1, h)[:, None]; sky = np.array([158, 178, 196])[None, None] * (1.10 - .52 * Y)[..., None]; cl = np.clip((noise(w, h, 150, q, 70) * .7 + noise(w, h, 46, q, 26) * .3 - .46) * 4, 0, 1) * np.clip(1.15 - Y * 1.1, 0, 1); a = (sky * (1 - .55 * cl[..., None]) + 226 * .55 * cl[..., None]) * .62  # 비친 하늘
+        ho = np.full(w, .80); x = 0
+        while x < w: b = q.randint(90, 260); ho[x:x + b] = q.uniform(.60, .90); x += b
+        a *= np.where(Y > ho[None], .58, 1.)[..., None]; fh, uw = (h - top) / n, w / m  # 아래쪽에는 맞은편 건물들이 비친다
+        for j in range(n):
+            y0 = int(top + j * fh)
+            for i in range(m):
+                x0, x1 = int(i * uw), int((i + 1) * uw); r = q.rand(); a[y0:int(y0 + fh), x0:x1] *= q.uniform(.90, 1.08)
+                if r < .10: a[y0:int(y0 + fh * .6), x0:x1] = a[y0:int(y0 + fh * .6), x0:x1] * .5 + np.array([176, 172, 160]) * .36  # 내려온 블라인드
+                elif r < .14: a[y0:int(y0 + fh * .3), x0:x1] += np.array([46, 40, 26])
+            a[int(y0 + fh * .74):int(y0 + fh)] *= np.array([.60, .63, .66]); a[y0:y0 + 4] = a[y0:y0 + 4] * .4 + np.array([150, 158, 164]) * .5
+        for i in range(m + 1): x = int(min(w - 5, i * uw)); k = 7 if i % 4 == 0 else 3; a[:, max(0, x - k):x + k] = np.array([132, 140, 146]) * (.80 if i % 4 else 1.05); a[:, x + k:x + k + 4] *= .7
+        a[:top] = (118, 124, 128); a[top - 6:top] *= .6; a[:, :12] = (124, 130, 134); a[:, -12:] = (104, 110, 114); st = noise(w, h, 9, q, 200); return a * (1 - .10 * np.clip((st - .55) * 5, 0, 1))[..., None]
+    big('apt', apt); big('tower', tower)
     # ── 오려 낸 그림 ──
     A = 'yfol'
     def card(n):
