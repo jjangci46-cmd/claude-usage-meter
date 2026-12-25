@@ -13,7 +13,7 @@ PC 키보드와 마우스로 하는 FPS. `index.html` 을 웹 서버로 열면 �
 - 맵: `stage.py`(폐창고), `yard.py`(산업단지) → `stagebake.py`(낮, 밤) → `stageexport.py` → `data/map/`. 하늘은 `sky.py`, 무늬는 `tiles.py`, 소품은 `props.py`
 - 사막 마을: `villageprops.py`(소품 모으기, 야자수와 모래주머니 만들기) → `village.py`(집을 둥근 모서리의 판으로 짓기) → `stagebake.py` → `stageexport.py 마을.blend … village geo|day|night`. 높이가 다른 땅(계단, 옥상)은 `stageexport.py` 의 `flood` 가 찾는다
 - 지하철역: `metrosigns.py`(지어낸 안내판, 광고, 자판기 그림) → `metrotiles.py`(무늬) → `metroprops.py`(소품) → `metro.py`(대합실, 승강장, 전동차, 선로, 뒷길) → `stagebake.py` → `stageexport.py 역.blend … metro geo|day|night`. `day` 는 전등 켜짐, `night` 는 정전. 하늘과 해가 없고, 칸마다 보이는 큰 구역만 그린다. 불꽃과 물방울은 `js/metro.js`
-- 사람: `soldier` → `soldierexport`, 동작 `mocap`, 장갑 `glove` → `glovebake`
+- 사람: `soldier`(몸과 기본 장비) + `outfit`(병종마다 다른 차림. `OUT` 이 부품 묶음) → `soldierexport`, 무늬와 얼굴 살결 `mankit`(MakeHuman CC0), 동작 `mocap`, 장갑 `glove` → `glovebake`
 - 소리: `voices.py 날소리 받는곳`(병사 목소리, Kokoro 와 pyworld 필요) → `sounds.py 받는곳 [이름]`(녹음 자리는 GUNSRC, FXSRC, MXSRC, VOX 환경 변수) → `data/snd.mp3`, `data/snd.json`
 - `range.html`, `bench.html`, `world.html` 은 개발용이라 게임에 넣지 않는다
 

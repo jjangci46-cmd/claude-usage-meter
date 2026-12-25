@@ -15,7 +15,7 @@ def sign(n, x, y, z, face, w, off=.02, board=None, m='ysign', den=.55, h=None):
     a = radians(face); nx, ny = cos(a), sin(a); dx, dy = -ny, nx; h = h or w * asp(m, n); t = off + (.03 if board else 0); f = lambda s, k: (x + dx * s * w / 2 + nx * t, y + dy * s * w / 2 + ny * t, z + k * h / 2); quad(m, f(-1, -1), f(1, -1), f(1, 1), f(-1, 1), den=den, uv=uv(m, n))
     if board:
         g = lambda s, k, o: (x + dx * s * (w / 2 + .03) + nx * o, y + dy * s * (w / 2 + .03) + ny * o, z + k * (h / 2 + .03)); o1, o0 = t - .004, max(.0, off - .02)
-        quad(board, g(-1, -1, o1), g(1, -1, o1), g(1, 1, o1), g(-1, 1, o1), den=.3); quad(board, g(-1, 1, o1), g(1, 1, o1), g(1, 1, o0), g(-1, 1, o0), den=.2); quad(board, g(1, -1, o1), g(-1, -1, o1), g(-1, -1, o0), g(1, -1, o0), den=.2); quad(board, g(1, -1, o1), g(1, -1, o0), g(1, 1, o0), g(1, 1, o1), den=.2); quad(board, g(-1, -1, o0), g(-1, -1, o1), g(-1, 1, o1), g(-1, 1, o0), den=.2)
+        quad(board, g(-1, -1, o1), g(1, -1, o1), g(1, 1, o1), g(-1, 1, o1), den=.3); quad(board, g(1, -1, o0), g(-1, -1, o0), g(-1, 1, o0), g(1, 1, o0), den=.05); quad(board, g(-1, 1, o1), g(1, 1, o1), g(1, 1, o0), g(-1, 1, o0), den=.2); quad(board, g(1, -1, o1), g(-1, -1, o1), g(-1, -1, o0), g(1, -1, o0), den=.2); quad(board, g(1, -1, o1), g(1, -1, o0), g(1, 1, o0), g(1, 1, o1), den=.2); quad(board, g(-1, -1, o0), g(-1, -1, o1), g(-1, 1, o1), g(-1, 1, o0), den=.2)
 def stain(n, x, y, r, w, h=None, z=.007, den=.14):
     """바닥의 얼룩이나 글자"""
     h = h or w * asp('ydec', n); c, s = cos(radians(r)), sin(radians(r)); f = lambda a, b: (x + a * w / 2 * c - b * h / 2 * s, y + a * w / 2 * s + b * h / 2 * c, z); quad('ydec', f(-1, -1), f(1, -1), f(1, 1), f(-1, 1), den=den, uv=uv('ydec', n))
@@ -74,7 +74,7 @@ def lattice(x, y, h, w0, w1, r=0, n='lat', arms=(), den=.03):
 
 
 # ───────── 마당에 놓는 큰 것 ─────────
-def ringpipe(x0, x1, y, z, ro, ri, m='block', N=18, den=.6):
+def ringpipe(x0, x1, y, z, ro, ri, m='block', N=26, den=.6):
     """속이 빈 관 하나 (x 방향)"""
     A = [2 * pi * i / N for i in range(N)]; p = lambda a, r, x: (x, y + r * cos(a), z + r * sin(a))
     for i in range(N): a, b = A[i], A[(i + 1) % N]; quad(m, p(a, ro, x1), p(a, ro, x0), p(b, ro, x0), p(b, ro, x1), den=den); quad(m, p(a, ri, x0), p(a, ri, x1), p(b, ri, x1), p(b, ri, x0), den=den * .6); quad(m, p(a, ro, x0), p(a, ri, x0), p(b, ri, x0), p(b, ro, x0), den=den * .5); quad(m, p(a, ri, x1), p(a, ro, x1), p(b, ro, x1), p(b, ri, x1), den=den * .5)
@@ -151,13 +151,13 @@ def downpipe(x, y, face, h, off=.09, r=.05):
 def gutter(p0, p1, z): beam('pipe', (*p0, z), (*p1, z), .13, .11, .25)
 def ventilator(x, y, z, s=1.):
     """지붕의 회전 환기통"""
-    tube('pipe', [(x, y, z - .35), (x, y, z + .28 * s)], .20 * s, 12, .25); N = 14; P = [(.22, .26), (.40, .40), (.44, .58), (.36, .76), (.0, .86)]
+    tube('pipe', [(x, y, z - .05), (x, y, z + .28 * s)], .20 * s, 12, .25); N = 14; P = [(.22, .26), (.40, .40), (.44, .58), (.36, .76), (.0, .86)]
     for (r0, z0), (r1, z1) in zip(P[:-1], P[1:]):
         for i in range(N): a, b = 2 * pi * i / N, 2 * pi * (i + 1) / N; f = lambda r, t, zz: (x + r * s * cos(t), y + r * s * sin(t), z + zz * s); quad('shutter', f(r0, a, z0), f(r0, b, z0), f(r1, b, z1), f(r1, a, z1), den=.2)
 def louver(x, y, z, face, w, h):
     """벽 환기구: 비늘판"""
     a = radians(face); nx, ny = cos(a), sin(a); dx, dy = -ny, nx; f = lambda s, k, o: (x + dx * s * w / 2 + nx * o, y + dy * s * w / 2 + ny * o, z + k); n = max(3, int(h / .13))
-    for i in range(n): k = -h / 2 + h * i / n; quad('shutter', f(-1, k, .09), f(1, k, .09), f(1, k + h / n, .02), f(-1, k + h / n, .02), den=.35); quad('dark', f(1, k, .012), f(-1, k, .012), f(-1, k, .09), f(1, k, .09), den=.1)
+    for i in range(n): k = -h / 2 + h * i / n; quad('shutter', f(-1, k, .09), f(1, k, .09), f(1, k + h / n, .02), f(-1, k + h / n, .02), den=.35); quad('dark', f(-1, k, .012), f(1, k, .012), f(1, k, .09), f(-1, k, .09), den=.1)
     for s in (-1, 1): p = [f(s, -h / 2 - .04, 0), f(s, h / 2 + .04, 0)]; beam('steel', p[0], p[1], .10, .07, .3, up=(nx, ny, 0))
     for k in (-h / 2 - .03, h / 2 + .03): beam('steel', f(-1.05, k, .05), f(1.05, k, .05), .10, .06, .3)
 def conduit(P, r=.018, m='pipe'): tube(m, P, r, 6, .15)
@@ -182,7 +182,7 @@ def conveyor(x, y, r, L=8., h=.86):
     m = int(L / 1.9) + 1
     for i in range(m):
         X = .25 + (L - .5) * i / (m - 1); [beam('steel', (X, e * .38, 0), (X, e * .38, h - .12), .06, .06, .4, up=(1, 0, 0)) for e in (-1, 1)]; beam('steel', (X, -.38, .22), (X, .38, .22), .05, .05, .3)
-    [beam('steel', (.25, e * .38, .22), (L - .25, e * .38, .22), .04, .04, .2) for e in (-1, 1)]; quad('dark', (.04, .34, h - .11), (L - .04, .34, h - .11), (L - .04, -.34, h - .11), (.04, -.34, h - .11), den=.2); box('containr', L * .42, L * .42 + .5, -.72, -.44, .25, .62, .5); place(i0, x, y, r)
+    [beam('steel', (.25, e * .38, .22), (L - .25, e * .38, .22), .04, .04, .2) for e in (-1, 1)]; quad('dark', (.04, -.34, h - .11), (L - .04, -.34, h - .11), (L - .04, .34, h - .11), (.04, .34, h - .11), den=.2); box('containr', L * .42, L * .42 + .5, -.72, -.44, .25, .62, .5); place(i0, x, y, r)
 def dock(x0, x1, y0, y1, h=.60, stairs=()):
     """하역 단. stairs: (변 'x0'|'x1'|'y0'|'y1', 가운데 자리, 폭) 마다 세 칸 계단"""
     box('floor', x0, x1, y0, y1, 0, h, .9, 'b'); n = 3

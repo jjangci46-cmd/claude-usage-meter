@@ -99,20 +99,25 @@ def soldier(gun, tmp):
     RR = np.minimum(RR, .215); RR = np.concatenate([RR[:, :-1]] * 3, 1); RR = np.maximum(gaussian_filter(RR, (1.6, 2.2)), RR * .97)[:, 90:181]
     def surf(t, y, off=0.):
         one = np.ndim(t) == 0 and np.ndim(y) == 0; t, y = np.broadcast_arrays(np.atleast_1d(np.asarray(t, float)), np.atleast_1d(np.asarray(y, float))); t = (t + pi) % (2 * pi) - pi; q = map_coordinates(RR, [np.clip((y - ys[0]) / (ys[1] - ys[0]), 0, 49), (t + pi) / (TH[1] - TH[0])], order=1, mode='nearest') + off; p = np.stack([np.sin(t) * q, y, cz(y) + np.cos(t) * q], -1); return p[0] if one else p
-    def tw(V, mode='chest'):
+    from scipy.spatial import cKDTree; TC = cKDTree(SV)
+    def tw(V, mode='chest', rigid=False):
         """몸통 장비의 무게: 가슴판은 가슴뼈, 아래로 갈수록 허리"""
         g = np.zeros((len(V), NK)); y = V[:, 1]; a = np.clip((y - 1.02) / .20, 0, 1); a = a * a * (3 - 2 * a); g[:, B['chest']] = a if mode == 'chest' else 0; g[:, B['spine']] = (1 - a) if mode == 'chest' else 0
-        if mode == 'belt': g[:, B['hips']] = 1
+        if mode == 'belt': g = SG[TC.query(V)[1]]; g = np.tile(g.mean(0), (len(V), 1)) if rigid else g                    # 허리띠는 바지와 함께 움직인다
         return g
     def patch(t0, t1, y0, y1, th, m, nx=14, ny=12, rim=.12, base=.001, mode='chest', puff=0.):
         """몸에 붙은 판. y0, y1 은 각도 비율(-1~1)의 함수도 된다"""
         f0 = y0 if callable(y0) else lambda u: y0 + 0 * u; f1 = y1 if callable(y1) else lambda u: y1 + 0 * u; us = np.concatenate([[-1], np.linspace(-1, 1, nx), [1]]); vs = np.concatenate([[0], np.linspace(0, 1, ny), [1]]); V = []
         for b, v in enumerate(vs):
             for a, u in enumerate(us): e = 0. if a in (0, nx + 1) or b in (0, ny + 1) else 1.; k = min(1., min((1 - abs(u)) / rim, min(v, 1 - v) * 2 / rim) if rim else 1.); k = e * (.55 + .45 * np.sqrt(max(0, 1 - (1 - k) ** 2))); t = t0 + (t1 - t0) * (u + 1) / 2; y = f0(u) + (f1(u) - f0(u)) * v; V.append(surf(t, y, base * e + th * k + puff * e * (1 - u * u) * 4 * v * (1 - v) - (.004 if not e else 0)))
+        if mode == 'belt':                                                                         # 엉덩이 옆은 잰 겉면보다 바지가 더 나와 있다
+            for i, p in enumerate(V):
+                d = nz(np.array([p[0], 0, p[2]])); h = ST.ray_cast(Vector(d * .5 + [0, p[1], 0]), Vector(-d), .5)
+                if h[0] is not None: r0 = .5 - h[3] + th * .55; r1 = np.hypot(p[0], p[2]); V[i] = p + d * max(0, min(.05, r0 - r1)) * (0 if i % (nx + 2) in (0, nx + 1) or i // (nx + 2) in (0, ny + 1) else 1)
         n = nx + 2; V = np.array(V); X_ = np.arctan2(V[:, 0], V[:, 2]) ; X_ = np.where(X_ < min(t0, t1) - .4, X_ + 2 * pi, X_); U = np.stack([(X_ - min(t0, t1)) * .172 + .05, V[:, 1] - .85], 1); F = [(b * n + a, b * n + a + 1, (b + 1) * n + a + 1, (b + 1) * n + a) for b in range(ny + 1) for a in range(n - 1)]; O.add(V, F, m, tw(V, mode), U)
     def mount(V, F, m, t, y, off, tilt=0., mode='chest', roll=0., U=None):
         """물건을 몸 겉면에 바깥쪽을 보게 단다"""
-        c = surf(t, y, off); z = nz(np.array([sin(t), 0, cos(t)]) + 0); e = 1e-2; z = nz(np.cross(surf(t, y + e) - surf(t, y - e), surf(t + e, y) - surf(t - e, y))) * 1.; z = z if z @ [sin(t), 0, cos(t)] > 0 else -z; z = nz(z * .7 + np.array([sin(t), 0, cos(t)]) * .3); x = nz(np.cross([0, 1, 0], z)); y_ = np.cross(z, x); R = np.stack([x, y_, z], 1); cr, sr = cos(roll), sin(roll); V = V @ np.array([[cr, -sr, 0], [sr, cr, 0], [0, 0, 1]]).T; V0 = V; V = V @ R.T + c; O.add(V, F, m, tw(V, mode), pface(V0) if m == 'pouch' else U); return R, c
+        c = surf(t, y, off); z = nz(np.array([sin(t), 0, cos(t)]) + 0); e = 1e-2; z = nz(np.cross(surf(t, y + e) - surf(t, y - e), surf(t + e, y) - surf(t - e, y))) * 1.; z = z if z @ [sin(t), 0, cos(t)] > 0 else -z; z = nz(z * .7 + np.array([sin(t), 0, cos(t)]) * .3); x = nz(np.cross([0, 1, 0], z)); y_ = np.cross(z, x); R = np.stack([x, y_, z], 1); cr, sr = cos(roll), sin(roll); V = V @ np.array([[cr, -sr, 0], [sr, cr, 0], [0, 0, 1]]).T; V0 = V; V = V @ R.T + c; O.add(V, F, m, tw(V, mode, True), pface(V0) if m == 'pouch' else U); return R, c
     pface = lambda V: (V[:, :2] - V[:, :2].min(0)) / np.maximum(np.ptp(V[:, :2], axis=0), 1e-6) * .98 + .01  # 주머니 앞면의 그림 자리
     D = pi / 180
     ST = BVHTree.FromPolygons([tuple(p) for p in SV], [tuple(map(int, q)) for q in SF])
@@ -141,7 +146,7 @@ def soldier(gun, tmp):
         V = []; full = a1 - a0 > 6.2
         for b in range(rows + 2):
             v = 0 if b == 0 else 1 if b == rows + 1 else (b - 1) / (rows - 1); p = c + ax * (y0 + h * v)
-            for i in range(n): u = i / (n if full else n - 1); t = a0 + (a1 - a0) * u; d = np.array([sin(t), 0, cos(t)]); d = nz(d - ax * (d @ ax)); k = LT.ray_cast(Vector(p + d * .16), Vector(-d), .16); r0 = .16 - k[3] if k[0] is not None else .07; e = 0. if b in (0, rows + 1) or (not full and i in (0, n - 1)) else 1.; g = min(1., min(v, 1 - v) * 2 / rim, (1 - abs(2 * u - 1)) / rim) if rim else 1.; V.append(p + d * (min(r0, .105) + (th_ * (.5 + .5 * np.sqrt(max(0, 1 - (1 - g) ** 2))) if e else -.003)))
+            for i in range(n): u = i / (n if full else n - 1); t = a0 + (a1 - a0) * u; d = np.array([sin(t), 0, cos(t)]); d = nz(d - ax * (d @ ax)); k = LT.ray_cast(Vector(p + d * .16), Vector(-d), .16); r0 = .16 - k[3] if k[0] is not None else .07; e = 0. if b in (0, rows + 1) or (not full and i in (0, n - 1)) else 1.; g = min(1., min(v, 1 - v) * 2 / rim, (1 - abs(2 * u - 1)) / rim) if rim else 1.; V.append(p + d * (min(r0, .128) + (th_ * (.5 + .5 * np.sqrt(max(0, 1 - (1 - g) ** 2))) if e else -.003)))
         V = np.array(V); F = [(b * n + i, b * n + (i + 1) % n, (b + 1) * n + (i + 1) % n, (b + 1) * n + i) for b in range(rows + 1) for i in range(n if full else n - 1)]
         if ax[1] < 0: F = [f[::-1] for f in F]
         g = np.zeros((len(V), NK))

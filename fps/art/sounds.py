@@ -45,7 +45,7 @@ def IRS(k):
     if k == 'alley': x = rir((3.6, 40, 9), (1.6, 18, 1.5), (2.1, 19, 1.6), (.86, .80, .72, .5), (.8, .6, .45, .25), 1.1, 11, .5, .05); ech = ((.135, .20), (.236, .15), (.41, .10), (.66, .05))
     else: x = rir((34, 60, 30), (16, 28, 1.5), (17.5, 29, 1.6), (.84, .78, .66, .42), (1.5, 1.2, .8, .35), 1.9, 13, .35, .02); ech = ((.092, .30), (.162, .26), (.247, .20), (.385, .15), (.56, .09), (.83, .05))
     r = np.random.RandomState(17)
-    for a, g in ech: n = int(.05 * SR); y = r.normal(size=(n, 2)) * np.exp(-np.arange(n) / SR * 60)[:, None]; x = fit(add(x, bp(y, 120, 3800 * np.exp(-a * 3) + 500), a, g * .085), len(x))
+    for a, g in ech: n = int(.20 * SR); u = np.arange(n) / SR; y = r.normal(size=(n, 2)) * (np.clip(u / (.008 + .05 * a), 0, 1) * np.exp(-u * (30 - 22 * min(a, .8))))[:, None]; x = fit(add(x, bp(y, 120, 3800 * np.exp(-a * 3) + 500), a, g * .042), len(x))
     return x
 def room(x, g, k='room'):
     h = IRS(k).copy(); h[0] = 0; h = h if x.ndim > 1 else h[:, :1]; w = np.stack([fftconvolve(st(x)[:, c], h[:, c]) for c in range(h.shape[1])], 1) * g; w[:len(x)] += x if x.ndim > 1 else x[:, None]; return w if x.ndim > 1 else w[:, 0]
