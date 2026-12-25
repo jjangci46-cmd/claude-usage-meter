@@ -51,7 +51,7 @@ const LENS = {
     v = 15.5 * x4 * x2 - 40.14 * x4 * v + 31.96 * x4 - 6.868 * x2 * v + .4298 * x2 + .1191 * v - .00232;
     float l = dot(v, vec3(.2126, .7152, .0722)); v = l + (pow(max(v * vec3(1.02, 1.0, .985), 0.), vec3(1.27)) - l) * 1.20;
     const mat3 I = mat3(1.19687900512017, -.0528968517574562, -.0529716355144438, -.0980208811401368, 1.15190312990417, -.0980434501171241, -.0990297440797205, -.0989611768448433, 1.15107367264116); return clamp(I * v, 0., 1.); }
-  void main(){ vec2 c = vUv - .5; float r2 = dot(c * vec2(uA, 1.) / uA, c * vec2(uA, 1.) / uA), k = r2 * .0012; vec3 q = sharp(vUv); q.r += texture2D(tDiffuse, vUv - c * k).r - texture2D(tDiffuse, vUv).r; q.b += texture2D(tDiffuse, vUv + c * k).b - texture2D(tDiffuse, vUv).b; if (uBl > .02) q = near(vUv, q); q = max(q, 0.);
+  void main(){ vec2 c = vUv - .5; float r2 = dot(c * vec2(uA, 1.) / uA, c * vec2(uA, 1.) / uA), k = r2 * .0005; vec3 q = sharp(vUv); q.r += texture2D(tDiffuse, vUv - c * k).r - texture2D(tDiffuse, vUv).r; q.b += texture2D(tDiffuse, vUv + c * k).b - texture2D(tDiffuse, vUv).b; if (uBl > .02) q = near(vUv, q); q = max(q, 0.);
     q *= uWB * uEx * (1. - smoothstep(.12, .70, r2 * (1.5 + .5 * uAim)) * (.34 + .10 * uAim)); q *= 1. + uToe * exp(-9. * dot(q, vec3(.25, .65, .10))); vec3 o = agx(q); o = o * uGain + uLift * (1. - o); o = mix(o, o * o * (3. - 2. * o), uCS.x); float g = dot(o, vec3(.3, .6, .1)); o = max(mix(vec3(g), o, uCS.y), 0.); o = mix(o, vec3(g * 1.05, g * .42, g * .38), uHurt * smoothstep(.02, .30, r2) * .85);
     o += (h(vUv * vec2(1913., 1077.) + fract(uT) * 61.) - .5) * .014 * (1. - g * .6); o = mix(o, vec3(g), uGray);
     if (uNV > .001) { // 야간투시경: 두 눈 관, 형광막, 어두울수록 자글거림
