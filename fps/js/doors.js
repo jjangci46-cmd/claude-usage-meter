@@ -3,31 +3,39 @@ import * as T from 'three'; import { Tris } from './solid.js'; import { patch } 
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), a = V(), b = V(), H = 2.09, TH = 0.021, R = Math.random, HIT = {};
 // 문이 달릴 자리: [돌쩌귀 x, y, 반대쪽 x, y, 바닥] (블렌더 좌표. 게임의 z 는 -y). 산업단지 사무동의 방 입구들
 const O = (x, y, L) => L.map(([p, q, r, s]) => [p + x, q + y, r + x, s + y, 0]);
-export const DOORS = { yard: O(16, 14, [[3.2, 8.8, 4.25, 8.8], [8.85, 8.8, 7.8, 8.8], [15.1, 8.8, 16.15, 8.8], [21.55, 8.8, 20.5, 8.8], [1.6, 11.2, 2.65, 11.2], [8.65, 11.2, 7.6, 11.2], [14.3, 11.2, 15.35, 11.2], [10.9, 3.6, 10.9, 4.65], [13.1, 16.7, 13.1, 15.65], [5.6, 5.05, 5.6, 4.0], [18.4, 1.0, 18.4, 2.05], [18.8, 17.85, 18.8, 16.8]]) };
+export const DOORS = { yard: O(16, 14, [[3.2, 8.8, 4.25, 8.8], [8.85, 8.8, 7.8, 8.8], [15.1, 8.8, 16.15, 8.8], [21.55, 8.8, 20.5, 8.8], [1.6, 11.2, 2.65, 11.2], [8.65, 11.2, 7.6, 11.2], [14.3, 11.2, 15.35, 11.2], [10.9, 3.6, 10.9, 4.65], [13.1, 16.7, 13.1, 15.65], [5.6, 5.05, 5.6, 4.0], [18.4, 1.0, 18.4, 2.05], [18.8, 17.85, 18.8, 16.8]]),
+  // 지하철역: 유리창이 난 철문. 역무실과 기계실, 승강장 끝 방, 터널 방
+  metro: [[-24.1, 25.1, -24.1, 24.0, 4.4], [-24.1, 9.6, -24.1, 10.7, 4.4], [-36.1, 18.0, -36.1, 19.1, 4.4], [-36.1, 12.7, -36.1, 11.6, 4.4], [-24.1, 5.1, -24.1, 6.2, 4.4], [33.1, 11.7, 33.1, 10.6, 4.4], [24.1, 17.1, 24.1, 16.0, 4.4], [24.1, 24.0, 24.1, 25.1, 4.4], [5.0, 33.9, 6.1, 33.9, 1.1], [11.7, 33.9, 10.6, 33.9, 1.1], [-37.6, 49.3, -36.5, 49.3, 0], [-28.6, 49.3, -27.5, 49.3, 0], [-2, 49.3, -0.9, 49.3, 0], [23.4, 49.3, 24.5, 49.3, 0], [33, 49.3, 34.1, 49.3, 0], [-31, 51.2, -31, 50.1, 0], [29.5, 50.1, 29.5, 51.2, 0]] };
 
 // 문짝: 모서리를 깎은 판, 발판 쇠, 손잡이, 돌쩌귀. x 는 돌쩌귀에서 바깥으로, z 가 두께
-function leaf(w) {
-  const wood = [], met = [], add = (L, g, x, y, z) => { g.translate(x, y, z); L.push(g.toNonIndexed()); }, c = 0.004;
-  const s = new T.Shape(); s.moveTo(0, 0); s.lineTo(w - c * 2, 0); s.lineTo(w - c * 2, H - c * 2); s.lineTo(0, H - c * 2); s.closePath(); const g = new T.ExtrudeGeometry(s, { depth: TH * 2 - c * 2, bevelEnabled: true, bevelThickness: c, bevelSize: c, bevelSegments: 2 }); add(wood, g, c, c + 0.012, -TH + c);
+function leaf(w, iron) {
+  const wood = [], met = [], rub = [], add = (L, g, x, y, z) => { g.translate(x, y, z); L.push(g.toNonIndexed()); }, c = 0.004;
+  const s = new T.Shape(); s.moveTo(0, 0); s.lineTo(w - c * 2, 0); s.lineTo(w - c * 2, H - c * 2); s.lineTo(0, H - c * 2); s.closePath(); const x0 = w * 0.34, x1 = w * 0.66, y0 = 1.32, y1 = 1.80, k = 0.02; let gls = null;
+  if (iron) { const o = new T.Path(); o.moveTo(x0 + k, y0); o.lineTo(x0, y0 + k); o.lineTo(x0, y1 - k); o.lineTo(x0 + k, y1); o.lineTo(x1 - k, y1); o.lineTo(x1, y1 - k); o.lineTo(x1, y0 + k); o.lineTo(x1 - k, y0); o.closePath(); s.holes.push(o); gls = new T.BoxGeometry(x1 - x0 + 0.02, y1 - y0 + 0.02, 0.006).translate((x0 + x1) / 2 + c, (y0 + y1) / 2 + c + 0.012, 0); }
+  const g = new T.ExtrudeGeometry(s, { depth: TH * 2 - c * 2, bevelEnabled: true, bevelThickness: c, bevelSize: c, bevelSegments: 2 }); add(wood, g, c, c + 0.012, -TH + c);
+  if (iron) for (const e of [-1, 1]) { // 창틀 고무, 닫힘 장치, 돌쩌귀 쪽 덧판
+    const X = (x0 + x1) / 2 + c, Y = (y0 + y1) / 2 + c + 0.012, W2 = x1 - x0, H2 = y1 - y0, z = e * (TH + 0.0035); for (const [bw, bh, x, y] of [[W2 + 0.05, 0.026, X, Y - H2 / 2], [W2 + 0.05, 0.026, X, Y + H2 / 2], [0.026, H2, X - W2 / 2, Y], [0.026, H2, X + W2 / 2, Y]]) add(rub, new T.BoxGeometry(bw, bh, 0.007), x, y, z);
+    if (e > 0) { add(met, new T.CapsuleGeometry(0.021, 0.20, 6, 16).rotateZ(Math.PI / 2), 0.24, H - 0.10, e * (TH + 0.023)); add(met, new T.BoxGeometry(0.27, 0.052, 0.008), 0.24, H - 0.10, e * (TH + 0.004)); add(met, new T.CylinderGeometry(0.014, 0.014, 0.03, 16), 0.17, H - 0.075, e * (TH + 0.023)); add(met, new T.BoxGeometry(0.20, 0.007, 0.018).rotateY(0.35), 0.10, H - 0.058, e * (TH + 0.045)); }
+  }
   for (const e of [-1, 1]) {
     add(met, new T.BoxGeometry(w - 0.06, 0.20, 0.0016), w / 2, 0.13, e * (TH + 0.0008)); add(met, new T.CylinderGeometry(0.026, 0.026, 0.007, 24).rotateX(Math.PI / 2), w - 0.065, 1.0, e * (TH + 0.0035)); add(met, new T.CylinderGeometry(0.0095, 0.0095, 0.045, 14).rotateX(Math.PI / 2), w - 0.065, 1.0, e * (TH + 0.026)); add(met, new T.CapsuleGeometry(0.0095, 0.105, 6, 14).rotateZ(Math.PI / 2), w - 0.112, 1.0, e * (TH + 0.046)); add(met, new T.CylinderGeometry(0.014, 0.015, 0.006, 20).rotateX(Math.PI / 2), w - 0.065, 0.9, e * (TH + 0.003));
   }
   add(met, new T.BoxGeometry(0.0015, 0.20, 0.026), w + 0.0004, 1.0, 0); for (const y of [0.22, 1.05, 1.86]) add(met, new T.CylinderGeometry(0.0075, 0.0075, 0.10, 12), -0.004, y, 0);
   const join = (L, k) => { let n = 0; for (const q of L) n += q.attributes.position.count; const r = new T.BufferGeometry(), P = new Float32Array(n * 3), N = new Float32Array(n * 3), U = new Float32Array(n * 2); let i = 0; for (const q of L) { P.set(q.attributes.position.array, i * 3); N.set(q.attributes.normal.array, i * 3); i += q.attributes.position.count; q.dispose(); } for (let j = 0; j < n; j++) { U[j * 2] = Math.abs(N[j * 3]) > 0.7 ? P[j * 3 + 2] : P[j * 3] + k; U[j * 2 + 1] = P[j * 3 + 1]; } r.setAttribute('position', new T.BufferAttribute(P, 3)); r.setAttribute('normal', new T.BufferAttribute(N, 3)); r.setAttribute('uv', new T.BufferAttribute(U, 2)); return r; };
-  return [join(wood, R() * 3), join(met, 0)];
+  return [join(wood, iron ? R() : R() * 3), join(met, 0), rub.length ? join(rub, 0) : null, gls];
 }
 const AMBI = { key: 'door', pars: AMB + 'uniform float uRef;', baked: '{ vec3 wn = normalize((vec4(normal, 0.) * viewMatrix).xyz); bakedIrr = acube(wn) * 1.8; bakedSpec = clamp(dot(bakedIrr, vec3(.3, .6, .1)) / uRef, .02, 2.); }' };
 
 export class Doors {
   constructor(world) {
-    this.world = world; this.L = []; const tile = world.arch.find(m => m.name === 'door')?.material; for (const [x0, y0, x1, y1, f] of DOORS[world.map] || []) this.make(V(x0, f, -y0), V(x1, f, -y1), tile); this.reset();
+    this.world = world; this.L = []; const iron = world.map === 'metro', tile = world.arch.find(m => m.name === (iron ? 'sdoor' : 'door'))?.material; for (const [x0, y0, x1, y1, f] of DOORS[world.map] || []) this.make(V(x0, f, -y0), V(x1, f, -y1), tile, iron); this.reset();
   }
-  make(h, e, tile) {
+  make(h, e, tile, iron) {
     // 벽 사이를 재서 문틀에 꼭 맞춘다
     const W = this.world, u = e.clone().sub(h).normalize(), mid = h.clone().add(e).multiplyScalar(0.5).setY(h.y + 1.2), n = V(-u.z, 0, u.x), l = W.ray(mid, u.clone().negate(), 1.2, {})?.d, r = W.ray(mid, u, 1.2, {})?.d; if (!l || !r || l + r < 0.7 || l + r > 1.4) return console.warn('문 자리를 못 쟀다', h.x, h.z, l, r);
-    const p = mid.clone().addScaledVector(u, -l + 0.008).setY(h.y), w = l + r - 0.014, [g, k] = leaf(w), uAC = { value: Array.from({ length: 6 }, () => new T.Color(0.1, 0.1, 0.1)) }, m = patch(new T.MeshStandardMaterial({ map: tile?.map, normalMap: tile?.normalMap, roughnessMap: tile?.roughnessMap, roughness: 1, metalness: 0 }), { ...AMBI, uniforms: { uAC }, color: 'diffuseColor.rgb = vec3(dot(diffuseColor.rgb, vec3(.6, .3, .1))) * 5.0 * vec3(1., .60, .36); diffuseColor.rgb *= mix(.78, 1.1, fbm(vMapUv * 1.7));' }), s = patch(new T.MeshStandardMaterial({ color: '#8d8f8e', roughness: 0.36, metalness: 0.9 }), { ...AMBI, uniforms: { uAC }, key: 'doorm' });
-    const o = new T.Group(); o.add(new T.Mesh(g, m), new T.Mesh(k, s)); for (const q of o.children) q.receiveShadow = true; o.position.copy(p); W.add(o); const bx = new T.BoxGeometry(w, H, TH * 2).translate(w / 2, H / 2 + 0.012, 0), D = { o, p, u, n, w, uAC, a: 0, v: 0, to: null, lat: true, push: 0, base: Math.atan2(-u.z, u.x), max: [0, 0], dec: [] };
-    D.s = { t: new Tris(bx.attributes.position.array, bx.index.array), kind: 'prop', name: 'wooden_door', M: new T.Matrix4(), W: new T.Matrix4(), s: 1, box: new T.Box3(), door: D }; D.bb = new T.Box3(V(0, 0, -TH), V(w, H + 0.02, TH));
+    const p = mid.clone().addScaledVector(u, -l + 0.008).setY(h.y), w = l + r - 0.014, [g, k, ru, gl] = leaf(w, iron), uAC = { value: Array.from({ length: 6 }, () => new T.Color(0.1, 0.1, 0.1)) }, m = patch(new T.MeshStandardMaterial({ map: tile?.map, normalMap: tile?.normalMap, roughnessMap: tile?.roughnessMap, roughness: 1, metalness: 0 }), { ...AMBI, uniforms: { uAC }, key: iron ? 'doori' : 'door', color: iron ? '{ float d = fbm(vMapUv * 2.3), e = fbm(vMapUv * 19.); diffuseColor.rgb = vec3(.160, .214, .203) * mix(.80, 1.12, d); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.085, .060, .042), smoothstep(.62, .74, e) * smoothstep(.45, .7, d) * .8); }' : 'diffuseColor.rgb = vec3(dot(diffuseColor.rgb, vec3(.6, .3, .1))) * 5.0 * vec3(1., .60, .36); diffuseColor.rgb *= mix(.78, 1.1, fbm(vMapUv * 1.7));' }), s = patch(new T.MeshStandardMaterial({ color: '#8d8f8e', roughness: 0.36, metalness: 0.9 }), { ...AMBI, uniforms: { uAC }, key: 'doorm' });
+    const o = new T.Group(); o.add(new T.Mesh(g, m), new T.Mesh(k, s)); if (ru) o.add(new T.Mesh(ru, patch(new T.MeshStandardMaterial({ color: '#141516', roughness: 0.75 }), { ...AMBI, uniforms: { uAC }, key: 'doorm' }))); if (gl) { const q = new T.Mesh(gl, new T.MeshBasicMaterial({ color: '#1b2624', transparent: true, opacity: 0.45, depthWrite: false })); q.renderOrder = 2; o.add(q); } for (const q of o.children) q.receiveShadow = true; o.position.copy(p); W.add(o); const bx = new T.BoxGeometry(w, H, TH * 2).translate(w / 2, H / 2 + 0.012, 0), D = { o, p, u, n, w, uAC, a: 0, v: 0, to: null, lat: true, push: 0, base: Math.atan2(-u.z, u.x), max: [0, 0], dec: [] };
+    D.s = { t: new Tris(bx.attributes.position.array, bx.index.array), kind: 'prop', name: iron ? 'steel_door' : 'wooden_door', M: new T.Matrix4(), W: new T.Matrix4(), s: 1, box: new T.Box3(), door: D }; D.bb = new T.Box3(V(0, 0, -TH), V(w, H + 0.02, TH));
     // 어느 쪽으로 얼마나 열리나: 벽에 닿기 직전까지
     for (const e of [0, 1]) { let q = 0; for (let t = 0.09; t < 1.75; t += 0.08) { let ok = true; for (const y of [0.25, 1.0, 1.7]) { this.dir(D, e ? -t : t, a); b.copy(p).setY(p.y + y).addScaledVector(a, 0.14); if (W.ray(b, a, w - 0.13, HIT)) { ok = false; break; } } if (!ok) break; q = t; } D.max[e] = q; }
     this.L.push(D); W.solids.push(D.s); this.pose(D);
@@ -69,9 +77,9 @@ export class Doors {
   use(G) { const D = this.near(G); if (!D) return false; this.swing(G, D, G.pl.pos, 1); if (Math.abs(D.to) > 0.1) G.noise(3); return true; }
   update(dt, G) {
     const e = G.pl.eye, live = this.world.fresh <= 0; for (const D of this.L) {
-      const d2 = (D.p.x - e.x) ** 2 + (D.p.z - e.z) ** 2; D.o.visible = d2 < 3600; for (const q of D.o.children) q.castShadow = live && d2 < 260;
+      const d2 = (D.p.x - e.x) ** 2 + (D.p.z - e.z) ** 2; D.o.visible = d2 < 3600; for (const q of D.o.children) q.castShadow = live && d2 < 260 && !q.material.transparent;
       if (D.to !== null) { const g = D.to - D.a, st = D.v * dt * (D.kick ? 1 : clamp(Math.abs(g) * 2.2 + 0.25, 0.25, 1)); if (Math.abs(g) <= st) { D.a = D.to; const hit = D.kick; D.kick = false; D.to = null; if (hit && Math.abs(D.a) > 0.5) { D.to = D.a * 0.86; D.v = 2.2; } if (Math.abs(D.a) < 0.01) { D.a = 0; D.lat = true; D.push = 0; b.set(D.p.x + D.u.x * D.w, D.p.y + 1, D.p.z + D.u.z * D.w); G.snd.play('doorshut', 0.45, 0.95 + R() * 0.1, b, { near: 2 }); } } else D.a += Math.sign(g) * st; this.pose(D); }
-      if (d2 < 3600 && (D.lt = (D.lt || 0) - dt) <= 0) { D.lt = 0.25 + R() * 0.2; this.dir(D, D.a, a); b.copy(D.p).addScaledVector(a, D.w * 0.5); const s = this.side(D, e.x, e.z) > 0 ? 1 : -1; b.x += -a.z * -s * 0.25; b.z += a.x * -s * 0.25; b.y += 1.3; this.world.ambient(b, D.am ||= Array.from({ length: 6 }, () => new T.Color())); D.uAC.value.forEach((c, i) => c.lerp(D.am[i], D.li ? 0.5 : 1)); D.li = 1; }
+      if (d2 < 3600 && (D.lt = (D.lt || 0) - dt) <= 0) { D.lt = 0.25 + R() * 0.2; this.dir(D, D.a, a); b.copy(D.p).addScaledVector(a, D.w * 0.5); const s = this.side(D, e.x, e.z) > 0 ? 1 : -1; b.x += -a.z * s * 0.3; b.z += a.x * s * 0.3; b.y += 1.3; this.world.ambient(b, D.am ||= Array.from({ length: 6 }, () => new T.Color())); D.uAC.value.forEach((c, i) => c.lerp(D.am[i], D.li ? 0.5 : 1)); D.li = 1; }
     }
   }
 }
