@@ -54,9 +54,9 @@ export class Hand extends T.Group {
   mixTo(a, b, k, off, back) { if (back) k = 1 - k; const A = this.pose[a], C = this.pose[b]; this.cur.at.copy(A.at).add(off).lerp(C.at, k).sub(off); this.cur.q.forEach((q, i) => q.slerpQuaternions(A.q[i], C.q[i], k)); }
   set(a, b = a, k = 0) { const A = this.pose[a], C = this.pose[b]; this.cur.at.lerpVectors(A.at, C.at, k); this.cur.q.forEach((q, i) => q.slerpQuaternions(A.q[i], C.q[i], k)); return this; }
   // 손목을 원점으로 한 옮김과 돌림을 더한 뒤 뼈를 갱신한다 (총 좌표계)
-  update(off, rot) {
-    const G = this.G; for (const i of this.order) { const g = G[i], h = this.head[i ? i : this.wrist]; if (i === this.wrist) { g.q.copy(this.cur.q[i]); if (rot) g.q.premultiply(rot); g.t.copy(h).applyQuaternion(g.q).negate().add(this.cur.at); if (off) g.t.add(off); } else { const p = G[this.par[i]]; g.q.copy(p.q).multiply(this.cur.q[i]); g.t.copy(h).applyQuaternion(p.q).add(p.t).sub(v1.copy(h).applyQuaternion(g.q)); } }
+  update(off, rot, elbow, ek = 0) { // elbow: 손목에서 팔꿈치로 가는 쪽. ek 만큼 아래팔을 그쪽으로 튼다
+    const G = this.G; for (const i of this.order) { const g = G[i], h = this.head[i ? i : this.wrist]; if (i === this.wrist) { g.q.copy(this.cur.q[i]); if (rot) g.q.premultiply(rot); g.t.copy(h).applyQuaternion(g.q).negate().add(this.cur.at); if (off) g.t.add(off); } else { const p = G[this.par[i]]; g.q.copy(p.q).multiply(this.cur.q[i]); if (!i && ek > 0.01) { v1.copy(this.head[0]).sub(this.head[this.wrist]).applyQuaternion(g.q).normalize(); g.q.premultiply(q1.setFromUnitVectors(v1, elbow).slerp(QI, 1 - ek)); } g.t.copy(h).applyQuaternion(p.q).add(p.t).sub(v1.copy(h).applyQuaternion(g.q)); } }
     this.bones.forEach((b, i) => b.matrixWorld.compose(G[i].t, G[i].q, ONE)); this.sk.update();
   }
 }
-const ONE = new T.Vector3(1, 1, 1);
+const ONE = new T.Vector3(1, 1, 1), QI = new T.Quaternion();
