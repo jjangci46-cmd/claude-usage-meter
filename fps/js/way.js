@@ -10,6 +10,8 @@ export function perch(G, M, p, w = 0.14) {
   }
   return V(p[0], top(p[0], p[2]) ?? g, p[2]);
 }
+// 다 쓴 물건은 화면에서 빼고 그림 메모리에서도 지운다
+export function scrap(G, o) { G.scene.remove(o); o.traverse(m => { m.geometry?.dispose(); for (const x of [].concat(m.material || [])) { if (x.map?.isCanvasTexture) x.map.dispose(); x.dispose(); } }); }
 export class Way {
   constructor(G) {
     this.G = G; this.E = Array.from({ length: 6 }, () => { const e = document.createElement('div'); e.hidden = true; e.append(...['i', 'b', 'span'].map(t => document.createElement(t))); document.getElementById('way').append(e); return e; });

@@ -1,5 +1,5 @@
 // 새 작전 둘: 시간 안에 폭탄 셋 해체하기, 경호를 받는 표적 제거하고 빠져나오기
-import * as T from 'three'; import { perch } from './way.js';
+import * as T from 'three'; import { perch, scrap } from './way.js';
 const R = Math.random, rnd = (a, b) => a + R() * (b - a), V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), $ = id => document.getElementById(id), by = (o, lv) => o[lv] ?? o.hard, clk = s => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s) % 60)).padStart(2, '0')}`;
 // 서로 떨어진 자리 n 곳
 const apart = (L, n, d, from, near) => { const Z = []; L = [...L].sort(() => R() - 0.5); for (const q of L) if (Z.length < n && Z.every(z => Math.hypot(z.p[0] - q.p[0], z.p[2] - q.p[2]) > d) && Math.hypot(q.p[0] - from.x, q.p[2] - from.z) > near) Z.push(q); for (const q of L) if (Z.length < n && !Z.includes(q)) Z.push(q); return Z; };
@@ -30,7 +30,7 @@ export const ops = Base => ({
     }
     off(b) { const G = this.G; b.done = 1; b.o.show('0FF'); b.o.led.visible = false; b.o.scr.material.color.set('#3a3a3a'); this.on = 0; G.work(0); this.got++; this.stage = Math.min(2, this.got); G.snd.play('beep', 0.7, 0.7); G.resupply(0.5); G.st.obj = this.got / 3; if (this.got >= 3) { G.say('셋 다 멈췄다', 2); return G.finish(true); } G.queue.push(...['rifle', 'm4', 'smg', 'shot', 'rifle'].slice(0, by({ easy: 2, normal: 3, hard: 4 }, G.lv) + this.got - 1), ...(this.got === 2 ? ['shield'] : [])); G.say(`하나 멈췄다. ${3 - this.got}개 남았다`, 2.6); }
     mark() { return this.at.filter(b => !b.done).map(b => ({ p: b.p, c: 'goal', n: b.n })); }
-    end() { this.G.work(0); for (const b of this.at || []) this.G.scene.remove(b.o); }
+    end() { this.G.work(0); for (const b of this.at || []) scrap(this.G, b.o); }
     result() { return ['폭탄 셋을 모두 멈췄다', '당했다']; }
   },
   hunt: class Hunt extends Base {

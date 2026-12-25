@@ -1,5 +1,5 @@
 // 작전: 어디에 누가 있고, 무엇을 하면 끝나는가
-import * as T from 'three'; import { ops } from './ops.js'; import { perch } from './way.js'; import { course } from './course.js';
+import * as T from 'three'; import { ops } from './ops.js'; import { perch, scrap } from './way.js'; import { course } from './course.js';
 const R = Math.random, rnd = (a, b) => a + R() * (b - a), V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), pick = L => L[Math.floor(R() * L.length)], $ = id => document.getElementById(id);
 export const MAPS = {
   warehouse: { name: '폐창고', note: '좁고 가깝다. 한 판에 오 분쯤 걸린다.', start: [0.6, -1.6, 0], modes: ['clear', 'take', 'sneak', 'bomb', 'hold', 'course', 'range'], exit: [0.6, -1.4], gate: '들어온 곳',
@@ -84,12 +84,12 @@ class Sneak extends Base {
   get gate() { return this.M.gate || '정문'; }
   alert() { if (this.alarmed) return; this.alarmed = true; this.stage = 1; this.at = this.t + rnd(14, 22); this.G.snd.siren(true); this.G.say('들켰다. 경보가 울린다', 3); this.G.st.seen = 1; }
   update(dt) {
-    const G = this.G, p = G.pl; this.t += dt; for (const d of this.docs) if (!d.got) { d.o.userData.g.material.uniforms.o.value = (0.48 + 0.26 * Math.sin(this.t * 4)) * (1 - 0.88 * (G.nv || 0)); const l = Math.hypot(d.o.position.x - p.pos.x, d.o.position.z - p.pos.z); if (l < 10 && (d.bt = (d.bt || 0) - dt) <= 0) { d.bt = 0.5 + l * 0.14; G.snd.play('beep', 0.32, 1.7, d.o.position, { near: 2.5 }); } if (l < 1.7 && Math.abs(d.o.position.y - (p.gy || 0)) < 1.7) { d.got = true; G.scene.remove(d.o); this.got++; G.snd.play('pick', 0.8); G.snd.play('beep', 0.4); G.say(this.got < 3 ? `문서를 챙겼다. ${3 - this.got}개 남았다` : `다 찾았다. ${this.gate}으로 빠져나가라`, 3); if (this.got === 3) this.stage = Math.max(1, this.stage); } }
+    const G = this.G, p = G.pl; this.t += dt; for (const d of this.docs) if (!d.got) { d.o.userData.g.material.uniforms.o.value = (0.48 + 0.26 * Math.sin(this.t * 4)) * (1 - 0.88 * (G.nv || 0)); const l = Math.hypot(d.o.position.x - p.pos.x, d.o.position.z - p.pos.z); if (l < 10 && (d.bt = (d.bt || 0) - dt) <= 0) { d.bt = 0.5 + l * 0.14; G.snd.play('beep', 0.32, 1.7, d.o.position, { near: 2.5 }); } if (l < 1.7 && Math.abs(d.o.position.y - (p.gy || 0)) < 1.7) { d.got = true; scrap(G, d.o); this.got++; G.snd.play('pick', 0.8); G.snd.play('beep', 0.4); G.say(this.got < 3 ? `문서를 챙겼다. ${3 - this.got}개 남았다` : `다 찾았다. ${this.gate}으로 빠져나가라`, 3); if (this.got === 3) this.stage = Math.max(1, this.stage); } }
     if (this.alarmed) { if (this.at && this.t > this.at) { G.queue.push(...['rifle', 'smg', 'shot', 'm4', 'rifle'].slice(0, by({ easy: 2, normal: 4, hard: 5 }, G.lv))); this.at = this.t + rnd(45, 60); this.stage = 2; this.nq = (this.nq || 0) + 1; if (this.nq >= 3) this.at = 0; } if (this.t > 0 && !this.quiet && !G.foes.some(f => !f.dead && f.alert)) { this.quiet = 1; G.snd.siren(false); } }
     if (this.got === 3 && Math.hypot(p.pos.x - this.M.exit[0], p.pos.z - this.M.exit[1]) < 3.2) G.finish(true);
   }
   mark() { return this.got < 3 ? this.docs.filter(d => !d.got).map(d => ({ p: d.o.position, c: 'goal', n: d.n })) : [{ p: V(this.M.exit[0], 0, this.M.exit[1]), c: 'goal', n: this.gate }]; }
-  end() { this.G.snd.siren(false); for (const d of this.docs || []) this.G.scene.remove(d.o); }
+  end() { this.G.snd.siren(false); for (const d of this.docs || []) scrap(this.G, d.o); }
   result() { return [this.G.st.seen ? '문서를 들고 빠져나왔다' : '아무도 모르게 빠져나왔다', '당했다']; }
 }
 // 점령: 세 곳을 차례로 차지하고 버틴다
@@ -121,7 +121,7 @@ class Range extends Base {
   ray(o, d, max) { let best = null; for (const q of this.L) { if (q.down > 0.3) continue; const z = q.g.position.z + 0.01, t = (z - o.z) / (d.z || 1e-9); if (t <= 0 || t > max || (best && t > best.d)) continue; const x = o.x + d.x * t - q.g.position.x, y = o.y + d.y * t; if (Math.abs(x) < 0.23 && y > 0.78 && y < 1.70) best = { d: t, q, part: Math.hypot(x, (y - 1.52) * 0.9) < 0.10 ? 'head' : Math.hypot(x * 1.1, y - 1.16) < 0.24 ? 'chest' : 'arm', x, y }; } return best; }
   shot(h, dmg) { this.hits.push([this.t, dmg]); if (this.hits.length > 200) this.hits.shift(); h.q.hp = (h.q.hp ?? 100) - dmg; const w = Math.hypot(h.q.g.position.x - this.G.pl.pos.x, h.q.g.position.z - this.G.pl.pos.z); $('say').textContent = `${Math.round(dmg)} · ${h.part === 'head' ? '머리' : h.part === 'chest' ? '몸통' : '바깥'} · ${w.toFixed(0)}m`; $('say').classList.add('on'); this.sy = 1.2; if (h.q.hp <= 0) { h.q.down = 1; h.q.hp = 100; h.q.t = this.t; this.G.mark(true); } }
   update(dt) { this.t += dt; if (this.sy > 0 && (this.sy -= dt) <= 0) $('say').classList.remove('on'); for (const q of this.L) { if (q.mv) q.g.position.x = q.x + Math.sin(this.t * 0.7 + q.z) * 2.4; q.down = q.down && this.t - q.t > 1.6 ? Math.max(0, q.down - dt * 2) : q.down; q.g.rotation.x = -Math.min(1, q.down > 0 ? Math.min((this.t - q.t) * 6, q.down * 1.2) : 0) * 1.45; } }
-  end() { for (const q of this.L || []) this.G.scene.remove(q.g); }
+  end() { for (const q of this.L || []) scrap(this.G, q.g); }
   result() { return ['', '']; }
 }
 let TG; function target() { if (TG) return TG; const c = new OffscreenCanvas(256, 512), x = c.getContext('2d'); x.fillStyle = '#d9d2bd'; x.fillRect(0, 0, 256, 512); x.fillStyle = '#26282a'; x.beginPath(); x.ellipse(128, 100, 48, 62, 0, 0, 7); x.fill(); x.beginPath(); x.moveTo(24, 512); x.lineTo(24, 250); x.quadraticCurveTo(30, 186, 100, 176); x.lineTo(156, 176); x.quadraticCurveTo(226, 186, 232, 250); x.lineTo(232, 512); x.fill(); x.strokeStyle = '#d9d2bd'; for (const r of [34, 66, 98]) { x.lineWidth = 3; x.beginPath(); x.arc(128, 300, r, 0, 7); x.stroke(); } x.beginPath(); x.arc(128, 96, 24, 0, 7); x.stroke(); TG = new T.CanvasTexture(c); TG.colorSpace = T.SRGBColorSpace; TG.anisotropy = 8; return TG; }
