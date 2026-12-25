@@ -23,8 +23,8 @@ const ENV = rep(CH.envmap_physical_pars_fragment, 'reflectVec = transformDirecti
 			}` + s.slice(j + 8); }
 const DIRS = `#ifdef THINWALL
 	bool shell_ = false;
-	if (uCB.x > 0.) { // 컨테이너 안에 들어와 있다
-		vec2 q = vWP.xz - uCA.xy, t = vec2(-uCA.w, uCA.z), l = vec2(dot(q, uCA.zw), dot(q, t)), e = uCB - abs(l); bool in_ = e.x > 0. && e.y > 0. && vWP.y < cameraPosition.y + 2.2 && vWP.y > cameraPosition.y - 2.2;
+	if (uCB.x > 0.) { // 컨테이너 안에 들어와 있거나 앞에서 들여다본다. 밖에 있을 때 이쪽을 보는 끝 틀은 건드리지 않는다
+		vec2 q = vWP.xz - uCA.xy, t = vec2(-uCA.w, uCA.z), l = vec2(dot(q, uCA.zw), dot(q, t)), e = uCB - abs(l); vec2 c = cameraPosition.xz - uCA.xy, o = abs(vec2(dot(c, uCA.zw), dot(c, t))) - uCB; bool in_ = !(o.x > -.05 && e.x < .16) && !(o.y > -.05 && e.y < .16) && e.x > 0. && e.y > 0. && vWP.y < cameraPosition.y + 2.2 && vWP.y > cameraPosition.y - 2.2;
 		// 바깥 판은 검게 칠한다. 1cm 뒤의 판이라 깊이 오차로 안쪽 판을 뚫고 점선처럼 비치는데, 지워 버리면 이음매 틈으로 바깥 빛이 샌다. 골 사이로 보이는 위아래 틀의 턱도 어둡다
 		if (in_) shell_ = (e.x < e.y ? dot(vWN.xz, uCA.zw) * sign(l.x) : dot(vWN.xz, t) * sign(l.y)) > .05 || (min(e.x, e.y) < .145 && abs(vWN.y) > .9);
 		// 옆 컨테이너의 면을 거의 옆에서 보면 깊이가 튀어 벽 앞으로 나온다
@@ -236,10 +236,22 @@ export class World extends T.Group {
     for (let f = 0; f < 6; f++) { let r = 0, g = 0, l = 0; for (let q = 0; q < 8; q++) { const w = W[q] / sum; if (!w) continue; const s = (((j + (q >> 1 & 1)) * Z + k + (q >> 2)) * X + i + (q & 1)) * 18 + f * 3; r += P.d[s] * w; g += P.d[s + 1] * w; l += P.d[s + 2] * w; } { const m = (this.ref || 0) * 0.025; out[f].set(r, g, l).multiplyScalar(Math.PI * dim); out[f].r += m; out[f].g += m; out[f].b += m; }; } return out;
   }
   // 들어와 있는 컨테이너의 자리와 방향, 크기를 잰다 (머리 위가 컨테이너 천장일 때)
-  boxed(p) {
-    const A = BOX.uCA.value, B = BOX.uCB.value, t = this.solids[0].t, con = () => { let m = ''; for (const [k, n] of this.triMat) if (t.tri >= k) m = n; return /^contain/.test(m); }; if (!this.open || !(t.hit(p.x, p.y, p.z, 0, 1, 0, 1.9) < 1.9) || !con()) { B.set(0, 0); return; }
-    if (B.x > 0) { const x = p.x - A.x, z = p.z - A.y; if (Math.abs(x * A.z + z * A.w) < B.x && Math.abs(z * A.z - x * A.w) < B.y) return; } const H = new Map(), Q = Math.PI / 2; for (let i = 0; i < 48; i++) { const a = (i / 48) * 6.2832; if (!(t.hit(p.x, p.y, p.z, Math.cos(a), 0, Math.sin(a), 8) < 8) || !con()) continue; const k = Math.round((((Math.atan2(t.nz, t.nx) % Q) + Q) % Q) / 0.035) % 45; H.set(k, (H.get(k) || 0) + 1); } if (!H.size) return;
-    const an = [...H].sort((a, b) => b[1] - a[1])[0][0] * 0.035, c = Math.cos(an), s = Math.sin(an), far = (x, z) => { let d = 0, n = 0; for (const o of [-0.13, -0.05, 0.03, 0.11]) { const h = t.hit(p.x - z * o, p.y, p.z + x * o, x, 0, z, 13); if (h < 13 && con()) { d = Math.max(d, h); n++; } } return n > 1 ? d : 0; }, left = q => (q ? (q < 5.9 ? Math.max(0.3, 6.05 - q) : Math.max(0.3, 12.15 - q)) : 6); let a = far(c, s), b = far(-c, -s), e = far(-s, c), f = far(s, -c); const [a0, b0, e0, f0] = [a, b, e, f]; a ||= left(b0); b ||= left(a0); e ||= left(f0); f ||= left(e0); const u = (a - b) / 2, v = (e - f) / 2; A.set(p.x + c * u - s * v, p.z + s * u + c * v, c, s); B.set((a + b) / 2 + 0.09, (e + f) / 2 + 0.09); const w = Math.min(B.x, B.y), l = Math.max(B.x, B.y); if (w < 1.15 || w > 1.45 || l < 2.8 || l > 6.6) B.set(0, 0); // 컨테이너 크기가 아니면 잘못 잰 것이다. 멀쩡한 벽을 칠하지 않는다
+  // 들어와 있거나 바로 앞에서 들여다보는 컨테이너의 자리와 크기를 잰다 (BOX.uCA: 가운데와 방향, uCB: 반 크기)
+  boxed(p, yaw = 0) {
+    if (!this.open) return; const A = BOX.uCA.value, B = BOX.uCB.value, t = this.solids[0].t, con = () => { let m = ''; for (const [k, n] of this.triMat) if (t.tri >= k) m = n; return /^contain/.test(m); }, roof = q => t.hit(q.x, q.y, q.z, 0, 1, 0, 1.9) < 1.9 && con();
+    const near = m => { const x = p.x - A.x, z = p.z - A.y, u = Math.abs(x * A.z + z * A.w), v = Math.abs(z * A.z - x * A.w), [s, l, S, L] = B.x < B.y ? [u, v, B.x, B.y] : [v, u, B.y, B.x]; return s < S + (l < L ? m : 0) && l < L + 4.5; }; // 밖이면 열린 쪽 앞, 상자 폭 안에 서 있을 때만. 비켜서면 겉면이 보이므로 손대지 않는다
+    if (B.x > 0 && near(0) && Math.abs(p.y - this.cy) < 1) return; B.set(0, 0);
+    const fx = -Math.sin(yaw), fz = -Math.cos(yaw), max = roof(p) ? 0 : Math.min(5, t.hit(p.x, p.y, p.z, fx, 0, fz, 5)); for (const d of max ? [0.8, 1.6, 2.6, 3.8, 4.8] : [0]) { if (d > max) break; const q = V(p.x + fx * d, p.y, p.z + fz * d); if (d && !roof(q)) continue; if (this.span(q, t, con, roof) && near(0.2)) { this.cy = p.y; return; } B.set(0, 0); }
+  }
+  span(me, t, con, roof) {
+    const A = BOX.uCA.value, B = BOX.uCB.value, H = new Map(), Q = Math.PI / 2; for (let i = 0; i < 48; i++) { const a = (i / 48) * 6.2832; if (!(t.hit(me.x, me.y, me.z, Math.cos(a), 0, Math.sin(a), 8) < 8) || !con()) continue; const k = Math.round((((Math.atan2(t.nz, t.nx) % Q) + Q) % Q) / 0.035) % 45; H.set(k, (H.get(k) || 0) + 1); } if (!H.size) return false;
+    const an = [...H].sort((a, b) => b[1] - a[1])[0][0] * 0.035, c = Math.cos(an), s = Math.sin(an), left = q => (q ? (q < 5.9 ? Math.max(0.3, 6.05 - q) : Math.max(0.3, 12.15 - q)) : 6);
+    for (const [i, k] of [[0, 0], [0.9, 0], [-0.9, 0], [0, 0.9], [0, -0.9], [1.7, 0], [-1.7, 0], [0, 1.7], [0, -1.7]]) { // 끝에 서면 문틀 때문에 잘못 잰다. 조금 안쪽에서 다시 잰다
+      const p = V(me.x + c * i - s * k, me.y, me.z + s * i + c * k); if ((i || k) && !roof(p)) continue;
+      const far = (x, z) => { let d = 0, n = 0; for (const o of [-0.13, -0.05, 0.03, 0.11]) { const h = t.hit(p.x - z * o, p.y, p.z + x * o, x, 0, z, 13); if (h < 13 && con()) { d = Math.max(d, h); n++; } } return n > 1 ? d : 0; };
+      let a = far(c, s), b = far(-c, -s), e = far(-s, c), f = far(s, -c); const [a0, b0, e0, f0] = [a, b, e, f]; a ||= left(b0); b ||= left(a0); e ||= left(f0); f ||= left(e0); const u = (a - b) / 2, v = (e - f) / 2, w = Math.min(a + b, e + f) / 2 + 0.09, l = Math.max(a + b, e + f) / 2 + 0.09;
+      if (w > 1.15 && w < 1.45 && l > 2.8 && l < 6.6) { A.set(p.x + c * u - s * v, p.z + s * u + c * v, c, s); B.set((a + b) / 2 + 0.09, (e + f) / 2 + 0.09); return true; } // 컨테이너 크기가 아니면 잘못 잰 것이다. 멀쩡한 벽을 칠하지 않는다
+    } return false;
   }
   // 그 자리의 밝기 하나 (적이 어둠 속의 플레이어를 못 보게 할 때)
   level(p) { const o = this.ambient(p, LV); let s = 0; for (const c of o) s += (c.r * 0.3 + c.g * 0.6 + c.b * 0.1) / 6; return s; }
