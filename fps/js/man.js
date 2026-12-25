@@ -178,11 +178,21 @@ export class Man extends T.Group {
     // 무릎이 풀린다: 다리를 먼저 접어 준다
     const fw = V(Math.sin(this.yaw), 0, Math.cos(this.yaw)); for (const c of 'LR') o[I['shin' + c]].addScaledVector(fw, -k * (0.8 + Math.random() * 1.2)); this.dead = { p, o, C, I, RAD, keep, t: 0, still: 0, world, acc: 0, hipQ: this.R[0].clone(), gv: a2.copy(this.vel).multiplyScalar(0.5).add(V((Math.random() - 0.5) * 1.2, 0.6, (Math.random() - 0.5) * 1.2)).clone(), gw: V((Math.random() - 0.5) * 5, (Math.random() - 0.5) * 4, (Math.random() - 0.5) * 6), gs: false, limp: 1, gk: 0.16 + Math.random() * 0.30, gh0: this.P[B.handR].clone() };
   }
+  // 무릎은 뒤로만, 팔꿈치는 앞으로만 접힌다. 옆으로 꺾이려 하면 되돌린다
+  hinge(D) {
+    const { p, I } = D, lim = (hip, kn, an, lat, sgn, mx) => {
+      const h = p[I[hip]], k = p[I[kn]], a = p[I[an]], u = a2.copy(k).sub(h).normalize(), l = a3.copy(a).sub(k), t = l.dot(u), n = l.length(); l.addScaledVector(u, -t); const w = l.length(); if (w < 0.05) return; const bk = a4.crossVectors(lat, u).multiplyScalar(sgn); if (bk.lengthSq() < 0.04) return; bk.normalize(); l.multiplyScalar(1 / w); const c = l.dot(bk), f = Math.acos(clamp(c, -1, 1)); if (f < mx) return;
+      if (f > 1.9) { a5.copy(u).multiplyScalar(n); } else { a1.crossVectors(bk, l).normalize(); q0.setFromAxisAngle(a1, mx); a5.copy(bk).applyQuaternion(q0).multiplyScalar(w).addScaledVector(u, t); }
+      a5.add(k).sub(a).multiplyScalar(0.22); a.add(a5); k.addScaledVector(a5, -0.35); h.addScaledVector(a5, -0.10);
+    };
+    const lp = b0.copy(p[I.thighL]).sub(p[I.thighR]).normalize(), la = b1.copy(p[I.armL]).sub(p[I.armR]).normalize(); for (const c of 'LR') { lim('thigh' + c, 'shin' + c, 'foot' + c, lp, 1, 0.62); lim('arm' + c, 'fore' + c, 'hand' + c, la, -1, 1.35); }
+  }
   fall(dt) {
     const D = this.dead, S = this.S, B = S.B, { p, o, C, I, RAD, world } = D; D.t += dt; if (D.still > 0.8) return; D.acc = Math.min(0.06, D.acc + dt); const h = 1 / 90, down = p[0].y < (D.f0 ?? 0) + 0.30; D.soft = down ? 0.955 : 0.990; D.fric = down ? 0.55 : 0.30; const fl = world?.nav.ground ? world.nav.ground(p[0].x, p[0].z) : 0; D.f0 = fl; let mv = 0; const uf = 1 + 0.38 * clamp((D.t - 0.35) / 1.1); // 접힌 채로 굳지 않게, 바닥에 닿으면 몸이 천천히 펴진다
    
     while (D.acc >= h) { D.acc -= h; for (let i = 0; i < p.length; i++) { const q = p[i], w = o[i]; const L0 = a1.copy(q).sub(w).multiplyScalar(D.soft).length(); if (L0 > 5.2 * h) a1.multiplyScalar((5.2 * h) / L0); mv = Math.max(mv, a1.length() / h); w.copy(q); q.add(a1); q.y -= 9.8 * h * h; }
       for (let k = 0; k < 10; k++) { for (const [a, b, L, s, min] of C) { a1.copy(p[b]).sub(p[a]); const l = a1.length() || 1e-6, Q = min > 1 ? L * uf : L; if (min && l >= Q) continue; a1.multiplyScalar(((l - Q) / l) * 0.5 * s); p[a].add(a1); p[b].sub(a1); }
+        if (k % 3 === 0) this.hinge(D);
         for (let i = 0; i < p.length; i++) { const q = p[i], r = RAD[i] + fl; if (q.y < r) { const e = r - q.y; q.y = r; o[i].x += (q.x - o[i].x) * D.fric; o[i].z += (q.z - o[i].z) * D.fric; o[i].y = Math.max(o[i].y + e, r); } if (world && q.y < world.nav.height(q.x, q.z) + r) { const x = q.x, z = q.z; world.nav.push(q, RAD[i] * 0.8); let dx = q.x - x, dz = q.z - z; const l = Math.hypot(dx, dz); if (l) { const m = Math.min(1, 0.006 / l); dx *= m; dz *= m; q.x = x + dx; q.z = z + dz; o[i].x += dx + (q.x - o[i].x) * 0.12; o[i].z += dz + (q.z - o[i].z) * 0.12; } } } } }
     // 벽 밖으로는 조금씩만 밀고, 민 만큼을 속도로 남기지 않는다. 남기면 벽 옆에서 쓰러진 몸이 튀어 오른다
     if (D.t > 1.2 && mv < 0.16) D.still += dt; else D.still = 0; if (D.t > 6) D.still = 9;

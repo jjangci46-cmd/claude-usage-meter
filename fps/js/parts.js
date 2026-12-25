@@ -70,9 +70,22 @@ export class Parts extends T.Group {
       rough: 'roughnessFactor = clamp(vRM.x + (fbm(vOP.zy * 3.) - .5) * .28, .22, 1.);' }, 1.45), [x, y, z, 90]);
     if (J.box) for (const [x, y, z, r, w, h, d, c] of J.box) put(join([[new T.BoxGeometry(w, h, d), c, 0.62, 0.1]]), M('box', amb(V(x, y + 0.5, z)), { ...dirt, normal: MET }, 1.5), [x, y, z, r]);
     if (world.map === 'metro') put(info(), M('desk', amb(V(0, 5.9, -10.2)), { ...dirt, normal: MET }, 1.5), [0, 4.4, -10.2, 0]);
+    if (J.cdoor) this.cdoors(J.cdoor, M);
     if (J.ring) this.rings(J.ring, M);
     if (J.win) this.wins(J.win, M);
     if (J.lamp) this.lamps(J.lamp, M);
+  }
+  // 컨테이너 문짝에 붙는 것: 고무 테, 눌러 찍은 판, 잠금대의 손잡이와 받침, 위아래 걸쇠, 경첩, 안전 명판
+  cdoors(L, M) {
+    const paint = [[0.034, 0.088, 0.142], [0.215, 0.046, 0.031], [0.043, 0.115, 0.055], [0.36, 0.36, 0.34]], W = this.world, C = new Map(), box = (w, h, d, x, y, z) => new T.BoxGeometry(w, h, d).translate(x, y, z), A6 = () => Array.from({ length: 6 }, () => new T.Color());
+    for (const [x, y, z, ux, uz, nx, nz, k] of L) {
+      const X = V(ux, 0, uz), Z = V(nx, 0, nz), flip = V().crossVectors(X, V(0, 1, 0)).dot(Z) < 0 ? -1 : 1, T1 = new T.Matrix4().makeBasis(X.clone().multiplyScalar(flip), V(0, 1, 0), Z).setPosition(x, y, z), amb = A6(); W.ambient(V(x, y, z).addScaledVector(Z, 0.5), amb); const lum = amb.reduce((s, c) => s + c.r * 0.3 + c.g * 0.6 + c.b * 0.1, 0) / 6, key = Math.round(Math.log2(Math.max(1e-4, lum)) * 1.2); let g = C.get(key); if (!g) C.set(key, (g = { A: [], amb })); const f = flip, put = (q, c, r = 0.6, m = 0) => g.A.push([q.applyMatrix4(T1), c, r, m]), p = new T.Color(...paint[k]), p2 = p.clone().multiplyScalar(0.86), blk = '#0d0e0f', st = '#6f7474', rust = '#4a3a30';
+      for (const e of [-1, 1]) { put(box(0.036, 2.345, 0.066, e * 0.577, 0, 0), blk, 0.85); put(box(1.18, 0.034, 0.066, 0, e * 1.158, 0), blk, 0.85); } for (const v of [-0.735, 0, 0.735]) { put(box(1.02, 0.60, 0.016, 0, v, 0.031), p, 0.62, 0.05); put(box(0.94, 0.045, 0.012, 0, v + 0.355, 0.028), p2, 0.62, 0.05); }
+      for (const u of [-0.27, 0.25]) { for (const v of [-0.78, -0.34, 0.30, 0.78]) put(box(0.088, 0.052, 0.040, f * u, v, 0.052), p2, 0.6, 0.1); for (const e of [-1, 1]) put(box(0.10, 0.070, 0.058, f * u, e * 1.095, 0.058), st, 0.5, 0.6); const s1 = u < 0 ? 1 : -1, hy = u < 0 ? -0.10 : -0.24; put(new T.CylinderGeometry(0.0185, 0.0185, 2.19, 14).translate(f * u, 0, 0.055), '#7b8080', 0.46, 0.7); put(box(0.052, 0.085, 0.046, f * u, hy, 0.074), st, 0.45, 0.7); put(box(0.38, 0.026, 0.013, f * (u + s1 * 0.17), hy, 0.098), '#8b9090', 0.38, 0.8); put(box(0.055, 0.080, 0.036, f * (u + s1 * 0.31), hy, 0.060), rust, 0.7, 0.3); }
+      for (const v of [-0.92, -0.32, 0.32, 0.92]) { put(new T.CylinderGeometry(0.019, 0.019, 0.135, 14).translate(f * -0.598, v, 0.030), st, 0.5, 0.6); put(box(0.125, 0.072, 0.012, f * -0.535, v, 0.042), p2, 0.6, 0.1); }
+      put(box(0.19, 0.13, 0.004, f * -0.02, 0.60, 0.0415), '#9da19c', 0.35, 0.7); for (let i = 0; i < 4; i++) put(box(0.15 - i * 0.02, 0.007, 0.002, f * (-0.02 - i * 0.01), 0.64 - i * 0.024, 0.0440), '#2a2c2b', 0.6);
+    }
+    for (const g of C.values()) { const o = new T.Mesh(join(g.A), M('cdoor', { value: g.amb }, { color: '{ float d = fbm(vWP.xz * 5. + vWP.y * 6.), s = fbm(vec2((vWP.x + vWP.z) * 7., vWP.y * .8)); diffuseColor.rgb *= mix(.70, 1.12, d); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.095, .042, .020) * mix(.6, 1.3, fbm(vWP.xy * 31. + vWP.z * 29.)), smoothstep(.60, .70, s + (fbm(vWP.xy * 24. + vWP.z * 19.) - .5) * .3) * .75); }', rough: 'roughnessFactor = clamp(vRM.x + (fbm(vWP.xy * 13. + vWP.z * 9.) - .5) * .2, .1, 1.);', normal: 'metalnessFactor = vRM.y;' }, 1.5)); o.castShadow = o.receiveShadow = true; o.frustumCulled = false; this.add(o); }
   }
   // 마을 벽등: 벽판, 휜 팔, 법랑 갓, 알전구. 밤에는 전구가 켜진다
   lamps(L, M) {
