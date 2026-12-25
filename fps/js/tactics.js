@@ -7,9 +7,9 @@ export class Tactics {
   reset() { this.op = null; this.t = rnd(6, 10); this.n = this.in = 0; }
   clear() { for (const f of this.G.foes) f.cov = f.flk = 0; this.op = null; }
   update(dt) {
-    const G = this.G; if (G.mode !== 'play') return; if (G.rew?.loop) { this.op = null; this.t = Math.max(this.t, 3); return; } const o = this.op;
+    const G = this.G; if (G.mode !== 'play') return; if (G.rew?.loop) { for (const f of G.foes) f.cov = f.flk = 0; this.op = null; this.t = Math.max(this.t, 3); return; } const o = this.op;
     if (!o) { if ((this.t -= dt) > 0) return; this.t = 1.5; this.clear(); if (this.plan()) return; return; }
-    o.t += dt; if (o.M.length && o.F.length < 2) { const f = o.M.shift(); if (!f.dead && !f.flk && f.st !== 'stun') this.send(f, o.a0, o.used, o.F); } const s = o.s; if (s.dead || s.tg !== G.pl) s.cov = 0; else if (s.cov) { if (s.st !== 'peek' && !(s.stun > 0) && !s.rl && s.ammo > 0 && /^(hide|think|react)$/.test(s.st)) { s.peek(3); s.sup = Math.min(s.sup, 0.5); } s.t = Math.max(s.t, 0.6); s.sup = Math.min(s.sup, 0.9); }
+    o.t += dt; if (o.M.length && o.F.length < 2) { const f = o.M.shift(); if (!f.dead && !f.flk && f.st !== 'stun') this.send(f, o.a0, o.used, o.F); } const s = o.s; if (s.dead || s.tg !== G.pl || s.st === 'stun') s.cov = 0; else if (s.cov) { if (s.st !== 'peek' && !(s.stun > 0) && !s.rl && s.ammo > 0 && /^(hide|think|react)$/.test(s.st)) { s.peek(3); s.sup = Math.min(s.sup, 0.5); } s.t = Math.max(s.t, 0.6); s.sup = Math.min(s.sup, 0.9); }
     let go = 0; for (const f of o.F) { if (f.dead || !f.flk) continue; if (f.st === 'move' && f.next === 'flk') go++; else { f.flk = 0; if (!f.dead && f.st === 'peek') { this.in++; G.snd.voice(f, 'push', { p: 0.8 }); } } }
     if (o.t > 13 || (!go && (o.q = (o.q || 0) + dt) > 2.5)) { this.clear(); const g = GAP[G.lv] || GAP.normal; this.t = rnd(...g); }
   }

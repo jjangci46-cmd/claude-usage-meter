@@ -185,11 +185,12 @@ export class Man extends T.Group {
   }
   // 무릎은 뒤로만, 팔꿈치는 앞으로만 접힌다. 옆으로 꺾이려 하면 되돌린다
   hinge(D) {
-    const { p, I } = D, lim = (hip, kn, an, lat, sgn, mx) => {
+    const g = clamp((2.3 - D.t) / 0.9); if (g <= 0) return; const { p, o, I } = D, lim = (hip, kn, an, lat, sgn, mx) => {
       const h = p[I[hip]], k = p[I[kn]], a = p[I[an]], u = a2.copy(k).sub(h).normalize(), l = a3.copy(a).sub(k), t = l.dot(u), n = l.length(); l.addScaledVector(u, -t); const w = l.length(); if (w < 0.05) return; const bk = a4.crossVectors(lat, u).multiplyScalar(sgn); if (bk.lengthSq() < 0.04) return; bk.normalize(); l.multiplyScalar(1 / w); const c = l.dot(bk), f = Math.acos(clamp(c, -1, 1)); if (f < mx) return;
       if (f > 1.9) { a5.copy(u).multiplyScalar(n); } else { a1.crossVectors(bk, l).normalize(); q0.setFromAxisAngle(a1, mx); a5.copy(bk).applyQuaternion(q0).multiplyScalar(w).addScaledVector(u, t); }
-      a5.add(k).sub(a).multiplyScalar(0.22); a.add(a5); k.addScaledVector(a5, -0.35); h.addScaledVector(a5, -0.10);
+      a5.add(k).sub(a).multiplyScalar(0.22).clampLength(0, 0.004 * g); for (const [n, w] of [[an, 1], [kn, -0.35], [hip, -0.10]]) { p[I[n]].addScaledVector(a5, w); o[I[n]].addScaledVector(a5, w); } // 조금씩만, 속도로는 남기지 않는다
     };
+    for (const [n, mx] of [['shin', 0.52], ['foot', 0.86]]) { const l = I[n + 'L'], r = I[n + 'R'], d = a5.copy(p[r]).sub(p[l]), q = d.length(); if (q > mx) { d.multiplyScalar(Math.min(0.006, (q - mx) * 0.2) * g / q); p[l].add(d); o[l].add(d); p[r].sub(d); o[r].sub(d); } }
     const lp = b0.copy(p[I.thighL]).sub(p[I.thighR]).normalize(), la = b1.copy(p[I.armL]).sub(p[I.armR]).normalize(); for (const c of 'LR') { lim('thigh' + c, 'shin' + c, 'foot' + c, lp, 1, 0.62); lim('arm' + c, 'fore' + c, 'hand' + c, la, -1, 1.35); }
   }
   fall(dt) {

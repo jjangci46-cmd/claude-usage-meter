@@ -18,7 +18,7 @@ export class Support {
   }
   top(x, z) { const h = this.G.world.ray(a.set(x, 30, z), D, 31, {}); return h ? 30 - h.d : 0; }
   update(dt) {
-    const G = this.G; for (const q of [...this.Q]) { q.t -= dt; if (!q.w && q.t < 1.05) { q.w = 1; G.snd.play('whistle', 0.9, 0.95 + R() * 0.1, q.p, { near: 16, roll: 0.7 }); } if (q.t <= 0) { this.Q.splice(this.Q.indexOf(q), 1); G.nades.blast(q.p, null, 1.3); } }
+    const G = this.G; for (const q of [...this.Q]) { q.t -= dt; if (!q.w && q.t < 1.05) { q.w = 1; G.snd.play('whistle', 0.9, 0.95 + R() * 0.1, q.p, { near: 16, roll: 0.7 }); } if (q.t <= 0) { this.Q.splice(this.Q.indexOf(q), 1); G.rew.tool = 1; G.nades.blast(q.p, null, 1.3); G.rew.tool = 0; } }
     const kn = G.rew?.loop?.known; if (this.t > 0 || kn?.size) { const all = this.t > 0; this.t = Math.max(0, this.t - dt); const P = this.g.attributes.position; let n = 0; for (const f of G.foes) if (!f.dead && n < this.N && (all || (f.again && kn.has(f)))) { const p = f.m.pos; P.setXYZ(n++, p.x, p.y + 2.05, p.z); } this.g.setDrawRange(0, n); P.needsUpdate = true; const e = G.view.lens.u.uEx.value; this.u.uC.value.set(1.6, 0.10, 0.05).multiplyScalar(1 / Math.max(0.01, e)); this.u.uK.value = (all ? Math.min(1, this.t, (14 - this.t) * 3) : 0.8) * (0.75 + 0.25 * Math.sin(this.t * 7)); this.u.uH.value = G.view.r.domElement.height; this.m.visible = n > 0; } else this.m.visible = false;
   }
 }

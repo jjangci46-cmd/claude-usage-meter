@@ -20,7 +20,7 @@ export const COL = { mesh: '#2f302b', leather: '#3a352b', rubber: '#151616', str
 // 다른 손의 손바닥, 손가락, 엄지, 아래팔을 굵은 선분 다섯으로 보고 서로 가린 만큼 어둡게 한다
 const OCC = `uniform vec4 uOa[5], uOb[5]; varying vec3 vGP; varying vec3 vGN;
 float occ() { float o = 1.; vec3 n = normalize(vGN); for (int i = 0; i < 5; i++) { vec3 a = uOa[i].xyz, b = uOb[i].xyz - a, d = vGP - a; d = a + b * clamp(dot(d, b) / max(dot(b, b), 1e-6), 0., 1.) - vGP; float l = length(d), r = uOa[i].w; if (l < r * 5.) o *= 1. - clamp(dot(n, d / max(l, 1e-4)) * .55 + .45, 0., 1.) * min(1., r * r / (l * l)) * .85 * smoothstep(5., 2.5, l / r); } return .16 + .84 * o; }`;
-const VO = s => s.replace('#include <common>', '#include <common>\nvarying vec3 vGP, vGN;').replace('#include <skinning_vertex>', '#include <skinning_vertex>\nvGP = transformed; vGN = mat3(skinMatrix) * objectNormal;');
+const VO = s => s.replace('#include <common>', '#include <common>\nvarying vec3 vGP, vGN;').replace('#include <skinning_vertex>', '#include <skinning_vertex>\nvGP = transformed; vGN = objectNormal;');
 export const occs = () => ({ uOa: { value: Array.from({ length: 5 }, () => new T.Vector4(0, 99, 0, 0.01)) }, uOb: { value: Array.from({ length: 5 }, () => new T.Vector4(0, 99, 0, 0)) } });
 export function gloveMaterial(t, det, oc = occs()) {
   const m = new T.MeshPhysicalMaterial({ normalMap: t.normal, roughness: 1, metalness: 0, sheen: 0.10, sheenRoughness: 0.55, sheenColor: new T.Color('#5a564a') });
