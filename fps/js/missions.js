@@ -105,7 +105,7 @@ class Take extends Base {
     const w = n => { const L = []; for (let i = 0; i < n; i++) L.push(pick(['rifle', 'm4', 'smg', 'shot', 'rifle'])); if (this.i === 2 && this.up === 2) L.push('heavy'); if (this.i === 1 && this.up === 2) L.push('shield'); G.queue.push(...L); G.say('적이 되찾으러 온다', 2); }, n = by({ easy: 2, normal: 3, hard: 4 }, G.lv) + Math.ceil(G.size / 2) - (this.M.tight ? 1 : 0); if (me && this.up === 0 && this.k > 0.06) { this.up = 1; w(n + this.i); } if (this.up === 1 && this.k > 0.5) { this.up = 2; w(n + this.i); }
     if (this.k >= 1) { this.i++; G.snd.play('beep', 0.7); G.snd.play('radio', 0.4); if (this.i >= 3) { this.k = 1; G.finish(true); return; } G.resupply(0.7); G.pl.band = Math.min(G.bands, G.pl.band + 1); G.say(`차지했다. 다음은 ${this.Z[this.i].n}`, 3); this.go(); }
   }
-  mark() { const z = this.Z[this.i]; return z ? [{ p: V(z.x, 0, z.z), c: 'goal', n: z.n }] : []; }
+  mark() { const z = this.Z[this.i]; return z ? [{ p: V(z.x, 0, z.z), c: 'goal', n: z.n, r: this.r - 0.5 }] : []; }
   end() { if (this.g) { this.G.scene.remove(this.g); this.g.geometry.dispose(); this.g.material.dispose(); this.g = null; } }
   result() { return ['세 곳을 모두 차지했다', '당했다']; }
 }
