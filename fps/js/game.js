@@ -5,7 +5,7 @@ const V3 = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), clamp = (x, a = 0, b
 export const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('fps_' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('fps_' + k, JSON.stringify(v)); } catch {} } };
 export const QUAL = { high: { samples: 4, px: 3.7e6, big: 1024, small: 512, tile: 1024, gun: 4096, att: 2048, shadow: 4096, shadow2: 2048, steps: 18, k: 0.5, scale: 1, min: 0.72, aniso: 8, scope: 900, lod: 1.4 }, mid: { samples: 4, px: 2.1e6, big: 512, small: 512, tile: 512, gun: 2048, att: 1024, shadow: 4096, shadow2: 1024, steps: 12, k: 0.4, scale: 1, min: 0.72, aniso: 8, scope: 700, lod: 1 }, low: { samples: 2, px: 1.5e6, big: 512, small: 256, tile: 512, gun: 1024, att: 1024, shadow: 2048, shadow2: 512, steps: 0, k: 0.4, scale: 1, min: 0.6, aniso: 4, scope: 480, lod: 0.6 } };
 // 난이도: 빗나감, 아픔, 한꺼번에 쏘는 수
-export const LEVEL = { easy: { acc: 1.36, dmg: 0.78, guns: [2, 2, 3], crowd: 4 }, normal: { acc: 1.17, dmg: 0.90, guns: [2, 3, 4], crowd: 6 }, hard: { acc: 0.74, dmg: 1.25, guns: [3, 4, 5], crowd: 9 }, hell: { acc: 0.55, dmg: 1.6, guns: [4, 6, 7], crowd: 16 } }; // crowd: 소리를 듣고 한꺼번에 몰려오는 수
+export const LEVEL = { easy: { acc: 1.36, dmg: 0.78, guns: [2, 2, 3], crowd: 4 }, normal: { acc: 1.12, dmg: 0.95, guns: [2, 3, 4], crowd: 6 }, hard: { acc: 0.74, dmg: 1.25, guns: [3, 4, 5], crowd: 9 }, hell: { acc: 0.55, dmg: 1.6, guns: [4, 6, 7], crowd: 16 } }; // crowd: 소리를 듣고 한꺼번에 몰려오는 수
 const PART = { head: 4.6, chest: 1, belly: 1.1, arm: 0.62, leg: 0.72 }, SPARE = { ar: 6, ak: 6, semi: 5.6, rev: 6, mgl: 2, mp5: 6, pump: 5.6, bolt: 6, lmg: 1, pistol: 4, brk: 1, lever: 5 };
 
 const NONE = [], MK = [0.25, 1, 0.8, 0.05, 0.35, 0.15];
