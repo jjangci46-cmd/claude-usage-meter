@@ -25,3 +25,7 @@ export function today() {
 const STEP = [10, 30, 70, 150, 300];
 export function skill(n = 0) { let l = 0; while (l < 5 && n >= STEP[l]) l++; return { l, n, next: STEP[l] || 0 }; }
 export const master = (s, n) => { const l = skill(n).l; return l ? { ...s, ads: s.ads * (1 - 0.018 * l), rel: s.rel.map(x => x * (1 - 0.014 * l)), rec: s.rec.map(x => x * (1 - 0.012 * l)) } : s; };
+// 분대원 숙련: 함께 살아 돌아온 작전과 쓰러뜨린 적만큼 오른다. 3단계가 되면 맡은 일을 한다
+const MST = [6, 16, 32, 56, 90];
+export function bond(n = 0) { let l = 0; while (l < 5 && n >= MST[l]) l++; return { l, n, next: MST[l] || 0 }; }
+export const DUTY = { mate1: ['투척 담당', '내 수류탄을 하나 더 챙겨 준다'], mate2: ['탄약 담당', '내 예비 탄이 20% 늘어난다'], mate3: ['위생병', '쓰러진 분대원에게 가서 일으킨다'] };

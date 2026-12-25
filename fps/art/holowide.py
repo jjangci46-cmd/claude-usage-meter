@@ -1,0 +1,9 @@
+"""홀로그램 조준기의 창을 실물 비율(겉 폭의 약 4분의 3)로 넓힌다. 구워 놓은 data/w/attach.json 을 고친다. 부착물을 다시 구우면 다시 돌린다"""
+import json, gzip, base64, os, numpy as np
+F = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../data/w/attach.json'); j = json.load(open(F)); assert 'holowide' not in j, '이미 했다'
+b = bytearray(gzip.decompress(base64.b64decode(j['gz']))); m = j['mesh']['optic/holo|main']; o, n = m['p']; P = np.frombuffer(bytes(b[o:o + n * 2]), '<u2').reshape(-1, 3) / 65535 * m['k'] + np.array(m['lo']); on, nn = m['n']; N = np.frombuffer(bytes(b[on:on + nn * 2]), '<i2').reshape(-1, 3) / 32767
+X = np.array([[0, 0], [14.6, 17.3], [16.3, 18.6], [18.8, 20.4], [21.6, 21.75], [22.4, 22.4], [30, 30]]) / 1e3; U = np.array([[0, 0], [11.2, 13.0], [13.0, 14.3], [15.2, 15.9], [17.0, 17.0], [30, 30]]) / 1e3; L = np.array([[0, 0], [11.2, 12.0], [13.0, 13.2], [14.3, 14.3], [90, 90]]) / 1e3
+Q = P.copy(); f = lambda T, v: np.interp(v, T[:, 0], T[:, 1]); d = lambda T, v: (f(T, v + 2e-4) - f(T, np.maximum(v - 2e-4, 0))) / (v + 2e-4 - np.maximum(v - 2e-4, 0)); t = np.clip((P[:, 1] - .0235) / .004, 0, 1); w = t * t * (3 - 2 * t); a = np.abs(P[:, 0]); k = (np.abs(P[:, 2] + .004) < .045); w = w * k
+Q[:, 0] = np.sign(P[:, 0]) * (a + (f(X, a) - a) * w); y = P[:, 1] - .040; Q[:, 1] = .040 + np.where(y > 0, f(U, np.abs(y)), -f(L, np.abs(y))) * k + y * ~k
+N[:, 0] /= 1 + (d(X, a) - 1) * w; N[:, 1] /= np.where(k, np.where(y > 0, d(U, np.abs(y)), d(L, np.abs(y))), 1); N /= np.linalg.norm(N, axis=1)[:, None]
+b[o:o + n * 2] = np.round((Q - np.array(m['lo'])) / m['k'] * 65535).clip(0, 65535).astype('<u2').tobytes(); b[on:on + nn * 2] = np.round(N * 32767).astype('<i2').tobytes(); j['gz'] = base64.b64encode(gzip.compress(bytes(b), 9)).decode(); j['holowide'] = 1; json.dump(j, open(F, 'w'), separators=(',', ':')); print('넓힌 점', int((np.abs(Q - P).max(1) > 1e-5).sum()))
