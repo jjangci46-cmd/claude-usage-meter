@@ -1,5 +1,5 @@
 // 맵에 구워 넣은 것보다 둥글고 촘촘해야 하는 물건: 트레일러 바퀴와 강판 두루마리. 부딪힘은 맵 자료의 'hid' 조각이 맡는다
-import * as T from 'three'; import { patch } from './world.js'; import { AMB } from './man.js';
+import * as T from 'three'; import { patch } from './world.js'; import { AMB } from './man.js'; import { forklift, truck, pickup } from './rigs.js'; import { Tris } from './solid.js';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), TAU = Math.PI * 2;
 // 여러 모양을 한 덩어리로 잇는다. [모양, 색, 거칠기, 금속]
 function join(L) {
@@ -70,10 +70,19 @@ export class Parts extends T.Group {
       rough: 'roughnessFactor = clamp(vRM.x + (fbm(vOP.zy * 3.) - .5) * .28, .22, 1.);' }, 1.45), [x, y, z, 90]);
     if (J.box) for (const [x, y, z, r, w, h, d, c] of J.box) put(join([[new T.BoxGeometry(w, h, d), c, 0.62, 0.1]]), M('box', amb(V(x, y + 0.5, z)), { ...dirt, normal: MET }, 1.5), [x, y, z, r]);
     if (world.map === 'metro') put(info(), M('desk', amb(V(0, 5.9, -10.2)), { ...dirt, normal: MET }, 1.5), [0, 4.4, -10.2, 0]);
-    if (J.cdoor) this.cdoors(J.cdoor, M);
+    if (J.cdoor) this.cdoors(J.cdoor, M); if (J.rigs) this.rigs(J.rigs, M);
     if (J.ring) this.rings(J.ring, M);
     if (J.win) this.wins(J.win, M);
     if (J.lamp) this.lamps(J.lamp, M);
+  }
+  // 일하는 차: 덮개 씌운 차 몇 대를 대신한다. 부딪히는 자리는 맵에 이미 있는 그대로다
+  rigs(L, M) {
+    const W = this.world; for (const [x, z, yaw, kind, col, wear = 0.5] of L) {
+      const y = W.nav?.ground ? W.nav.ground(x, z) : 0, r = kind === 'forklift' ? { A: forklift(), wheels: [] } : kind === 'truck' ? truck(col) : pickup(col), T1 = new T.Matrix4().makeRotationY(yaw).setPosition(x, y, z), g = join(r.A).applyMatrix4(T1), uAC = { value: Array.from({ length: 6 }, () => new T.Color()) }; W.ambient(V(x + Math.sin(yaw + 1.57) * 1.6, y + 1.2, z + Math.cos(yaw + 1.57) * 1.6), uAC.value);
+      const mat = M('rig' + kind, uAC, { color: `{ float d = fbm(vWP.xz * 2.6 + vWP.y * 2.1), s = fbm(vec2((vWP.x + vWP.z) * 9., vWP.y * 1.2)), f = fbm(vWP.xy * 21. + vWP.z * 17.); vec3 wn0 = normalize(cross(dFdx(vWP), dFdy(vWP))); float body = step(.2, vRM.x) * (1. - vRM.y); diffuseColor.rgb *= mix(1., mix(.74, 1.12, d), body); float low = smoothstep(.95, .15, vWP.y - ${y.toFixed(3)}); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.20, .165, .12), body * clamp(low * (.18 + .5 * s) + smoothstep(.4, .95, abs(wn0.y)) * d * .30 + smoothstep(.55, .8, s) * .16, 0., .85) * ${(0.35 + wear * 0.75).toFixed(2)}); float ru = smoothstep(${(0.80 - wear * 0.22).toFixed(3)}, ${(0.86 - wear * 0.22).toFixed(3)}, f * .55 + d * .45 + low * .06); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.10, .045, .022) * mix(.5, 1.5, fbm(vWP.xz * 60. + vWP.y * 51.)), ru * body * .85); }`, rough: 'roughnessFactor = clamp(vRM.x + (fbm(vWP.xy * 7. + vWP.z * 6.) - .5) * .22 * step(.2, vRM.x), .04, 1.);', normal: 'metalnessFactor = vRM.y;' }, 1.3); const o = new T.Mesh(g, mat); o.castShadow = o.receiveShadow = true; g.computeBoundingSphere(); this.add(o);
+      for (const [wx, wy, wz, d, sg] of r.wheels) { const q = wheel(0.38, 1).applyMatrix4(new T.Matrix4().compose(V(wx, wy, wz), new T.Quaternion().setFromAxisAngle(V(0, 1, 0), (sg * Math.PI) / 2), V(d, d, d * 0.72 / 0.68))).applyMatrix4(T1), m = new T.Mesh(q, mat); m.castShadow = m.receiveShadow = true; q.computeBoundingSphere(); this.add(m); }
+      const P = g.attributes.position.array, I = Uint32Array.from({ length: P.length / 3 }, (_, i) => i), bb = new T.Box3().setFromBufferAttribute(g.attributes.position), one = new T.Matrix4(); W.solids.push({ t: new Tris(P, I), kind: 'prop', name: 'rig_' + kind, bb, M: one, W: one.clone(), s: 1, box: bb.clone(), i: 0 });
+    }
   }
   // 컨테이너 문짝에 붙는 것: 고무 테, 눌러 찍은 판, 잠금대의 손잡이와 받침, 위아래 걸쇠, 경첩, 안전 명판
   cdoors(L, M) {
