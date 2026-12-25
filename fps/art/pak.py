@@ -7,6 +7,8 @@ for m in sorted(U):
     for f in U[m]: W[f].append(m)
 for f in sorted(W): G['_'.join(x[:2] for x in W[f])].append(f)
 every = {f'{d}/{f}' for d in ('stage', 'tile') for f in os.listdir(f'{D}/{d}')}; print('안 묶인 것', sorted(every - set(W)))
+for m in ('warehouse', 'yard', 'village', 'metro'):                                                       # 맵이 부르는 그림이 묶음에 빠지면 올린 판에서 그 맵이 안 열린다. 빠뜨리면 멈춘다
+    use = {f'stage/{v}.webp' for p in json.load(open(f'{D}/map/{m}.json'))['props'].values() for t in p['mats'] for v in t[0].values() if v}; lost = sorted(use - set(U[m])); assert not lost, (m, '묶음에 빠진 그림', lost)
 shutil.rmtree(f'{D}/pak', ignore_errors=True); os.makedirs(f'{D}/pak'); J = {}
 for k, L in sorted(G.items()):
     part, b = 0, b''

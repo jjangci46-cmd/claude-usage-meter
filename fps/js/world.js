@@ -23,6 +23,7 @@ const ENV = rep(CH.envmap_physical_pars_fragment, 'reflectVec = transformDirecti
 			}` + s.slice(j + 8); }
 const DIRS = `#ifdef THINWALL
 	bool shell_ = false;
+	if (dot(normalize(vWN), normalize(cameraPosition - vWP)) < -.10) shell_ = true; // 등을 돌린 겉판이 안쪽 판의 이음매로 비친다. 밝은 점선이 되지 않게 검게 둔다
 	if (uCB.x > 0.) { // 컨테이너 안에 들어와 있거나 앞에서 들여다본다. 밖에 있을 때 이쪽을 보는 끝 틀은 건드리지 않는다
 		vec2 q = vWP.xz - uCA.xy, t = vec2(-uCA.w, uCA.z), l = vec2(dot(q, uCA.zw), dot(q, t)), e = uCB - abs(l); vec2 c = cameraPosition.xz - uCA.xy, o = abs(vec2(dot(c, uCA.zw), dot(c, t))) - uCB; bool in_ = !(o.x > -.05 && e.x < .16) && !(o.y > -.05 && e.y < .16) && e.x > 0. && e.y > 0. && vWP.y < cameraPosition.y + 2.2 && vWP.y > cameraPosition.y - 2.2;
 		// 바깥 판은 검게 칠한다. 1cm 뒤의 판이라 깊이 오차로 안쪽 판을 뚫고 점선처럼 비치는데, 지워 버리면 이음매 틈으로 바깥 빛이 샌다. 골 사이로 보이는 위아래 틀의 턱도 어둡다
