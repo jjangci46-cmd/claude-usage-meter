@@ -1,0 +1,40 @@
+// 맵에 구워 넣은 것보다 둥글고 촘촘해야 하는 물건: 트레일러 바퀴와 강판 두루마리. 부딪힘은 맵 자료의 'hid' 조각이 맡는다
+import * as T from 'three'; import { patch } from './world.js'; import { AMB } from './man.js';
+const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), TAU = Math.PI * 2;
+// 여러 모양을 한 덩어리로 잇는다. [모양, 색, 거칠기, 금속]
+function join(L) {
+  let n = 0; const Q = L.map(([g, c, r, m]) => { const q = g.index ? g.toNonIndexed() : g; n += q.attributes.position.count; return [q, new T.Color(c), r, m]; }), P = new Float32Array(n * 3), N = new Float32Array(n * 3), C = new Float32Array(n * 3), S = new Float32Array(n * 2); let i = 0;
+  for (const [q, c, r, m] of Q) { const k = q.attributes.position.count; P.set(q.attributes.position.array, i * 3); N.set(q.attributes.normal.array, i * 3); for (let j = 0; j < k; j++) { C[(i + j) * 3] = c.r; C[(i + j) * 3 + 1] = c.g; C[(i + j) * 3 + 2] = c.b; S[(i + j) * 2] = r; S[(i + j) * 2 + 1] = m; } i += k; q.dispose(); }
+  const g = new T.BufferGeometry(); for (const [k, a, s] of [['position', P, 3], ['normal', N, 3], ['color', C, 3], ['rm', S, 2]]) g.setAttribute(k, new T.BufferAttribute(a, s)); return g;
+}
+// 축이 z 인 회전체. L: [반지름, z] 줄. 꺾인 데는 같은 점을 두 번 넣어 모서리를 세운다
+function lathe(L, seg = 72) { return new T.LatheGeometry(L.map(([r, z]) => new T.Vector2(Math.max(r, 1e-4), z)), seg).rotateX(Math.PI / 2); }
+// 트럭 바퀴: 홈이 난 타이어, 접시처럼 파인 휠, 손 구멍 열, 너트 열
+function wheel(w) {
+  const h = w / 2, tire = [], rim = '#b4b6b2', A = [];
+  const groove = z => [[0.500, z - 0.008], [0.500, z - 0.008], [0.489, z - 0.006], [0.489, z + 0.006], [0.500, z + 0.008], [0.500, z + 0.008]];
+  tire.push([0.292, -h + 0.028], [0.300, -h + 0.012], [0.330, -h + 0.004], [0.360, -h + 0.001], [0.362, -h - 0.002], [0.372, -h - 0.002], [0.374, -h + 0.001], [0.430, -h + 0.002], [0.462, -h + 0.010], [0.484, -h + 0.024], [0.494, -h + 0.036], ...groove(-h * 0.52), ...groove(-h * 0.17), ...groove(h * 0.17), ...groove(h * 0.52), [0.494, h - 0.036], [0.484, h - 0.024], [0.462, h - 0.010], [0.430, h - 0.002], [0.374, h - 0.001], [0.372, h + 0.002], [0.362, h + 0.002], [0.360, h - 0.001], [0.330, h - 0.004], [0.300, h - 0.012], [0.292, h - 0.028]);
+  A.push([lathe(tire, 84), '#2b2b2c', 0.86, 0]); for (const e of [-1, 1]) for (let i = 0; i < 44; i++) { const b = new T.BoxGeometry(0.0055, 0.022, w * 0.2).translate(0, 0.4848, e * (h - w * 0.12)); b.rotateZ((i / 44) * TAU + (e > 0 ? 0.07 : 0)); A.push([b, '#242425', 0.9, 0]); }
+  // 휠: 바깥 테, 안쪽 벽, 구멍 난 판
+  A.push([lathe([[0.292, h - 0.030], [0.303, h - 0.018], [0.303, h - 0.018], [0.296, h - 0.010], [0.288, h - 0.012], [0.282, h - 0.022], [0.278, h - 0.060], [0.272, h - 0.085], [0.272, h - 0.085], [0.272, h - 0.105]], 72), rim, 0.52, 0.35]);
+  const s = new T.Shape(); s.absarc(0, 0, 0.274, 0, TAU); const hole = (r, d, n, o) => { for (let i = 0; i < n; i++) { const a = (i / n) * TAU + o, p = new T.Path(); p.absellipse(Math.cos(a) * d, Math.sin(a) * d, r, r * 0.86, 0, TAU, true, a); s.holes.push(p); } }; hole(0.030, 0.216, 10, 0);
+  const d = new T.ExtrudeGeometry(s, { depth: 0.008, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.003, bevelSegments: 2, curveSegments: 40 }).translate(0, 0, h - 0.108); A.push([d, rim, 0.55, 0.3], [new T.CircleGeometry(0.27, 40).translate(0, 0, h - 0.16), '#0a0a0a', 0.95, 0]);
+  A.push([lathe([[0.150, h - 0.098], [0.146, h - 0.086], [0.132, h - 0.080], [0.086, h - 0.078], [0.084, h - 0.078], [0.082, h - 0.018], [0.078, h - 0.010], [0.060, h - 0.006], [1e-4, h - 0.004]], 48), '#5d5a55', 0.6, 0.45]); for (let i = 0; i < 10; i++) { const a = (i / 10) * TAU + 0.31; A.push([new T.CylinderGeometry(0.0115, 0.0125, 0.026, 6).rotateX(Math.PI / 2).translate(Math.cos(a) * 0.118, Math.sin(a) * 0.118, h - 0.070), '#6e6a62', 0.45, 0.7]); }
+  return join(A);
+}
+// 감긴 강판: 옆면에 겹이 보이고, 겉은 매끈하며, 쇠띠 셋을 둘렀다
+function coil() {
+  const A = [], ri = 0.262, ro = 0.618, h = 0.62, n = 34, side = e => { const L = []; for (let i = 0; i <= n; i++) { const r = ri + ((ro - ri) * i) / n, z = h + Math.sin(i * 12.9898) * 0.0022 + (i % 7 === 0 ? -0.003 : 0); if (i) L.push([r - 0.0028, z - 0.0035]); L.push([r, z]); } return (e > 0 ? L : L.map(([r, z]) => [r, -z]).reverse()); };
+  A.push([lathe(side(-1).reverse(), 84), '#8e9296', 0.46, 0.85], [lathe([[ro, -h], [ro + 0.0004, -h + 0.004], [ro + 0.0004, h - 0.004], [ro, h]], 96), '#a3a8ad', 0.30, 0.92], [lathe(side(1).reverse(), 84), '#8e9296', 0.46, 0.85], [lathe([[ri, h], [ri, -h]], 72), '#6d7175', 0.5, 0.8]);
+  for (const z of [-0.36, 0, 0.36]) A.push([lathe([[ro, z - 0.017], [ro + 0.0024, z - 0.0165], [ro + 0.0024, z + 0.0165], [ro, z + 0.017]], 96), '#24272b', 0.55, 0.7], [new T.BoxGeometry(0.05, 0.006, 0.040).translate(0, ro + 0.004, z).rotateZ(-0.5), '#3a3d40', 0.5, 0.7]); return join(A);
+}
+export class Parts extends T.Group {
+  constructor(world) {
+    super(); this.world = world; const J = world.j.parts; if (!J) return; const M = (key, uAC, x, amp = 1.5) => patch(new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 1, side: T.DoubleSide }), { key, uniforms: { uAC }, vPars: 'attribute vec2 rm; varying vec2 vRM; varying vec3 vOP;', vMain: '\nvRM = rm; vOP = position;', pars: AMB + 'uniform float uRef; varying vec2 vRM; varying vec3 vOP;', ...x, baked: `{ vec3 wn = normalize((vec4(normal, 0.) * viewMatrix).xyz); bakedIrr = acube(wn) * ${amp.toFixed(2)}; bakedIrr *= mix(.45, 1., smoothstep(.0, .9, vWP.y)); bakedSpec = clamp(dot(bakedIrr, vec3(.3, .6, .1)) / uRef, .02, 2.); }` });
+    const amb = p => { const L = Array.from({ length: 6 }, () => new T.Color()); world.ambient(p, L); return { value: L }; }, up = V(0, 1, 0), geo = {}, put = (g, m, [x, y, z, r]) => { const o = new T.Mesh(g, m); o.position.set(x, y, z); o.quaternion.setFromAxisAngle(up, (r * Math.PI) / 180); o.castShadow = o.receiveShadow = true; o.updateMatrixWorld(); this.add(o); };
+    // 흙먼지: 아래쪽과 옆면에 얼룩진다
+    const dirt = { color: '{ float d = fbm(vOP.xy * 7. + vWP.x) * .6 + fbm(vOP.xy * 23.) * .4; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.155, .132, .104), smoothstep(.34, .72, d) * .62 + .16); }', rough: 'roughnessFactor = clamp(vRM.x + (fbm(vOP.xy * 11.) - .5) * .16, .05, 1.);' }, MET = 'metalnessFactor = vRM.y;', skin = { normal: 'metalnessFactor = vRM.y;', color: '{ float s = fbm(vec2(vOP.z * 1.2, atan(vOP.y, vOP.x) * 4.)); diffuseColor.rgb *= mix(.80, 1.06, s); }', rough: 'roughnessFactor = clamp(vRM.x + (fbm(vec2(vOP.z * 40., atan(vOP.y, vOP.x) * 3.)) - .5) * .22, .05, 1.);' };
+    for (const q of J.wheel || []) { const g = (geo[q[4]] ||= wheel(q[4])), a = (q[3] * Math.PI) / 180, p = V(q[0] + Math.sin(a) * 1.3, q[1] + 0.7, q[2] + Math.cos(a) * 1.3); put(g, M('wheel', amb(p), { ...dirt, normal: MET }, 1.7), [q[0], q[1], q[2], q[3] + 0]); } for (const q of J.coil || []) put((geo.coil ||= coil()), M('coil', amb(V(q[0], q[1] + 0.8, q[2])), skin), q);
+    world.add(this);
+  }
+}
