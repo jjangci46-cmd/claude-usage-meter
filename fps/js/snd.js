@@ -2,13 +2,13 @@
 import * as T from 'three';
 const R = Math.random, rn = (a, b) => a + R() * (b - a), pick = (k, n) => k + Math.floor(R() * n), V = () => new T.Vector3(), v = V(), v2 = V(), DN = new T.Vector3(0, -1, 0), HT = {}, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 // 총 id 마다 다른 소리(같은 계열이라도), 쏜 뒤 벌판의 메아리, 적이 들었을 때 쓰는 먼 소리
-const OWN = { p90: 'pdw', m249: 'lmg', m1014: 'auto12', deagle: 'fifty' }, TAIL = { rifle: 'tail_out', lmg: 'tail_out', ak: 'tail_ak', shotgun: 'tail_outg', auto12: 'tail_outg', smg: 'tail_outs', pdw: 'tail_outs', pistol: 'tail_outs', pistol45: 'tail_outs' }, FAR = { pistol: 'smg', pistol45: 'smg', magnum: 'dmr', fifty: 'dmr', heavy: 'sniper', lmg: 'rifle', auto12: 'shotgun', launch: 'shotgun' };
-const LOUD = { pistol: 0.72, pistol45: 0.82, smg: 0.78, pdw: 0.76, rifle: 0.90, ak: 0.96, lmg: 0.95, battle: 1.08, dmr: 1.15, magnum: 1.05, fifty: 1.18, auto12: 1.2, shotgun: 1.35, sniper: 1.45, heavy: 1.7, launch: 0.9 };
+const OWN = { p90: 'pdw', m249: 'lmg', m1014: 'auto12', deagle: 'fifty', bull: 'bullpup', uzi: 'uzi', dbl: 'double', lever: 'lever' }, TAIL = { rifle: 'tail_out', lmg: 'tail_out', ak: 'tail_ak', shotgun: 'tail_outg', auto12: 'tail_outg', double: 'tail_outg', bullpup: 'tail_out', uzi: 'tail_outs', smg: 'tail_outs', pdw: 'tail_outs', pistol: 'tail_outs', pistol45: 'tail_outs' }, FAR = { pistol: 'smg', pistol45: 'smg', magnum: 'dmr', fifty: 'dmr', heavy: 'sniper', lmg: 'rifle', auto12: 'shotgun', launch: 'shotgun' };
+const LOUD = { lever: 1.12, double: 1.5, bullpup: 0.94, uzi: 0.82, pistol: 0.72, pistol45: 0.82, smg: 0.78, pdw: 0.76, rifle: 0.90, ak: 0.96, lmg: 0.95, battle: 1.08, dmr: 1.15, magnum: 1.05, fifty: 1.18, auto12: 1.2, shotgun: 1.35, sniper: 1.45, heavy: 1.7, launch: 0.9 };
 // 자잘한 소리는 한꺼번에 몇 개까지만: 탄피, 발소리, 탄착
 const CAP = { s: 6, t: 11, i: 10 }, KIND = n => (n.startsWith('shell') && n.length === 6 ? 's' : /^(st_|gear)/.test(n) ? 't' : /^(con|met|wod)\d/.test(n) ? 'i' : '');
 // 손에 든 총의 무게만큼 쇳소리의 높이가 다르다
-const HEFT = { ak: 0.88, scar: 0.92, svd: 0.86, m249: 0.76, m24: 0.90, mp5: 1.07, p90: 1.12, g17: 1.20, m1911: 1.12, deagle: 1.02, python: 1.08, m1014: 0.95, mgl: 0.80 }, HAND = /^(magout|magin|bolt|boltb|boltf|pumpb|pumpf|shellin|cover|dry|swap)$/;
-const KICK = { pistol: 0.6, smg: 0.6, pdw: 0.55, pistol45: 0.75, rifle: 0.8, ak: 0.9, lmg: 0.85 };
+const HEFT = { bull: 1.02, uzi: 0.94, dbl: 0.84, lever: 0.92, m82: 0.70, m870: 0.92, ak: 0.88, scar: 0.92, svd: 0.86, m249: 0.76, m24: 0.90, mp5: 1.07, p90: 1.12, g17: 1.20, m1911: 1.12, deagle: 1.02, python: 1.08, m1014: 0.95, mgl: 0.80 }, HAND = /^(magout|magin|bolt|boltb|boltf|pumpb|pumpf|shellin|cover|dry|swap)$/;
+const KICK = { bullpup: 0.8, uzi: 0.65, pistol: 0.6, smg: 0.6, pdw: 0.55, pistol45: 0.75, rifle: 0.8, ak: 0.9, lmg: 0.85 };
 // 울림: [응답, 젖는 정도, 바깥인가]
 const ROOM = { hall: ['ir_hall', 0.42, 0], mid: ['ir_mid', 0.46, 0], room: ['ir_room', 0.40, 0], metro: ['ir_metro', 0.52, 0], alley: ['ir_alley', 0.36, 1], yard: ['ir_yard', 0.30, 1] };
 const roomOf = (map, z) => (map === 'warehouse' ? 'hall' : map === 'metro' ? (/shop|office|wc$|lock|machine|exit|wcor/.test(z) ? 'mid' : 'metro') : z === 'out' ? (map === 'village' ? 'alley' : 'yard') : z === 'hall' ? 'hall' : z === 'garage' ? 'mid' : 'room');
