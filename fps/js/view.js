@@ -36,20 +36,23 @@ export class Shafts {
 
 // 마지막 손질: 필름 톤, 렌즈 가장자리의 색 번짐, 어두운 모서리, 낱알
 const LENS = {
-  uniforms: { tDiffuse: { value: null }, uT: { value: 0 }, uEx: { value: 1 }, uHurt: { value: 0 }, uAim: { value: 0 }, uA: { value: 1.78 }, uP: { value: new T.Vector2(1 / 1920, 1 / 1080) }, uSh: { value: 0.36 }, uNV: { value: 0 }, uNG: { value: 30 }, uBlind: { value: 0 }, uGray: { value: 0 } },
+  uniforms: { tDiffuse: { value: null }, uT: { value: 0 }, uEx: { value: 1 }, uHurt: { value: 0 }, uAim: { value: 0 }, uA: { value: 1.78 }, uP: { value: new T.Vector2(1 / 1920, 1 / 1080) }, uSh: { value: 0.36 }, uNV: { value: 0 }, uNG: { value: 30 }, uBlind: { value: 0 }, uGray: { value: 0 }, tDepth: { value: null }, uBl: { value: 0 }, uGain: { value: new T.Vector3(1, 1, 1) }, uLift: { value: new T.Vector3() }, uCS: { value: new T.Vector2(0, 1) } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }',
-  fragmentShader: `uniform sampler2D tDiffuse; uniform float uT, uEx, uHurt, uAim, uA, uSh, uNV, uNG, uBlind, uGray; uniform vec2 uP; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse, tDepth; uniform vec3 uGain, uLift; uniform vec2 uCS; uniform float uBl, uT, uEx, uHurt, uAim, uA, uSh, uNV, uNG, uBlind, uGray; uniform vec2 uP; varying vec2 vUv;
   // 옆 칸보다 튀는 만큼 더 살린다. 밝은 곳이 번지지 않게 폭을 묶는다
   vec3 sharp(vec2 u){ vec3 c = texture2D(tDiffuse, u).rgb, a = texture2D(tDiffuse, u + vec2(uP.x, 0.)).rgb, b = texture2D(tDiffuse, u - vec2(uP.x, 0.)).rgb, d = texture2D(tDiffuse, u + vec2(0., uP.y)).rgb, e = texture2D(tDiffuse, u - vec2(0., uP.y)).rgb; vec3 lo = min(c, min(min(a, b), min(d, e))), hi = max(c, max(max(a, b), max(d, e))); return clamp(c + (c - (a + b + d + e) * .25) * uSh, lo * .92, hi * 1.08); }
   float h(vec2 p){ p = fract(p * vec2(443.897, 441.423)); p += dot(p, p + 19.19); return fract(p.x * p.y); }
+  // 조준할 때 눈앞의 조준기 테두리는 초점이 안 맞아 흐리다. 총을 그린 깊이로 얼마나 가까운지 안다
+  float coc(vec2 u){ float d = texture2D(tDepth, u).r; return d >= .99999 ? 0. : 1. - smoothstep(.085, .24, .144 / (12. - d * 11.988)); }
+  vec3 near(vec2 u, vec3 c){ float R = uBl * .0070, k = coc(u), a = h(u * vec2(811., 577.)) * 6.283; vec4 s = vec4(c, 1.); for (int i = 0; i < 18; i++) { float f = sqrt((float(i) + .5) / 18.), t = float(i) * 2.39996 + a; vec2 v = u + vec2(cos(t) / uA, sin(t)) * f * R; float w = smoothstep(f - .15, f + .05, max(coc(v), k)); s += vec4(texture2D(tDiffuse, v).rgb, 1.) * w; } return s.rgb / s.a; }
   // AgX: 밝은 곳이 하얗게 타지 않고 필름처럼 눕는다
   vec3 agx(vec3 v){ const mat3 M = mat3(.842479062253094, .0423282422610123, .0423756549057051, .0784335999999992, .878468636469772, .0784336, .0792237451477643, .0791661274605434, .879142973793104);
     v = M * max(v, 1e-6); v = clamp(log2(v), -12.47393, 4.026069); v = (v + 12.47393) / 16.5; vec3 x2 = v * v, x4 = x2 * x2;
     v = 15.5 * x4 * x2 - 40.14 * x4 * v + 31.96 * x4 - 6.868 * x2 * v + .4298 * x2 + .1191 * v - .00232;
     float l = dot(v, vec3(.2126, .7152, .0722)); v = l + (pow(max(v * vec3(1.02, 1.0, .985), 0.), vec3(1.27)) - l) * 1.20;
     const mat3 I = mat3(1.19687900512017, -.0528968517574562, -.0529716355144438, -.0980208811401368, 1.15190312990417, -.0980434501171241, -.0990297440797205, -.0989611768448433, 1.15107367264116); return clamp(I * v, 0., 1.); }
-  void main(){ vec2 c = vUv - .5; float r2 = dot(c * vec2(uA, 1.) / uA, c * vec2(uA, 1.) / uA), k = r2 * .0012; vec3 q = sharp(vUv); q.r += texture2D(tDiffuse, vUv - c * k).r - texture2D(tDiffuse, vUv).r; q.b += texture2D(tDiffuse, vUv + c * k).b - texture2D(tDiffuse, vUv).b; q = max(q, 0.);
-    q *= uEx * (1. - smoothstep(.12, .70, r2 * (1.5 + .5 * uAim)) * (.34 + .10 * uAim)); vec3 o = agx(q); float g = dot(o, vec3(.3, .6, .1)); o = mix(o, vec3(g * 1.05, g * .42, g * .38), uHurt * smoothstep(.02, .30, r2) * .85);
+  void main(){ vec2 c = vUv - .5; float r2 = dot(c * vec2(uA, 1.) / uA, c * vec2(uA, 1.) / uA), k = r2 * .0012; vec3 q = sharp(vUv); q.r += texture2D(tDiffuse, vUv - c * k).r - texture2D(tDiffuse, vUv).r; q.b += texture2D(tDiffuse, vUv + c * k).b - texture2D(tDiffuse, vUv).b; if (uBl > .02) q = near(vUv, q); q = max(q, 0.);
+    q *= uEx * (1. - smoothstep(.12, .70, r2 * (1.5 + .5 * uAim)) * (.34 + .10 * uAim)); vec3 o = agx(q); o = o * uGain + uLift * (1. - o); o = mix(o, o * o * (3. - 2. * o), uCS.x); float g = dot(o, vec3(.3, .6, .1)); o = max(mix(vec3(g), o, uCS.y), 0.); o = mix(o, vec3(g * 1.05, g * .42, g * .38), uHurt * smoothstep(.02, .30, r2) * .85);
     o += (h(vUv * vec2(1913., 1077.) + fract(uT) * 61.) - .5) * .014 * (1. - g * .6); o = mix(o, vec3(g), uGray);
     if (uNV > .001) { // 야간투시경: 두 눈 관, 형광막, 어두울수록 자글거림
       vec2 e = vec2((vUv.x - .5) * uA, vUv.y - .5); float m1 = length(e - vec2(-.24, 0.)), m2 = length(e - vec2(.24, 0.)), m = min(m1, m2), mask = smoothstep(.60, .50, m); vec2 px = floor(vUv / uP * .5); float L = dot(max(sharp(vUv), 0.), vec3(.30, .55, .15)) * uNG; float n1 = h(px * .00131 + fract(uT * 1.7)), n2 = h(px * .00173 + fract(uT * 2.3) + .37); L = L * (.84 + .32 * n1) + pow(n2, 60.) * .4 * (1. - smoothstep(.0, .8, L)) + .012; L = pow(1. - exp(-L * 1.1), .72); L *= .93 + .07 * sin(vUv.y / uP.y * 1.6); vec3 nv = mix(vec3(.05, .20, .10), vec3(.62, 1., .74), smoothstep(.1, 1., L)) * L * 1.06; o = mix(o, nv * mask * (1. - .35 * smoothstep(.2, .55, m)), uNV); }
@@ -58,7 +61,7 @@ const LENS = {
 class LensPass extends Pass {
   constructor() { super(); this.m = new T.ShaderMaterial({ ...LENS, uniforms: T.UniformsUtils.clone(LENS.uniforms), depthTest: false, depthWrite: false }); this.q = new FullScreenQuad(this.m); }
   get u() { return this.m.uniforms; }
-  render(r, write, read) { this.u.tDiffuse.value = read.texture; r.setRenderTarget(this.renderToScreen ? null : write); this.q.render(r); }
+  render(r, write, read) { this.u.tDiffuse.value = read.texture; this.u.tDepth.value = read.depthTexture; r.setRenderTarget(this.renderToScreen ? null : write); this.q.render(r); }
 }
 
 export class View {
@@ -74,6 +77,8 @@ export class View {
   scope(tanHalf, size, prep) {
     if (!this.sRT) { this.sRT = new T.WebGLRenderTarget(size, size, { type: T.HalfFloatType, samples: 2, generateMipmaps: false }); this.sCam = new T.PerspectiveCamera(10, 1, 0.3, 400); } if (this.sRT.width !== size) this.sRT.setSize(size, size); const c = this.sCam, r = this.r; this.cam.updateMatrixWorld(); c.position.setFromMatrixPosition(this.cam.matrixWorld); c.quaternion.setFromRotationMatrix(this.cam.matrixWorld); c.fov = (Math.atan(tanHalf) * 360) / Math.PI; c.updateProjectionMatrix(); c.updateMatrixWorld(); prep?.(c); r.setRenderTarget(this.sRT); r.autoClear = false; r.clear(); r.render(this.scene, c); r.setRenderTarget(null); return this.sRT.texture;
   }
+  // 맵과 시간마다 다른 색감 [밝은 곳의 색, 어두운 곳의 색, 명암, 진하기]
+  look(map, night) { const [g, l, c, s] = night ? { metro: [[0.96, 1.0, 1.05], [0, 0.003, 0.008], 0.14, 0.98] }[map] || [[0.94, 0.99, 1.07], [0, 0.002, 0.012], 0.12, 0.96] : { warehouse: [[1.035, 1.0, 0.945], [0.003, 0.001, 0.004], 0.18, 1.06], yard: [[1.015, 1.0, 0.98], [0, 0.002, 0.009], 0.18, 1.08], village: [[1.045, 1.0, 0.925], [0.005, 0.001, 0], 0.16, 1.07], metro: [[0.985, 1.01, 0.985], [0, 0.004, 0.004], 0.20, 1.08] }[map] || [[1, 1, 1], [0, 0, 0], 0.1, 1]; const u = this.lens.u; u.uGain.value.set(...g); u.uLift.value.set(...l); u.uCS.value.set(c, s); }
   draw(t) { this.time = t; this.lens.u.uT.value = t; this.c.render(); }
 }
 export { T };

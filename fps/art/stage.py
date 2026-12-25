@@ -2,7 +2,7 @@
 좌표: x 오른쪽, y 안쪽(걸어 들어가는 쪽), z 위. 단위 m. 건물 조각은 전부 네모라서 빛 지도를 빈틈없이 깐다"""
 import bpy, sys, os, json, numpy as np; from math import sin, cos, pi, radians, atan2, hypot; from mathutils import Matrix, Vector
 W, L, H, RH = 13., 46., 6.2, 8.4; Q = []                                                           # 네모: (재질, 네 점, uv 크기, 빛 지도 밀도)
-MATS = ['floor', 'block', 'iron', 'steel', 'plaster', 'shutter', 'contain', 'glass', 'wood', 'dark', 'pipe', 'trim', 'ground', 'lampglow', 'skyglass', 'road', 'yard', 'brick', 'plain', 'lino', 'ceil', 'roof', 'door', 'paintw', 'white', 'fence', 'tankw', 'containr', 'containg', 'containw', 'floodglow']
+MATS = ['floor', 'block', 'iron', 'steel', 'plaster', 'shutter', 'contain', 'glass', 'wood', 'dark', 'pipe', 'trim', 'ground', 'lampglow', 'skyglass', 'road', 'yard', 'brick', 'plain', 'lino', 'ceil', 'roof', 'door', 'paintw', 'white', 'fence', 'tankw', 'containr', 'containg', 'containw', 'floodglow', 'ysign', 'yfol', 'ydec']
 def quad(m, a, b, c, d, den=1., uv=None): Q.append((m, [np.array(p, float) for p in (a, b, c, d)], den, uv))
 def box(m, x0, x1, y0, y1, z0, z1, den=1., skip=''):
     P = lambda x, y, z: (x, y, z)
@@ -90,7 +90,7 @@ def building():
     x0, y0, y1, h = 7.0, 20.0, 27.5, 3.0; door = (2.6, 3.7, 0, 2.15); win = (4.6, 6.7, 1.0, 2.1); T_ = .14
     wall('plaster', x0, y1, x0, y0, 0, h, [(7.5 - door[1], 7.5 - door[0], 0, 2.15), (7.5 - win[1], 7.5 - win[0], 1., 2.1)], out=True); wall('plaster', x0 + T_, y0 + T_, x0 + T_, y1 - T_, 0, h - .1, [(door[0] - T_, door[1] - T_, 0, 2.15), (win[0] - T_, win[1] - T_, 1., 2.1)], out=True)
     wall('plaster', x0, y0, W, y0, 0, h, out=True); wall('plaster', W, y0 + T_, x0 + T_, y0 + T_, 0, h - .1, out=True); wall('plaster', W, y1, x0, y1, 0, h, [(1.2, 2.3, 0, 2.15)], out=True); wall('plaster', x0 + T_, y1 - T_, W, y1 - T_, 0, h - .1, [(W - x0 - T_ - 2.3, W - x0 - T_ - 1.2, 0, 2.15)], out=True)
-    box('plaster', x0 - .05, W, y0 - .05, y1 + .05, h, h + .16, .8, 'b'); quad('plaster', (x0, y1, h - .1), (W, y1, h - .1), (W, y0, h - .1), (x0, y0, h - .1))
+    box('plaster', x0 - .05, W, y0 - .05, y1 + .05, h, h + .16, .8); quad('plaster', (x0, y1, h - .1), (W, y1, h - .1), (W, y0, h - .1), (x0, y0, h - .1))
     def jamb(ax, a, b, z0, z1, c0, c1):
         mid = np.array([(c0 + c1) / 2, (a + b) / 2, (z0 + z1) / 2])
         for q in ([(c0, a, z0), (c1, a, z0), (c1, a, z1), (c0, a, z1)], [(c0, b, z0), (c1, b, z0), (c1, b, z1), (c0, b, z1)], [(c0, a, z1), (c1, a, z1), (c1, b, z1), (c0, b, z1)], [(c0, a, z0), (c1, a, z0), (c1, b, z0), (c0, b, z0)]):
@@ -155,7 +155,7 @@ def dress():
     for x, y0, n in ((-9.4, 13.4, 4), (-9.4, 22.6, 4), (-6.9, 13.4, 3), (10.4, 13.2, 2)):
         for i in range(n):
             y = y0 + i * 1.16; P('steel_frame_shelves_01', x, y, 0, 90 + R.uniform(-1.5, 1.5))
-            for z in (.13, .73, 1.32, 1.92):
+            for z in (.132, .642, 1.148, 1.652):
                 for k in range(2):
                     if R.rand() < .52: q = R.choice(['cardboard_box_01', 'cardboard_box_01', 'plastic_crate_02', 'metal_toolbox']); P(q, x + R.uniform(-.03, .03), y - .27 + k * .54, z, 90 + R.uniform(-9, 9), .92 if q == 'cardboard_box_01' else 1)
     # 엄폐물: 콘크리트 방호벽
@@ -175,7 +175,7 @@ def dress():
     # 사무실 안
     P('metal_office_desk', 11.4, 22.4, 0, 90); P('worn_metal_rack', 12.5, 25.0, 0, 270); P('worn_metal_rack', 9.4, 20.5, 0, 0); P('cardboard_box_01', 11.5, 21.9, .79, 30); P('propane_tank', 7.6, 26.8, 0, 0); P('propane_tank', 8.0, 26.95, 0, 60)
     # 벽에 붙은 것
-    P('utility_box_02', -12.62, 17.2, 0, 90); P('utility_box_01', 12.6, 17.4, 0, 270); P('power_box_01', -12.78, 26.4, 1.3, 90); P('power_box_01', 12.78, 7.2, 1.35, 270); P('power_box_01', 6.92, 26.9, 1.35, 270); P('security_camera_01', -12.55, 2.4, 3.0, 60); P('security_camera_01', 12.55, 31.0, 3.0, 250); P('industrial_wall_lamp', 6.9, 23.15, 2.35, 270); P('industrial_wall_lamp', -3.4, 45.9, 3.1, 180); P('industrial_wall_lamp', 3.4, 45.9, 3.1, 180); P('korean_fire_extinguisher_01', 6.6, 19.7, 0, 0)
+    P('utility_box_02', -12.62, 17.2, 0, 90); P('utility_box_01', 12.6, 17.4, 0, 270); P('power_box_01', -12.78, 26.4, 1.3, 90); P('power_box_01', 12.78, 7.2, 1.35, 270); P('power_box_01', 6.80, 26.9, 1.35, 270); P('security_camera_01', -12.73, 2.4, 3.0, 90); P('security_camera_01', 12.73, 31.0, 3.0, 270); P('industrial_wall_lamp', 6.9, 23.15, 2.35, 270); P('industrial_wall_lamp', -3.4, 45.9, 3.1, 180); P('industrial_wall_lamp', 3.4, 45.9, 3.1, 180); P('korean_fire_extinguisher_01', 6.6, 19.7, 0, 0)
     # 천장 등: 켜진 것과 꺼진 것
     for i, (x, y) in enumerate([(e * 4.4, 5 + 6 * k) for k in range(7) for e in (-1, 1)]): P('caged_hanging_light', x, y, 4.98, 90 + R.uniform(-6, 6)); i % 3 != 1 and LIGHTS.append(('lamp', [x, y, 5.0]))
     LIGHTS.append(('bulb', [10.0, 23.6, 2.75])); LIGHTS.append(('wall', [6.72, 23.15, 2.5])); LIGHTS.append(('wall', [-3.4, 45.6, 3.25])); LIGHTS.append(('wall', [3.4, 45.6, 3.25]))
@@ -211,6 +211,7 @@ def assemble(name, lib_path, out_path):
         # 무늬 자리는 세상 좌표로: 이어지는 벽끼리 무늬가 맞는다. 각재는 길이 방향을 따른다
         big = m in ('floor', 'block', 'iron', 'plaster', 'shutter', 'ground', 'skyglass', 'road', 'yard', 'brick', 'plain', 'lino', 'ceil', 'roof', 'paintw', 'fence'); u = [(p[0], p[1]) if ax == 2 else (p[1], p[2]) if ax == 0 else (p[0], p[2]) for p in P] if big else [((p - P[0]) @ e + (i * .37) % 3, (p - P[0]) @ np.cross(n, e) + (i * .73) % 3) for p in P]
         if m == 'iron' and ax == 2: u = [(p[1], p[0]) for p in P]
+        if uv is not None: x0_, y0_, x1_, y1_ = uv; u = [(a_ * 16, 16 - b_ * 16) for a_, b_ in (((x0_, y0_), (x1_, y0_), (x1_, y1_), (x0_, y1_)) if not tri else ((x0_, y0_), (x1_, y0_), ((x0_ + x1_) / 2, y1_)))]  # 그림 한 장에서 오려 쓰는 재질
         if big and not tri:                                                                        # 4mm 씩 겹쳐 이음매로 빛이 새지 않게
             ex, ey = P[1] - P[0], P[3] - P[0]; ex, ey = ex / np.linalg.norm(ex) * .004, ey / np.linalg.norm(ey) * .004; V[k:] = [tuple(p) for p in (P[0] - ex - ey, P[1] + ex - ey, P[2] + ex + ey, P[3] - ex + ey)]
         x, y, w, h, t = at[i]; c = [(x + .5, y + .5), (x + w - .5, y + .5), (x + w - .5, y + h - .5), (x + .5, y + h - .5)]; c = [c[0], c[3], c[2], c[1]] if t else c; c = [(p / size, q / size) for p, q in c]; r = 3 if tri else 4; U0 += u[:r]; U1 += c[:r]
@@ -221,7 +222,7 @@ def assemble(name, lib_path, out_path):
         if n == 'old_tyre': c = Matrix.Rotation(radians(90), 4, 'X') @ Matrix.Translation((0, 0, -max(v[2] for v in b.bound_box) / 2))
         q.matrix_world = Matrix.Translation((x, y, z)) @ Matrix.Rotation(radians(r), 4, 'Z') @ Matrix.Scale(s, 4) @ c
     for b in lib.values(): b.hide_render = True; b.hide_set(True); b.location = (0, 0, -500)
-    bpy.context.scene['lights'] = json.dumps(LIGHTS); bpy.context.scene['props'] = json.dumps(PROPS); bpy.context.scene['zones'] = json.dumps(zones); bpy.context.scene['map'] = name; bpy.ops.wm.save_as_mainfile(filepath=out_path); print('삼각형', sum(len(p.vertices) - 2 for p in o.data.polygons), '+ 소품', sum(sum(len(p.vertices) - 2 for p in lib[n].data.polygons) for n, *_ in PROPS))
+    bpy.context.scene['lights'] = json.dumps(LIGHTS); bpy.context.scene['props'] = json.dumps(PROPS); bpy.context.scene['zones'] = json.dumps(zones); bpy.context.scene['map'] = name; extra = dict(flood=json.dumps(yard.SEED), navk='[100, 200]') if name == 'yard' else {}; [bpy.context.scene.__setitem__(k, v) for k, v in extra.items()]; bpy.ops.wm.save_as_mainfile(filepath=out_path); print('삼각형', sum(len(p.vertices) - 2 for p in o.data.polygons), '+ 소품', sum(sum(len(p.vertices) - 2 for p in lib[n].data.polygons) for n, *_ in PROPS))
 
 
 if __name__ == '__main__':

@@ -5,7 +5,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import mh, rig, 
 from mathutils import Vector; from mathutils.bvhtree import BVHTree; from PIL import Image
 K = 1.83 / 2.205; NK = 23
 MAP = {'root': 'hips', 'spine05': 'hips', 'spine04': 'spine', 'spine03': 'spine', 'spine02': 'chest', 'spine01': 'chest', 'neck01': 'neck', 'neck02': 'neck', 'neck03': 'neck', 'head': 'head', 'breast': 'chest', 'pelvis': 'hips', 'clavicle': 'clav', 'shoulder01': 'clav', 'upperarm01': 'arm', 'upperarm02': 'arm', 'lowerarm01': 'fore', 'lowerarm02': 'fore', 'wrist': 'hand', 'upperleg01': 'thigh', 'upperleg02': 'thigh', 'lowerleg01': 'shin', 'lowerleg02': 'shin', 'foot': 'foot', 'toe1-1': 'toe'}
-M = {n: i for i, n in enumerate(['shirt', 'pants', 'boot', 'knit', 'glove', 'helmet', 'vest', 'web', 'plastic', 'lens', 'mag', 'patch'])}
+M = {n: i for i, n in enumerate(['shirt', 'pants', 'boot', 'knit', 'glove', 'helmet', 'vest', 'web', 'plastic', 'lens', 'mag', 'patch', 'skin', 'hair', 'eye', 'coat', 'metal', 'plate', 'band', 'molle', 'pouch', 'ghil', 'hull', 'mask'])}
 
 
 def gweights(P):
@@ -25,13 +25,14 @@ def gweights(P):
 
 
 class Build:
-    def __init__(s): s.V, s.F, s.U, s.W, s.M = [], [], [], [], []; s.n = 0
-    def add(s, V, F, m, W, U=None, um=None):
+    """조각마다 부품 이름(mod)을 달아 둔다. 병종은 부품 이름의 묶음이다(outfit.py 의 OUT)"""
+    def __init__(s): s.V, s.F, s.U, s.W, s.M, s.X, s.G = [], [], [], [], [], [], []; s.n = 0; s.mod = 'base'
+    def add(s, V, F, m, W, U=None, um=None, x=None):
         """W: (n, NK) 또는 뼈 이름. U: 면마다 uv 가 다르면 (점번호로 나눠진) 것"""
         V = np.asarray(V, float); W = np.tile(np.eye(NK)[B[W]], (len(V), 1)) if isinstance(W, str) else W; T = []
         for f in F: T += [(f[0], f[i], f[i + 1]) for i in range(1, len(f) - 1)]
-        T = np.array([t for t in T if len(set(t)) == 3]); s.V.append(V); s.F.append(T + s.n); s.U.append(np.zeros((len(V), 2)) if U is None else U); s.W.append(W); s.M.append(np.full(len(V), M[m] if isinstance(m, str) else 0) if isinstance(m, str) else m); s.n += len(V)
-    def done(s): return [np.concatenate(x) for x in (s.V, s.F, s.U, s.W, s.M)]
+        T = np.array([t for t in T if len(set(t)) == 3]); s.V.append(V); s.F.append(T + s.n); s.U.append(np.zeros((len(V), 2)) if U is None else U); s.W.append(W); s.M.append(np.full(len(V), M[m] if isinstance(m, str) else 0) if isinstance(m, str) else m); s.X.append(np.zeros(len(V)) if x is None else np.asarray(x, float)); s.G.append(s.mod); s.n += len(V)
+    def done(s): return [np.concatenate(x) for x in (s.V, s.F, s.U, s.W, s.M, s.X)]
 
 
 def rbox(w, h, d, r=.006, seg=2, puff=0.):
@@ -78,10 +79,14 @@ def soldier(gun, tmp):
         Q = HV.copy()
         for i in idx: Q[i] = HV[i] * .45 + HV[nb[i]].mean(0) * .55
         HV = Q
-    HV += N * .0045; f = FB[(hd & (reg < 255))[FB].all(1)]; u, ix = np.unique(f, return_inverse=True); headV, headF = HV[u], ix.reshape(-1, 4); g = headF[(headV[headF][..., 1] < eye[1] + .074).all(1)]; u2, i2 = np.unique(g, return_inverse=True); O.add(*(lambda v, f, w: (v, f, 'knit', w))(*decim(headV[u2], i2.reshape(-1, 4), W[u][u2], .42)))
-    ch = (P[:, 1] > 1.24) & (np.abs(P[:, 0]) < .115) & ((P[:, 2] > -.02) | (P[:, 1] > 1.44)) & (reg < 255) & (W[:, [B['chest'], B['neck'], B['clavL'], B['clavR'], B['spine']]].sum(1) > .5); f = FB[ch[FB].all(1)]; u, ix = np.unique(f, return_inverse=True); O.add(*(lambda v, f, w: (v, f, 'knit', w))(*decim(P[u] + N[u] * .001, ix.reshape(-1, 4), W[u], .5)))
+    HV += N * .0045; f = FB[(hd & (reg < 255))[FB].all(1)]; u, ix = np.unique(f, return_inverse=True); u_head = u; headV, headF = HV[u], ix.reshape(-1, 4); g = headF[(headV[headF][..., 1] < eye[1] + .074).all(1)]; u2, i2 = np.unique(g, return_inverse=True); O.mod = 'bala'; O.add(*(lambda v, f, w: (v, f, 'knit', w))(*decim(headV[u2], i2.reshape(-1, 4), W[u][u2], .42)))
+    O.mod = 'base'; ch = (P[:, 1] > 1.24) & (P[:, 1] < 1.585) & (np.abs(P[:, 0]) < .115) & ((P[:, 2] > -.02) | (P[:, 1] > 1.44)) & (reg < 255) & (W[:, [B['chest'], B['neck'], B['clavL'], B['clavR'], B['spine']]].sum(1) > .5); f = FB[ch[FB].all(1)]; u, ix = np.unique(f, return_inverse=True); O.add(*(lambda v, f, w: (v, f, 'knit', w))(*decim(P[u] + N[u] * .001, ix.reshape(-1, 4), W[u], .5)))
     import hand; hit = hand.gun_distance(gun); hp = {}
-    for c, h in (('R', hand.right(hit)), ('L', hand.left(hit))):
+    def cradle():
+        """앞덮개를 밑에서 받친다: 손바닥은 위로, 손가락은 덮개를 가로질러 오른쪽을 감싼다. 손 크기는 병사에 맞춘다"""
+        hand.S = K * 1000; hit = lambda P: (P[:, 1] ** 4 + P[:, 2] ** 4) ** .25 - 27.; h = hand.Hand('L'); H = np.array([-300., 0, -29]); m = np.isin(np.argmax(h.W, 1), [h.bones.index(b) for b in ('metacarpal1', 'metacarpal2', 'metacarpal3', 'metacarpal4')]); f = lambda t: (h.place(H + [-26, 60, -62 + t], (.42, -.88, .20), (-.12, .20, .97), (-.80, .36, -.48)), hit(h.skin()[m]).min())[1]; t = next((t for t in np.arange(-50, 70, 1.5) if f(t) < 1.5), 0); f(t - 1.5); h.close(hit, (2, 3, 4, 5), 1.6, lim=((1.45, 1.15, .75),) * 5); [h.ang.__setitem__((h.bones.index(f'finger{a}-{b}'), 0), max(h.ang[h.bones.index(f'finger{a}-{b}'), 0], v)) for a in range(2, 6) for b, v in ((2, .20), (3, .80))]; h.reach(1, H + [14, 31, 16], (.75, -.05, .55), hit, x0=(.1, .1, .2, 0.), hi=(.8, .8, .8, .6), k=8.); print('받치는 손 밀기', t, '굽힘', [int(np.degrees(h.ang[h.bones.index(f'finger{a}-{b}'), 0])) for a in range(1, 6) for b in (1, 2, 3)]); return h
+    hL = hand.left(hit); w = hL.bones.index('wrist'); X = hL.fk(); hp['G'] = (X[w][0], X[w][0] @ hL.head[w] + X[w][1])
+    for c, h in (('R', hand.right(hit)), ('L', cradle())):
         if c == 'R': h.ang[h.bones.index('finger2-1')] = (radians(10), 0, 0); hand.fire(h, hit)
         w = h.bones.index('wrist'); X = h.fk(); R0, T0 = X[w]; hp[c] = (R0, R0 @ h.head[w] + T0); h.arm = R0 @ nz(h.head[0] - h.head[w]); V = (h.skin() - T0) @ R0; own = h.W[:, 1:].sum(1); J = r.J[B['hand' + c]]; V = (V - h.head[w]) / hand.S * K + J; q = V * 0; fn = np.cross(V[h.F[:, 1]] - V[h.F[:, 0]], V[h.F[:, 2]] - V[h.F[:, 0]]); [np.add.at(q, h.F[:, k], fn) for k in range(4)]; q /= np.linalg.norm(q, axis=1, keepdims=True) + 1e-9; g = np.zeros((len(V), NK)); g[:, B['hand' + c]] = own; g[:, B['fore' + c]] = 1 - own; O.add(*(lambda v, f, w: (v, f, 'glove', w))(*decim(V + q * .0022, h.F, g, .40)))
         if c == 'L':
@@ -104,29 +109,31 @@ def soldier(gun, tmp):
         f0 = y0 if callable(y0) else lambda u: y0 + 0 * u; f1 = y1 if callable(y1) else lambda u: y1 + 0 * u; us = np.concatenate([[-1], np.linspace(-1, 1, nx), [1]]); vs = np.concatenate([[0], np.linspace(0, 1, ny), [1]]); V = []
         for b, v in enumerate(vs):
             for a, u in enumerate(us): e = 0. if a in (0, nx + 1) or b in (0, ny + 1) else 1.; k = min(1., min((1 - abs(u)) / rim, min(v, 1 - v) * 2 / rim) if rim else 1.); k = e * (.55 + .45 * np.sqrt(max(0, 1 - (1 - k) ** 2))); t = t0 + (t1 - t0) * (u + 1) / 2; y = f0(u) + (f1(u) - f0(u)) * v; V.append(surf(t, y, base * e + th * k + puff * e * (1 - u * u) * 4 * v * (1 - v) - (.004 if not e else 0)))
-        n = nx + 2; V = np.array(V); F = [(b * n + a, b * n + a + 1, (b + 1) * n + a + 1, (b + 1) * n + a) for b in range(ny + 1) for a in range(n - 1)]; O.add(V, F, m, tw(V, mode))
-    def mount(V, F, m, t, y, off, tilt=0., mode='chest', roll=0.):
+        n = nx + 2; V = np.array(V); X_ = np.arctan2(V[:, 0], V[:, 2]) ; X_ = np.where(X_ < min(t0, t1) - .4, X_ + 2 * pi, X_); U = np.stack([(X_ - min(t0, t1)) * .172 + .05, V[:, 1] - .85], 1); F = [(b * n + a, b * n + a + 1, (b + 1) * n + a + 1, (b + 1) * n + a) for b in range(ny + 1) for a in range(n - 1)]; O.add(V, F, m, tw(V, mode), U)
+    def mount(V, F, m, t, y, off, tilt=0., mode='chest', roll=0., U=None):
         """물건을 몸 겉면에 바깥쪽을 보게 단다"""
-        c = surf(t, y, off); z = nz(np.array([sin(t), 0, cos(t)]) + 0); e = 1e-2; z = nz(np.cross(surf(t, y + e) - surf(t, y - e), surf(t + e, y) - surf(t - e, y))) * 1.; z = z if z @ [sin(t), 0, cos(t)] > 0 else -z; z = nz(z * .7 + np.array([sin(t), 0, cos(t)]) * .3); x = nz(np.cross([0, 1, 0], z)); y_ = np.cross(z, x); R = np.stack([x, y_, z], 1); cr, sr = cos(roll), sin(roll); V = V @ np.array([[cr, -sr, 0], [sr, cr, 0], [0, 0, 1]]).T; V = V @ R.T + c; O.add(V, F, m, tw(V, mode)); return R, c
+        c = surf(t, y, off); z = nz(np.array([sin(t), 0, cos(t)]) + 0); e = 1e-2; z = nz(np.cross(surf(t, y + e) - surf(t, y - e), surf(t + e, y) - surf(t - e, y))) * 1.; z = z if z @ [sin(t), 0, cos(t)] > 0 else -z; z = nz(z * .7 + np.array([sin(t), 0, cos(t)]) * .3); x = nz(np.cross([0, 1, 0], z)); y_ = np.cross(z, x); R = np.stack([x, y_, z], 1); cr, sr = cos(roll), sin(roll); V = V @ np.array([[cr, -sr, 0], [sr, cr, 0], [0, 0, 1]]).T; V0 = V; V = V @ R.T + c; O.add(V, F, m, tw(V, mode), pface(V0) if m == 'pouch' else U); return R, c
+    pface = lambda V: (V[:, :2] - V[:, :2].min(0)) / np.maximum(np.ptp(V[:, :2], axis=0), 1e-6) * .98 + .01  # 주머니 앞면의 그림 자리
     D = pi / 180
     ST = BVHTree.FromPolygons([tuple(p) for p in SV], [tuple(map(int, q)) for q in SF])
     # 방탄판 조끼: 앞판, 뒤판, 옆띠, 어깨끈
-    cut = lambda u: 1.480 - .085 * np.clip((abs(u) - .55) / .45, 0, 1) ** 1.3; patch(-50 * D, 50 * D, 1.135, cut, .030, 'vest', 18, 16, .10); patch(130 * D, 230 * D, 1.120, lambda u: 1.490 - .09 * np.clip((abs(u) - .55) / .45, 0, 1) ** 1.3, .030, 'vest', 18, 16, .10)
-    for s in (1, -1): patch(s * 44 * D, s * 136 * D, 1.13, 1.265, .013, 'vest', 14, 6, .10); [patch(s * 48 * D, s * 132 * D, y, y + .025, .0165, 'web', 14, 2, 0) for y in (1.142, 1.180, 1.218)]
-    for y in (1.300, 1.338, 1.376, 1.414): patch(-36 * D, 36 * D, y, y + .023, .0335, 'web', 12, 2, 0); patch(146 * D, 214 * D, y - .03, y - .007, .0335, 'web', 12, 2, 0)
+    O.mod = 'pc'; cut = lambda u: 1.480 - .085 * np.clip((abs(u) - .55) / .45, 0, 1) ** 1.3; patch(-50 * D, 50 * D, 1.135, cut, .030, 'molle', 18, 16, .10); patch(130 * D, 230 * D, 1.120, lambda u: 1.490 - .09 * np.clip((abs(u) - .55) / .45, 0, 1) ** 1.3, .030, 'molle', 18, 16, .10)
+    for s in (1, -1): patch(s * 44 * D, s * 136 * D, 1.13, 1.265, .021, 'molle', 14, 6, .10)
     for s in (1, -1):
         a, b = surf(s * 27 * D, 1.462, .029), surf(pi - s * 27 * D, 1.472, .029); k = ST.ray_cast(Vector((s * .098, 1.62, -.035)), Vector((0, -1, 0)), .4)[0]; top = np.array(k) + [0, .010, 0]; k2 = [np.array(ST.ray_cast(Vector((s * .097, 1.62, z)), Vector((0, -1, 0)), .4)[0]) + [0, .011, 0] for z in (.018, -.085)]; q = [a, k2[0] + [0, .002, .010], top, k2[1] + [0, .002, -.008], b]; C = np.array([[np.interp(t, [0, .25, .5, .75, 1], [p[k] for p in q]) for k in range(3)] for t in np.linspace(0, 1, 13)]); C = np.stack([np.convolve(np.pad(C[:, k], 1, mode='edge'), [.25, .5, .25], 'valid') for k in range(3)], 1); V = []; wd = np.array([1., 0, 0]) * .031
         for i, p in enumerate(C): d = nz(C[min(i + 1, 12)] - C[max(i - 1, 0)]); n = nz(np.cross(d, wd)); n = n if n @ (p - [0, 1.35, -.02]) > 0 else -n; V += [p - wd - n * .008, p - wd * .86 + n * .007, p + wd * .86 + n * .007, p + wd - n * .008]
         O.add(np.array(V), [(i * 4 + j, i * 4 + j + 1, i * 4 + j + 5, i * 4 + j + 4) for i in range(12) for j in range(3)], 'vest', 'chest')
     # 탄창 주머니 셋과 삐져나온 탄창
-    for i, t in enumerate((-29, 0, 29)): V, F = rbox(.078, .135, .034, .008, 2, .004); mount(V, F, 'vest', t * D, 1.205, .046); V, F = rbox(.064, .075, .023, .004, 1); mount(V, F, 'mag', t * D, 1.295, .044); V, F = rbox(.026, .150, .003, .001, 1); mount(V, F, 'web', t * D, 1.215, .0665); V, F = rbox(.079, .012, .036, .003, 1); mount(V, F, 'web', t * D, 1.265, .0475)
-    V, F = rbox(.115, .070, .022, .007, 2, .003); mount(V, F, 'vest', 0, 1.385, .046); V, F = rbox(.080, .045, .003, .001, 1); mount(V, F, 'patch', 0, 1.390, .0605)
-    V, F = rbox(.066, .150, .042, .008, 2, .003); mount(V, F, 'vest', 74 * D, 1.20, .036); V, F = rbox(.056, .070, .034, .005, 2); mount(V, F, 'plastic', 74 * D, 1.297, .034); c = surf(74 * D, 1.325, .034); O.add(*tube([c + [.012, 0, 0], c + [.016, .10, -.012], c + [.012, .20, -.035], c + [.0, .27, -.06]], .004, 6), 'plastic', 'chest'); V, F = rbox(.120, .150, .055, .012, 2, .006); mount(V, F, 'vest', -80 * D, 1.19, .040); V, F = rbox(.190, .170, .050, .014, 2, .008); mount(V, F, 'vest', pi, 1.22, .055); V, F = rbox(.045, .045, .002, .0006, 1); mount(V, F, 'patch', -80 * D, 1.205, .0745)
+    O.mod = 'mags'
+    for i, t in enumerate((-29, 0, 29)): V, F = rbox(.078, .135, .034, .008, 2, .004); mount(V, F, 'pouch', t * D, 1.205, .046); V, F = rbox(.064, .075, .023, .004, 1); mount(V, F, 'mag', t * D, 1.295, .044); V, F = rbox(.026, .150, .003, .001, 1); mount(V, F, 'web', t * D, 1.215, .0665); V, F = rbox(.079, .012, .036, .003, 1); mount(V, F, 'web', t * D, 1.265, .0475)
+    O.mod = 'admin'; V, F = rbox(.115, .070, .022, .007, 2, .003); mount(V, F, 'pouch', 0, 1.385, .046); V, F = rbox(.080, .045, .003, .001, 1); mount(V, F, 'patch', 0, 1.390, .0605)
+    O.mod = 'radio'; V, F = rbox(.066, .150, .042, .008, 2, .003); mount(V, F, 'pouch', 74 * D, 1.20, .036); V, F = rbox(.056, .070, .034, .005, 2); mount(V, F, 'plastic', 74 * D, 1.297, .034); c = surf(74 * D, 1.325, .034); O.add(*tube([c + [.012, 0, 0], c + [.016, .10, -.012], c + [.012, .20, -.035], c + [.0, .27, -.06]], .004, 6), 'plastic', 'chest'); O.mod = 'util'; V, F = rbox(.120, .150, .055, .012, 2, .006); mount(V, F, 'pouch', -80 * D, 1.19, .040); O.mod = 'hyd'; V, F = rbox(.190, .170, .050, .014, 2, .008); mount(V, F, 'pouch', pi, 1.22, .055)
     # 허리띠와 주머니
-    patch(-pi, pi, .955, 1.000, .010, 'web', 44, 2, 0, mode='belt')
-    for t, w_, h_, d_, y in ((62, .085, .110, .045, .945), (100, .070, .090, .040, .95), (-150, .140, .130, .060, .930), (150, .080, .100, .040, .95)): V, F = rbox(w_, h_, d_, .009, 2, .004); mount(V, F, 'vest', t * D, y, .030, mode='belt')
-    V, F = rbox(.044, .034, .010, .003, 1); mount(V, F, 'plastic', 0, .978, .014, mode='belt')
-    # 허벅지 권총집
+    O.mod = 'belt'; patch(-pi, pi, .955, 1.000, .023, 'web', 44, 2, 0, mode='belt')
+    O.mod = 'beltp'
+    for t, w_, h_, d_, y in ((62, .085, .110, .045, .945), (100, .070, .090, .040, .95), (-150, .140, .130, .060, .930), (150, .080, .100, .040, .95)): V, F = rbox(w_, h_, d_, .009, 2, .004); mount(V, F, 'pouch', t * D, y, .030, mode='belt')
+    O.mod = 'belt'; V, F = rbox(.044, .034, .010, .003, 1); mount(V, F, 'plastic', 0, .978, .027, mode='belt')
+    O.mod = 'holster'                                                                              # 허벅지 권총집
     th = r.J[B['thighR']]; kn = r.J[B['shinR']]; q = th * .62 + kn * .38; V, F = rbox(.036, .170, .062, .010, 2); O.add(V + q + [-.098, .0, .004], F, 'plastic', 'thighR'); V, F = rbox(.030, .085, .040, .009, 2); a = radians(-16); O.add(V @ np.array([[1, 0, 0], [0, cos(a), -sin(a)], [0, sin(a), cos(a)]]).T + q + [-.100, .115, -.018], F, 'mag', 'thighR')
     LT = BVHTree.FromPolygons([tuple(p) for p in SV], [tuple(map(int, q)) for q in SF])
     def ring(c, ax, y0, th_, h, m, bone, n=20, a0=0., a1=2 * pi, rim=0., rows=2, wt=None):
@@ -141,10 +148,11 @@ def soldier(gun, tmp):
         if wt: g[:, B[wt[0]]] = .5; g[:, B[wt[1]]] = .5
         else: g[:, B[bone]] = 1
         O.add(V, F, m, g)
+    O.mod = 'knee'
     for c in 'LR':
-        t0, k0, f0 = (r.J[B[x + c]] for x in ('thigh', 'shin', 'foot')); up = nz(t0 - f0); ring(k0, up, -.085, .024, .165, 'plastic', None, 13, -1.05, 1.05, .30, 9, ('thigh' + c, 'shin' + c)); ring(k0, up, .045, .005, .026, 'web', None, 20, wt=('thigh' + c, 'shin' + c)); ring(k0, up, -.075, .005, .026, 'web', None, 20, wt=('thigh' + c, 'shin' + c))
-    ring(q, nz(th - kn), .050, .005, .032, 'web', 'thighR'); ring(q, nz(th - kn), -.050, .005, .032, 'web', 'thighR')
-    # 방탄모
+        t0, k0, f0 = (r.J[B[x + c]] for x in ('thigh', 'shin', 'foot')); up = nz(t0 - f0); ring(k0, up, -.085, .024, .165, 'plastic', None, 13, -1.05, 1.05, .30, 9, ('thigh' + c, 'shin' + c)); ring(k0, up, .045, .011, .026, 'web', None, 20, wt=('thigh' + c, 'shin' + c)); ring(k0, up, -.075, .011, .026, 'web', None, 20, wt=('thigh' + c, 'shin' + c))
+    O.mod = 'holster'; ring(q, nz(th - kn), .050, .013, .032, 'web', 'thighR'); ring(q, nz(th - kn), -.050, .013, .032, 'web', 'thighR')
+    O.mod = 'helm'                                                                                  # 방탄모
     hv = headV[headV[:, 1] > eye[1] - .02]; c0 = np.array([0, eye[1] + .020, (hv[:, 2].min() + hv[:, 2].max()) / 2 - .002]); ra = np.array([np.abs(hv[:, 0]).max() + .021, hv[:, 1].max() - c0[1] + .024, (hv[:, 2].max() - hv[:, 2].min()) / 2 + .015]); print('머리 반지름', ra.round(3), '눈', eye.round(3))
     def shell(az, h, off=0.):
         """az 앞이 0, h: 0 꼭대기 ~ 1 테두리 높이 0. 살짝 각진 타원"""
@@ -161,15 +169,15 @@ def soldier(gun, tmp):
         O.add(np.array(V), [(b * (nx + 2) + a, (b + 1) * (nx + 2) + a, (b + 1) * (nx + 2) + a + 1, b * (nx + 2) + a + 1) for b in range(ny + 1) for a in range(nx + 1)], m, 'head')
     for s in (1, -1): a0, a1 = sorted((s * 64 * D, s * 106 * D)); hpatch(a0, a1, .60, .69, .010, 'plastic', 8, 2); a0, a1 = sorted((s * 40 * D, s * 100 * D)); hpatch(a0, a1, .30, .50, .003, 'patch', 9, 3)
     hpatch(-16 * D, 16 * D, .60, .80, .010, 'plastic', 6, 4); hpatch(-9 * D, 9 * D, .54, .84, .016, 'plastic', 4, 4); hpatch(150 * D, 210 * D, .55, .85, .004, 'patch', 8, 4); a = .16; hpatch(-2.6, 2.6, .10, .20, .002, 'patch', 14, 3)
-    # 귀 덮개, 고글, 턱끈
+    O.mod = 'ears'                                                                                  # 귀 덮개, 고글, 턱끈
     HT = BVHTree.FromPolygons([tuple(p) for p in headV], [tuple(map(int, q)) for q in headF]); hc = np.array([0, 0, c0[2]])
     def face(t, y, off): d = np.array([sin(t), 0, cos(t)]); o = np.array([0, y, c0[2]]); k = HT.ray_cast(Vector(o + d * .3), Vector(-d), .3); return o + d * ((.3 - k[3] if k[0] is not None else .08) + off)
     for s in (1, -1):
         e = face(s * 92 * D, eye[1] - .012, .0); V, F = rbox(.044, .078, .066, .016, 3); O.add(V + [e[0] + s * .010, e[1], e[2]], F, 'plastic', 'head'); V, F = rbox(.008, .050, .040, .003, 1); O.add(V + [e[0] + s * .034, e[1], e[2]], F, 'patch', 'head'); V, F = tube([[e[0] + s * .024, e[1] + .035, e[2]], [e[0] + s * .026, e[1] + .062, e[2] + .004], shell(s * 86 * D, .66, .004)], .005, 6); O.add(V, F, 'plastic', 'head')
-        ch = np.array([0, eye[1] - .118, headV[np.abs(headV[:, 1] - eye[1] + .112) < .012][:, 2].max() - .012]); V = []; Q = [shell(s * 62 * D, rimh(62 * D) - .02, -.006), face(s * 66 * D, eye[1] - .045, .004), face(s * 52 * D, eye[1] - .088, .005), ch + [s * .018, -.006, 0]]
-        C = np.array([[np.interp(t, [0, .35, .72, 1], [p[k] for p in Q]) for k in range(3)] for t in np.linspace(0, 1, 9)]); V, F = tube(C, .0085, 6, .28); O.add(V, F, 'web', 'head')
-    V, F = rbox(.050, .022, .020, .007, 2); O.add(V + ch + [0, -.006, -.002], F, 'plastic', 'head')
-    gy = eye[1] + .004; n = 21; tt = np.linspace(-58, 58, n) * D; top = lambda u: .030 - .010 * abs(u) ** 3; bot = lambda u: -.031 + .016 * np.exp(-(u / .16) ** 2) + .006 * abs(u) ** 3; rad = lambda t: np.array([sin(t) * .088, 0, cos(t) * .070 + .034])                                             # 고글 면은 얼굴 앞을 감싼 매끈한 곡면
+        O.mod = 'strap'; ch = np.array([0, eye[1] - .118, headV[np.abs(headV[:, 1] - eye[1] + .112) < .012][:, 2].max() - .012]); V = []; Q = [shell(s * 62 * D, rimh(62 * D) - .02, -.006), face(s * 66 * D, eye[1] - .045, .004), face(s * 52 * D, eye[1] - .088, .005), ch + [s * .018, -.006, 0]]
+        C = np.array([[np.interp(t, [0, .35, .72, 1], [p[k] for p in Q]) for k in range(3)] for t in np.linspace(0, 1, 9)]); V, F = tube(C, .0085, 6, .28); O.add(V, F, 'web', 'head'); O.mod = 'ears'
+    O.mod = 'strap'; V, F = rbox(.050, .022, .020, .007, 2); O.add(V + ch + [0, -.006, -.002], F, 'plastic', 'head')
+    O.mod = 'gogg'; gy = eye[1] + .004; n = 21; tt = np.linspace(-58, 58, n) * D; top = lambda u: .030 - .010 * abs(u) ** 3; bot = lambda u: -.031 + .016 * np.exp(-(u / .16) ** 2) + .006 * abs(u) ** 3; rad = lambda t: np.array([sin(t) * .088, 0, cos(t) * .070 + .034])                                             # 고글 면은 얼굴 앞을 감싼 매끈한 곡면
     zf = max(face(0, gy + .012, 0)[2], face(0, gy + .028, 0)[2]); of = np.array([0, gy, zf - .104 + .024]); G = lambda t, y, k: of + rad(t) * [1 + k * 11, 1, 1] + [0, y, k]; V = []
     for t in tt: u = t / (58 * D); V += [G(t, bot(u) + (top(u) - bot(u)) * v, .0015 * (1 - (2 * v - 1) ** 2)) for v in np.linspace(.08, .92, 5)]
     O.add(np.array(V), [(i * 5 + j, (i + 1) * 5 + j, (i + 1) * 5 + j + 1, i * 5 + j + 1) for i in range(n - 1) for j in range(4)], 'lens', 'head')
@@ -177,29 +185,51 @@ def soldier(gun, tmp):
     for t, y in loop: s_ = 1 if y > 0 else -1; V += [G(t, y - s_ * .004, .002), G(t, y, .0045), G(t, y + s_ * .0045, .001), G(t, y + s_ * .002, -.026)]
     F = [(i * 4 + j, i * 4 + j + 1, ((i + 1) % m_) * 4 + j + 1, ((i + 1) % m_) * 4 + j) for i in range(m_) for j in range(3)]; O.add(np.array(V), F, 'plastic', 'head'); V = []
     for i in range(26): t = (60 + 240 * i / 25) * D; y = gy + .004 + .030 * sin(pi * i / 25); p = [shell(t, .74, .004), shell(t, .86, .004)] if 14 < 0 else None; q0 = [np.array([sin(t) * (ra[0] + .004), y + e, c0[2] + cos(t) * (ra[2] + .004)]) for e in (-.014, .014)]; V += q0
-    O.add(np.array(V), [(i * 2, i * 2 + 1, i * 2 + 3, i * 2 + 2) for i in range(25)], 'web', 'head'); return O, r, hp, P
+    O.add(np.array(V), [(i * 2, i * 2 + 1, i * 2 + 3, i * 2 + 2) for i in range(25)], 'web', 'head'); import outfit; from types import SimpleNamespace; outfit.more(SimpleNamespace(**locals())); return O, r, hp, P
 
 
 def finish(O):
-    """바깥을 보게 면을 맞추고, 법선과 가림을 잰다"""
-    V, F, U, W, MI = O.done(); at = 0; fl = 0
+    """바깥을 보게 면을 맞추고, 법선과 가림을 잰다. 가림은 그 부품이 처음 쓰이는 차림을 입은 채로 잰다"""
+    import outfit; V, F, U, W, MI, X = O.done(); at = 0; fl = 0; names = list(dict.fromkeys(O.G)); FG = np.concatenate([np.full(len(f), names.index(g)) for f, g in zip(O.F, O.G)]); VG = np.concatenate([np.full(len(v), names.index(g)) for v, g in zip(O.V, O.G)])
+    c = V[F_ := np.concatenate(O.F)].mean(1); names.append('hip'); FG[(MI[F_] == M['pants']).all(1) & (c[:, 1] > .60) & (c[:, 1] < 1.05) & (np.abs(np.arctan2(c[:, 0], c[:, 2])) > np.where(c[:, 1] > .86, 15, 27) * pi / 180)] = len(names) - 1                                   # 긴 겉옷에 가려지는 바지. 겉옷을 입으면 뺀다
     for v, f in zip(O.V, O.F):                                                                         # 조각마다: 안쪽을 보는 면이 많으면 뒤집는다
         c = v.mean(0); a, b, d = V[f[:, 0]], V[f[:, 1]], V[f[:, 2]]; n = np.cross(b - a, d - a); vol = (np.cross(a - c, b - c) * (d - c)).sum(); ax = np.array([0, 1.2, -.01]); k = ((a + b + d) / 3 - np.array([0, 0, -.01])); k[:, 1] = 0; out = (n * k).sum() if len(np.unique(f)) > 2 else 1
         s = vol if abs(vol) > abs(out) * .05 else out
         if s < 0: f[:] = f[:, ::-1]; fl += 1
     F = np.concatenate(O.F); fn = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); key = np.round(V, 4); _, ix = np.unique(np.concatenate([key, MI[:, None]], 1), axis=0, return_inverse=True); ix = ix.reshape(-1); N = np.zeros((ix.max() + 1, 3)); [np.add.at(N, ix[F[:, k]], fn) for k in range(3)]; N = N[ix]; N /= np.linalg.norm(N, axis=1, keepdims=True) + 1e-12
-    T = BVHTree.FromPolygons([tuple(p) for p in V], [tuple(map(int, f)) for f in F]); rs = np.random.RandomState(5); D = rs.normal(size=(36, 3)); D /= np.linalg.norm(D, axis=1, keepdims=True); ao = np.zeros(len(V))
+    rs = np.random.RandomState(5); D = rs.normal(size=(RAYS, 3)); D /= np.linalg.norm(D, axis=1, keepdims=True); ao = np.zeros(len(V)); TT = {}; VL = [tuple(p) for p in V]
+    def tree(g):
+        k = ('base', 0) if names[g] in ('base', 'hip') else next(((n, i) for n, L in outfit.OUT.items() for i, x in enumerate(L) if names[g] in x), None); k = k or ('shield', 0)
+        if k not in TT: on = np.isin(FG, [names.index(m) for m in (outfit.BASE_ON if k[0] == 'base' else outfit.OUT[k[0]][k[1]]) if m in names]); TT[k] = BVHTree.FromPolygons(VL, [tuple(map(int, f)) for f in F[on]])
+        return TT[k]
     for i in range(len(V)):
-        e = D + N[i] * 1.03; e /= np.linalg.norm(e, axis=1, keepdims=True); p = Vector(V[i] + N[i] * .0015); ao[i] = np.mean([1. if (h := T.ray_cast(p, Vector(x), .35))[0] is None else min(1., h[3] / .35) ** .6 for x in e])
-    print('점', len(V), '삼각형', len(F), '뒤집은 조각', fl, '가림', ao.mean().round(2)); return V, F, U, W, MI, N, ao
+        T = tree(VG[i]); e = D + N[i] * 1.03; e /= np.linalg.norm(e, axis=1, keepdims=True); p = Vector(V[i] + N[i] * .0015); ao[i] = np.mean([1. if (h := T.ray_cast(p, Vector(x), .35))[0] is None else min(1., h[3] / .35) ** .6 for x in e])
+    print('점', len(V), '삼각형', len(F), '뒤집은 조각', fl, '가림', ao.mean().round(2), {n: int((FG == i).sum()) for i, n in enumerate(names)}); return dict(V=V, F=F, U=U, W=W, M=MI, N=N, ao=ao, X=X, FG=FG, names=np.array(names))
+
+
+RAYS = int(os.environ.get('RAYS', 36))
+
+
+def lod(O, table, base, small, keep):
+    """가벼운 몸. table: 재질마다 남길 비율, small: 이보다 작은 조각은 뺀다, keep: 삼베 가닥은 몇 개에 하나"""
+    from scipy.spatial import cKDTree; L = Build(); g = 0
+    for v, f, w, m, u, x, n, k0 in zip(O.V, O.F, O.W, O.M, O.U, O.X, O.G, np.cumsum([0] + [len(v) for v in O.V])):
+        L.mod = n; f = f - k0; q = int(m.max()); r = table.get(q, base)
+        if q == M['ghil']:
+            g += 1
+            if g % keep == 0: L.add((v - v.mean(0)) * [1 + .25 * (keep - 1), 1.1, 1 + .25 * (keep - 1)] + v.mean(0), f, m, w, u, None, x)
+            continue
+        if q == M['hair'] and not .45 < x.max() < .80: continue
+        if np.linalg.norm(np.ptp(v, axis=0)) < small: continue
+        if len(f) < 24 and base > .3: L.add(v, f, m, w, u, None, x); continue
+        try: v2, f2, w2 = decim(v, f, w, max(r, 8 / len(f)))
+        except Exception as e: print('못 줄임', n, e); continue
+        i = cKDTree(v).query(v2)[1]; len(f2) and L.add(v2, f2, m[i], w2, u[i], None, x[i])
+    return L
 
 
 if __name__ == '__main__':
-    gun, tmp, out = sys.argv[1:4]; O, r, hp, P = soldier(gun, tmp); V, F, U, W, MI, N, ao = finish(O); np.savez(f'{tmp}/soldier.npz', V=V, F=F, U=U, W=W, M=MI, N=N, ao=ao); import pickle
-    L = Build()                                                                                    # 멀리 있을 때 쓰는 가벼운 몸
-    for v, f, w, m, u, k0 in zip(O.V, O.F, O.W, O.M, O.U, np.cumsum([0] + [len(v) for v in O.V])):
-        f = f - k0; k = {M['boot']: .22, M['knit']: .25, M['glove']: .30}.get(int(m[0]), .45)
-        if int(m.max()) <= 1 or len(f) < 40: L.add(v, f, m, w, u); continue
-        v2, f2, w2 = decim(v, f, w, k); from scipy.spatial import cKDTree; i = cKDTree(v).query(v2)[1]; L.add(v2, f2, m[i], w2, u[i])
-    V, F, U, W, MI, N, ao = finish(L); np.savez(f'{tmp}/soldier_lo.npz', V=V, F=F, U=U, W=W, M=MI, N=N, ao=ao)
+    gun, tmp, out = sys.argv[1:4]; sys.modules['soldier'] = sys.modules['__main__']; O, r, hp, P = soldier(gun, tmp); np.savez(f'{tmp}/soldier.npz', **finish(O)); import pickle
+    np.savez(f'{tmp}/soldier_lo.npz', **finish(lod(O, {M['boot']: .22, M['knit']: .25, M['glove']: .30, M['shirt']: .75, M['pants']: .75, M['skin']: .30, M['eye']: .25, M['pouch']: .35, M['metal']: .30, M['hull']: .35, M['coat']: .5}, .42, .02, 2)))
+    np.savez(f'{tmp}/soldier_mi.npz', **finish(lod(O, {M['boot']: .06, M['knit']: .06, M['glove']: .06, M['shirt']: .16, M['pants']: .16, M['skin']: .05, M['eye']: .05, M['pouch']: .10, M['coat']: .16, M['plate']: .16}, .12, .055, 5)))
     pickle.dump(dict(J=r.J, F=r.F, hp=hp, hip_h=r.hip_h), open(f'{tmp}/soldier.pkl', 'wb'))
