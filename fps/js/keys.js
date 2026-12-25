@@ -1,6 +1,6 @@
 // 키 바꾸기. 게임 안에서는 늘 처음 키 이름(KeyR 이 재장전)으로 부르고, 여기서 실제로 누른 키를 그 이름으로 옮긴다
 const el = (t, c, s) => { const e = document.createElement(t); if (c) e.className = c; if (s !== undefined) e.textContent = s; return e; };
-export const ACT = { KeyW: '앞으로', KeyS: '뒤로', KeyA: '왼쪽으로', KeyD: '오른쪽으로', ShiftLeft: '달리기', KeyC: '앉기, 미끄러지기', Space: '점프, 뛰어넘기', KeyQ: '왼쪽으로 내밀기', KeyE: '오른쪽으로 내밀기', KeyR: '재장전', KeyF: '줍기, 해체, 총 살펴보기', KeyX: '붕대', KeyV: '칼', KeyG: '던지기, 장비 쓰기', Digit3: '던질 것 고르기', Digit1: '주무장', Digit2: '보조무장', KeyB: '연발 단발', KeyT: '손전등', KeyN: '야간투시경', Tab: '목표까지 길 보기', KeyH: '분대 명령', Digit4: '정찰 무인기', Digit5: '박격포' };
+export const ACT = { KeyW: '앞으로', KeyS: '뒤로', KeyA: '왼쪽으로', KeyD: '오른쪽으로', ShiftLeft: '달리기', KeyC: '앉기, 미끄러지기', Space: '점프, 뛰어넘기', KeyQ: '왼쪽으로 내밀기', KeyE: '오른쪽으로 내밀기', KeyR: '재장전', KeyF: '줍기, 문, 해체, 총 살펴보기', KeyX: '붕대', KeyV: '칼', KeyG: '던지기, 장비 쓰기', Digit3: '던질 것 고르기', Digit1: '주무장', Digit2: '보조무장', KeyB: '연발 단발', KeyT: '손전등', KeyN: '야간투시경', Tab: '목표까지 길 보기', KeyH: '분대 명령', Digit4: '정찰 무인기', Digit5: '박격포' };
 const NAME = { Space: 'Space', Tab: 'Tab', ShiftLeft: 'Shift', ShiftRight: '오른쪽 Shift', AltLeft: 'Alt', AltRight: '오른쪽 Alt', CapsLock: 'Caps Lock', Enter: 'Enter', Backspace: '지우기', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Backquote: '`', Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']', Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/', Backslash: '\\' };
 export const label = c => NAME[c] || c.replace(/^Key|^Digit/, '').replace(/^Numpad/, '숫자판 ');
 export class Keys {
