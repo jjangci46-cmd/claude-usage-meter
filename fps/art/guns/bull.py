@@ -7,7 +7,7 @@ from mp5 import screw as slot
 from m870 import settle
 from p90 import slab, thru, sdf, ease
 NAME = '불펍 돌격소총'; DEFAULT = dict(front='std', stock='std', mag='30', iron='std')
-PO, PT, PX, PH, AN, ST, SS, CO, BR, RU = 'poly', 'poly', 'polytex', 'phos', 'anod', 'steel', 'stainless', 'copper', 'brass', 'rubber'
+PO, PT, PH, AN, ST, SS, CO, BR, RU = 'poly', 'poly', 'phos', 'anod', 'steel', 'stainless', 'copper', 'brass', 'rubber'
 ZT, EYE, HI, LO, MB = 53.0, 77.0, 25.6, 22.8, 62.0                                                    # 윗레일, 가늠선, 몸통의 넓은 곳과 좁은 곳 반너비, 탄창을 옮기는 거리
 SOCKETS = {'optic': (214, 0, ZT), 'optic0': (196, 0, ZT), 'optic1': (236, 0, ZT), 'irons': (270, 0, EYE), 'eject': (394, -25, 9), 'grip': (251.5, 0, -62), 'gripend': (259.5, 0, -132), 'trigger': (196.6, 0, -48), 'maggrab': (393, 0, -112), 'butt': (585, 0, -15)}
 for _k, _m in (('std', 47), ('long', -37)): SOCKETS.update({f'front/{_k}:muzzle': (_m, 0, 0), f'front/{_k}:under': (98, 0, -37.6), f'front/{_k}:right': (92, -33.0, -4), f'front/{_k}:left': (92, 33.0, -4), f'front/{_k}:top': (104, 0, 38.6), f'front/{_k}:hold': (104, 0, -37.6)})
@@ -46,15 +46,11 @@ def patch(n, m, P, h, e, nu=14, nv=6, r=1.6):
 
 
 def shell():
-    E = []
-    for P in (HIGH,):                                                                               # 턱을 따라 점을 촘촘히
-        for a, b in zip(P, P[1:]):
-            a, b = Vector((min(a[0], 577), a[1])), Vector((min(b[0], 577), b[1])); l = (b - a).length
-            if l < 1e-6 or max(a.x, b.x) < 101: continue
-            t = (b - a) / l; k = max(1, int(l / 7))
-            E += [tuple(a + t * (l * (i + .5) / k) + Vector((-t.y, t.x)) * d) for i in range(k) for d in (-7.5, -4.6, -2.6, -1.6, -.6, .6, 1.7, 2.8, 4.8)]
+    Q = np.array([(min(a, 577.), b) for a, b in HIGH]); l = np.r_[0, np.cumsum(np.hypot(*np.diff(Q, axis=0).T))]; ok = np.r_[True, np.diff(l) > 1e-6]; Q, l = Q[ok], l[ok]; at = lambda t: np.array([np.interp(t, l, Q[:, 0]), np.interp(t, l, Q[:, 1])]); E = []
+    for t in np.arange(2, l[-1], 4.2):                                                             # 턱을 따라 점을 고르게 놓는다
+        p, d = at(t), at(t + 1.5) - at(t - 1.5); d /= np.hypot(*d); 0 if p[0] < 101 else E.extend(tuple(p + np.array([-d[1], d[0]]) * q) for q in (-7.5, -4.6, -2.6, -1.6, -.6, .6, 1.7, 2.8, 4.8))
     E += [(float(np.interp(z, *EDGE)) - d, z) for z in np.arange(-32, 14, 4.) for d in (-.8, 0, .9, 1.8, 2.6, 3.4)]
-    E += [(a, b) for a in np.arange(150, 292, 4.6) for b in np.arange(-139, 14, 4.6) if min(math.hypot(a - p, b - q) for p, q in E[-114:]) > 2.4]; o = slab('shell', OUT, [TRIG, SLIT], width, soft, PT, lines=E, grid=11, gap=5)
+    E += [(a, b) for a in np.arange(150, 352, 4.6) for b in np.arange(-139, 14, 4.6) if (a < 292 or -30 < b < 6) and min(math.hypot(a - p, b - q) for p, q in E) > 2.0]; o = slab('shell', OUT, [TRIG, SLIT], width, soft, PT, lines=E, grid=11, gap=5)
     cut(o, box('c', 348, 520, -18.4, 18.4, -3.4, 21.0, PT)); cut(o, prism('c', [(352, -50), (352, -90), (412.6, -90), (412.6, -20), (352, -20)], PT, -13.4, 13.4)); cut(o, box('c', 352, 412.6, -12.4, 12.4, -30, 6, PT)); cut(o, box('c', 188, 214, -5.0, 5.0, -40, -16, PT))
     for e in (-1, 1):
         cut(o, lathe('c', [(e * (surf(268.6, -79.8) - 1.2), 4.1), (e * 40, 4.1)], PT, at=(-265.6, 0, -79.8), axis='y', seg=28)); y = lambda d: (e * (HI - d), e * 40); yl = lambda d: (e * (LO - d), e * 40)
@@ -81,8 +77,8 @@ def trims():
         for i, (a, b) in enumerate(P): d = (Vector(P[min(i + 1, n - 1)]) - Vector(P[max(i - 1, 0)])).normalized(); k = 1.5 * min(1, i / 3, (n - 1 - i) / 2) + .05; R_.append([(-(a - q * d.y), e * (LO + h * k / 1.5), b + q * d.x) for q, h in ((-2.2, -1.2), (-1.7, .9), (-.7, 1.5), (.7, 1.5), (1.7, .9), (2.2, -1.2))])
         L.append(weighted(loft('rim', R_, PT))); L.append(fin(prism('ridge', [(461.0, -18), (459.4, -18), (460.4, -69, 1), (463.6, -69, 1)], PT, *y(LO - 1, LO + .9)), .7, 2))
         # 손잡이 옆판의 가로 무늬
-        F = lambda z: float(np.interp(-z, [44, 60, 80, 100, 120, 133], [233.6, 236.0, 239.4, 243.0, 245.6, 246.6])); B = lambda z: float(np.interp(-z, [44, 60, 80, 100, 120, 133], [259.4, 265.0, 270.0, 274.0, 276.8, 277.4])); L.append(patch('gp', PX, ((F(-43.4), -43.4), (B(-43.4), -43.4), (B(-133), -133), (F(-133), -133)), .45, e, 12, 26, 2.0))
-        for i, z in enumerate((-49.4, -59.4, -69.4, -79.8, -90.2, -100.6, -111.2, -122.0)): L.append(patch('gr', PX, ((F(z) + 1.4, z + 3.3), ((B(z) - 2.4) if i != 3 else 259.0, z + 3.3), ((B(z) - 2.0) if i != 3 else 259.0, z - 3.3), (F(z) + 1.8, z - 3.3)), 1.15, e, 9, 3, 1.4))
+        F = lambda z: float(np.interp(-z, [44, 60, 80, 100, 120, 133], [233.6, 236.0, 239.4, 243.0, 245.6, 246.6])); B = lambda z: float(np.interp(-z, [44, 60, 80, 100, 120, 133], [259.4, 265.0, 270.0, 274.0, 276.8, 277.4])); L.append(patch('gp', PT, ((F(-43.4), -43.4), (B(-43.4), -43.4), (B(-133), -133), (F(-133), -133)), .45, e, 12, 26, 2.0))
+        for i, z in enumerate((-49.4, -59.4, -69.4, -79.8, -90.2, -100.6, -111.2, -122.0)): L.append(patch('gr', PT, ((F(z) + 1.4, z + 3.3), ((B(z) - 2.4) if i != 3 else 259.0, z + 3.3), ((B(z) - 2.0) if i != 3 else 259.0, z - 3.3), (F(z) + 1.8, z - 3.3)), 1.15, e, 9, 3, 1.4))
         L.append(screw(265.6, -79.8, e, surf(268.6, -79.8) - 1.4, 3.4, 1.2, ST, 1.7)); L.append(weighted(lathe('sdisc', [(e * 16, 0), (e * 16, 16.6), (e * (LO + .2), 16.6), (e * (LO + .7), 16.0), (e * (LO + .7), 0)], PT, at=(-238.0, 0, -13.6), axis='y', seg=60)))
         k = prism('lipf', [(133.4, 28.0, 1), (133.4, 14.6, 1), (124.6, 14.6, 4), (120.4, 19, 5), (122.6, 28.4, 3)], AN, *y(17, LO - .4)); L.append(fin(k, .8, 2)); L.append(fin(prism('rs', [(248, 24.8), (248, 19), (134, 19), (134, 24.8)], PH, *y(12.0, 14.6)), .3))
     L.append(fin(box('fill', 121, 150, -12.6, 12.6, 15.4, 29.4, PH), .6)); return L
@@ -128,18 +124,18 @@ def rails():
 # ── 앞손잡이 ──
 def handguard():
     """통 모양 덮개. 앞은 접시처럼 벌어지고 아래로 턱이 진다"""
-    K = 60; T_ = [(41.4, 7, -5, 9.0), (41.9, 12.4, -11, 14.6), (43.6, 18.8, -20.6, 20.4), (46.2, 23.4, -29.4, 24.0), (49.6, 26.8, -36.0, 26.2), (53.4, 28.4, -39.2, 26.8), (56.8, 28.2, -37.8, 26.4), (59.6, 27.6, -31.6, 25.8), (62.0, 27.2, -26.8, 25.4), (65, 27.0, -25.4, 25.2)]; M_ = [t[0] for t in T_]
+    K = 72; T_ = [(41.4, 7, -5, 9.0), (41.9, 12.4, -11, 14.6), (43.6, 18.8, -20.6, 20.4), (46.2, 23.4, -29.4, 24.0), (49.6, 26.8, -36.0, 26.2), (53.4, 28.4, -39.2, 26.8), (56.8, 28.2, -37.8, 26.4), (59.6, 27.6, -31.6, 25.8), (62.0, 27.2, -26.8, 25.4), (65, 27.0, -25.4, 25.2)]; M_ = [t[0] for t in T_]
     from scipy.interpolate import PchipInterpolator as PC
     A = np.array(T_ + [(112, 27.0, -25.4, 25.2), (128, 27.0, -27.4, 24.6), (142, 26.2, -29.0, 23.4), (152, 24.6, -27.4, 22.0)]); f = [PC(A[:, 0], A[:, i]) for i in (1, 2, 3)]
     def ring(m, d=0, sm=0):
         t_, b, w = (float(q(m)) for q in f); t_, b, w = t_ - d, b + d, w - d; zc = 1.0 if m > 61 else (t_ + b) / 2 + 1.0 * min(1, max(0, (m - 41) / 20)); n = 2 / 2.25; return [(-m, w * math.copysign(abs(cos(a)) ** n, cos(a)), zc + ((t_ - zc) if sin(a) > 0 else (zc - b)) * math.copysign(abs(sin(a)) ** n, sin(a))) for a in [2 * pi * i / K for i in range(K)]]
     R_ = [ring(m) for m in M_]
     for c in (74.6, 89.4, 104.6): R_ += [ring(c - 1.1), ring(c - .7, .7), ring(c + .7, .7), ring(c + 1.1)]
-    R_ = sorted(R_ + [ring(m) for m in (70, 82, 97, 112, 120, 128, 135, 142, 148, 152)], key=lambda r: -r[0][0]); o = loft('hg', R_, PT); cut(o, lathe('c', [(58, 20.6), (170, 20.6)], PT, at=(0, 0, 1.0), seg=56)); cut(o, lathe('c', [(30, 11.2), (60, 11.2)], PT, seg=44)); cut(o, box('c', 118, 170, -21.6, 21.6, 6, 60, PT))
+    R_ = sorted(R_ + [ring(m) for m in (70, 82, 97, *np.arange(108, 152, 4.0), 152)], key=lambda r: -r[0][0]); o = loft('hg', R_, PT); cut(o, lathe('c', [(58, 20.6), (170, 20.6)], PT, at=(0, 0, 1.0), seg=56)); cut(o, lathe('c', [(30, 11.2), (60, 11.2)], PT, seg=44)); cut(o, box('c', 118, 170, -21.6, 21.6, 6, 60, PT))
     for e in (-1, 1):
         cut(o, prism('c', [(170, 40), (170, -13.4)] + [(131 + 25 * cos(t), 9.6 + 25 * sin(t)) for t in np.linspace(radians(247), radians(130), 25)] + [(112, 40)], PT, *sorted((e * 22.0, e * 40)))); cut(o, lathe('c', [(e * 10, 8.6), (e * 40, 8.6)], PT, at=(-66.4, 0, 7.0), axis='y', seg=44)); cut(o, lathe('c', [(e * 10, 2.0), (e * 40, 2.0)], PT, at=(-80.4, 0, 8.2), axis='y', seg=18))
         [cut(o, cap(a - 3.6, a + 3.6, 24.6, 1.9, *sorted((e * 6, e * 30)), m=PT, k=5)) for a in (66, 81, 96, 111)]
-    [cut(o, lathe('c', [(e * 20.4, 5.0), (e * 40, 5.0)], PT, at=(-48.8, 0, 8.6), axis='y', seg=36)) for e in (-1, 1)]; L = [fine(o, .6, 30)]
+    [cut(o, lathe('c', [(e * 20.4, 5.0), (e * 40, 5.0)], PT, at=(-48.8, 0, 8.6), axis='y', seg=36)) for e in (-1, 1)]; L = [fin(o, .5, 1, 30)]
     for e in (-1, 1):
         L.append(screw(48.8, 8.6, e, 20.4, 3.6, 1.2, PH, 1.9))
         for a, z in ((94.6, 8.6),): y = 24.2; L.append(weighted(lathe('ring', [(e * 18, 0), (e * 18, 5.0), (e * (y + 1.0), 5.0), (e * (y + 1.5), 4.4), (e * (y + .4), 3.6), (e * (y + .4), 0)], PT, at=(-a, 0, z), axis='y', seg=30))); L.append(screw(a, z, e, y + .2, 3.2, .8, PH, 1.8))

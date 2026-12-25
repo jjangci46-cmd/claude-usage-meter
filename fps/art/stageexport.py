@@ -67,16 +67,25 @@ def lights(tag):
     global A, off
     A = []; off = 0; pi, pd = np.load(f'{bk}/props_ind{tag}.npz'), np.load(f'{bk}/props_dir{tag}.npz'); W = 1024; c = np.concatenate([(pi[o] + pd[o])[li] for O, li in LI for o in O]); h = -(-len(c) // W); c = np.concatenate([c, np.zeros((W * h - len(c), 3))]); e = np.clip(tomap(c) * 255 + .5, 0, 255).astype(np.uint8); J_l = dict(w=W, h=h, d=put(np.concatenate([e, np.full((len(e), 1), 255, np.uint8)], 1)))
     a = np.load(f'{bk}/probe_ind{tag}.npz'); q = a['a'] + np.load(f'{bk}/probe_dir{tag}.npz')['a']; g = a['g']; q = q[:, [0, 1, 4, 5, 3, 2]]                       # 블렌더 ±x ±y ±z → 게임 +x -x +y -y +z -z
-    X, Y, Z = np.unique(g[:, 0]), np.unique(g[:, 1]), np.unique(g[:, 2]); q = q.reshape(len(Z), len(Y), len(X), 6, 3); hit = inside(g).reshape(len(Z), len(Y), len(X)) if BIG else np.zeros(q.shape[:3], bool); m = q.mean((3, 4)); bad = (m < (.012 if not tag else .0004)) | hit; print('막힌 측정점', int(bad.sum()), '/', bad.size)
+    X, Y, Z = np.unique(g[:, 0]), np.unique(g[:, 1]), np.unique(g[:, 2]); q = q.reshape(len(Z), len(Y), len(X), 6, 3); B_ = wall(); hit = inside(g, B_).reshape(len(Z), len(Y), len(X)); own = q.copy(); m = q.mean((3, 4)); bad = (m < (.012 if not tag else .0004)) | hit; print('막힌 측정점', int(bad.sum()), '/', bad.size)
     for _ in range(4):
         b2 = bad.copy()
-        for i in np.argwhere(bad): s = tuple(slice(max(0, v - 1), v + 2) for v in i); ok = ~bad[s]; q[tuple(i)] = q[s][ok].mean(0) if ok.any() else q[tuple(i)]; b2[tuple(i)] = not ok.any()
+        for i in np.argwhere(bad):
+            i = tuple(i); N_ = [n for n in np.ndindex(3, 3, 3) if n != (1, 1, 1)]; N_ = [tuple(int(a + b - 1) for a, b in zip(i, n)) for n in N_]; N_ = [n for n in N_ if all(0 <= a < b for a, b in zip(n, bad.shape)) and not bad[n]]
+            if not hit[i]: N_ = [n for n in N_ if clear(B_, i, n, X, Y, Z)]                                                 # 그냥 어두운 자리(컨테이너 안)는 벽 너머의 밝은 값으로 메우지 않는다
+            if N_: q[i] = np.mean([q[n] for n in N_], 0); b2[i] = False
         bad = b2
-    pr_ = dict(x=X.round(3).tolist(), y=Z.round(3).tolist(), z=(-Y).round(3).tolist(), d=put(q.astype(np.float32))); S_ = light.sunof(name, bool(tag)); f = f'{out}/map/{name}_{"night" if tag else "day"}.json'; json.dump(dict(lay=LAY, lmk=LMK, sq=1, sun=[S_.x, S_.z, -S_.y], light=J_l, probe=pr_, gz=base64.b64encode(gzip.compress(b''.join(A), 9)).decode()), open(f, 'w')); print(f, os.path.getsize(f) // 1024, 'KB')
-def inside(g):
+    q = np.where(bad[..., None, None] & ~hit[..., None, None], own, q); pr_ = dict(x=X.round(3).tolist(), y=Z.round(3).tolist(), z=(-Y).round(3).tolist(), d=put(q.astype(np.float32))); S_ = light.sunof(name, bool(tag)); f = f'{out}/map/{name}_{"night" if tag else "day"}.json'; json.dump(dict(lay=LAY, lmk=LMK, sq=1, sun=[S_.x, S_.z, -S_.y], light=J_l, probe=pr_, gz=base64.b64encode(gzip.compress(b''.join(A), 9)).decode()), open(f, 'w')); print(f, os.path.getsize(f) // 1024, 'KB')
+def wall():
+    from mathutils.bvhtree import BVHTree
+    V, T = tris(arch, [i for i, n in enumerate(names) if n in NM]); return BVHTree.FromPolygons([tuple(v) for v in V], [list(map(int, t)) for t in T])
+def clear(B, i, n, X, Y, Z):
+    from mathutils import Vector
+    a, b = (Vector((float(X[k[2]]), float(Y[k[1]]), float(Z[k[0]]))) for k in (i, n)); d = b - a; return B.ray_cast(a, d.normalized(), d.length)[0] is None
+def inside(g, B):
     """기둥이나 짐 속에 파묻힌 측정점"""
-    from mathutils.bvhtree import BVHTree; from mathutils import Vector
-    V, T = tris(arch, [i for i, n in enumerate(names) if n in NM]); B = BVHTree.FromPolygons([tuple(v) for v in V], [list(map(int, t)) for t in T]); r = np.zeros(len(g), bool)
+    from mathutils import Vector
+    r = np.zeros(len(g), bool)
     for i, p in enumerate(g): c, n, _, d = B.find_nearest(Vector(p)); r[i] = d < .05
     return r
 # 걸을 수 있는 자리: 10cm 칸마다 가장 가까운 벽·물건까지의 거리와 그 자리의 높이

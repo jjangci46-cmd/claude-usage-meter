@@ -1,5 +1,5 @@
 """수평 쌍열 산탄총, 공이치기가 밖에 있다 (게임용 겉모습만). 공개 사진(스미스소니언, CC0)에서 잰 비율. m 은 긴 총열 끝에서 뒤로 잰 mm, 두 총열의 가운데가 z=0
-이 총에만 쓰는 재질(쓰던 청회색 쇠, 격자를 새긴 나무)이 있어 굽기는 이 파일로 한다: python guns/dbl.py bake base 4096 (다른 명령은 pipe.py 와 같다)"""
+이 총에만 쓰는 재질(쓰던 청회색 쇠, 격자를 새긴 나무)이 있어 굽기는 이 파일로 한다: python guns/dbl.py bake base 4096 (다른 명령은 pipe.py 와 같다. uv 다음에 mend 를 한 번, 묶을 때는 결이 뭉개지지 않게 Q=91)"""
 import sys, os; sys.path[:0] = [os.path.dirname(os.path.abspath(__file__)), os.path.dirname(os.path.dirname(os.path.abspath(__file__)))]
 from kit import *
 from m870 import fin, moved, ahead, spl, slab, copy, puff, settle, lump, RX, RY, TR, rounds as shell_
@@ -199,7 +199,26 @@ def grain(q, k, what, B):
         i = [x for x in nt.nodes if x.type == 'BUMP'][0].inputs['Height']; v = i.links[0].from_socket; r = n.mul(n.mul(n.step(n.z, 11.4, 11.6), n.inv(n.step(n.m('ABSOLUTE', n.y), 2.6, 2.8))), n.inv(n.step(n.mul(n.x, -1.), 728., 729.))); nt.links.new(n.add(v, n.mul(n.mul(n.m('SINE', n.mul(n.x, 5.2)), r), .10)), i)
 
 
+def mend(gid):
+    """실처럼 가는 조각은 접선이 없어 화면에 점을 찍는다. 거의 붙은 두 점을 합쳐 없앤다 (uv 다음, export 전에 한 번. 그림 자리는 그대로다)"""
+    f = os.path.join(os.environ.get('W', '/tmp/claude-0/s/027124233555/scratchpad/guns'), f'{gid}_uv.blend'); bpy.ops.wm.open_mainfile(filepath=f); k = left = 0
+    for o in [o for o in bpy.data.objects if o.type == 'MESH' and o.data.uv_layers]:
+        for _ in range(5):
+            me = o.data; me.calc_tangents(); bad = [p.index for p in me.polygons if p.area > 1e-3 and any(me.loops[i].tangent.length < .5 for i in p.loop_indices)]; me.free_tangents()
+            if not bad: break
+            m = bmesh.new(); m.from_mesh(me); m.faces.ensure_lookup_table(); T = {}
+            for i in bad:
+                e = min(m.faces[i].edges, key=lambda e: e.calc_length())
+                if e.calc_length() < .12 and e.verts[0] not in T and e.verts[1] not in T.values() and e.verts[1] not in T: T[e.verts[0]] = e.verts[1]
+            bmesh.ops.weld_verts(m, targetmap=T); bmesh.ops.triangulate(m, faces=[q for q in m.faces if len(q.verts) > 3]); m.to_mesh(me); m.free(); k += len(T)
+        left += len(bad); me = o.data; N = [list(c.vector) for c in me.corner_normals]; w = 0
+        for p in me.polygons:                                                                      # 점을 합치며 엉뚱해진 법선은 면을 따른다
+            for i in p.loop_indices:
+                if p.area > .5 and Vector(N[i]).dot(p.normal) < .64: N[i] = list(p.normal); w += 1
+        if w: me.normals_split_custom_set(N); k += w
+    bpy.ops.wm.save_as_mainfile(filepath=f); print('고친 곳', gid, k, '남은 조각', left)
 def run(gid):
     """이 파일을 바로 돌리면 재질을 얹은 뒤 pipe.py 에 넘긴다"""
+    if sys.argv[1] == 'mend': return mend(gid)
     import runpy; sys.argv[:] = ['pipe.py', sys.argv[1], gid] + sys.argv[2:]; runpy.run_path(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'pipe.py'), run_name='__main__')
 if __name__ == '__main__': dress(); run('dbl')
