@@ -9,6 +9,8 @@ export class Crew {
   get alive() { return this.L.filter(f => !f.dead && !f.down).length; }
   // 곁에 주저앉은 분대원
   using() { const p = this.G.pl.pos; let b = null, d = 1.9; for (const f of this.L) if (f.down) { const l = Math.hypot(f.m.pos.x - p.x, f.m.pos.z - p.z); if (l < d && Math.abs(f.m.pos.y - (this.G.pl.gy || 0)) < 1.6) { d = l; b = f; } } return b; }
+  // 서 있는 분대원의 이름표. 적과 헷갈리지 않게 한다
+  pals() { const e = this.G.pl.pos; return this.G.rule === 'bare' ? [] : this.L.filter(f => !f.dead && !f.down && Math.hypot(f.m.pos.x - e.x, f.m.pos.z - e.z) < 60).map(f => ({ p: f.m.pos, c: 'pal', n: f.K.name, r: 2.2 })); }
   marks() { return this.L.filter(f => f.down).map(f => ({ p: f.m.pos, c: 'mate', n: `${f.K.name} ${Math.ceil(f.down)}초`, r: 1.6 })); }
   reset() { this.on = null; for (const f of this.L) { f.free(); this.G.scene.remove(f.m); f.m.dispose(); } this.L = []; this.hold = null; this.sayT = 0; this.m.visible = false; this.hud(); }
   async load() { await this.G.squad.arm(['m4', 'm249', 'mp5']); }
