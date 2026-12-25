@@ -25,7 +25,13 @@ if 'sec' in arch.data.attributes: a_ = np.empty(len(arch.data.polygons), np.int3
 od = np.lexsort((sec, mi)); T = T[od]; mi = mi[od]; sec = sec[od]                                      # 재질마다, 실내 맵은 구역마다 한 덩어리
 for i, n in enumerate(names):
     for k in np.unique(sec[mi == i]): w = np.nonzero((mi == i) & (sec == k))[0]; gr.append([n, int(w[0] * 3), int(len(w) * 3)] + ([int(k)] if 'sec' in arch.data.attributes else []))
-A_ = pack(P, N, U, U2, T.ravel(), dict(groups=gr), fine=True); PA, TA, U2A = P, T, U2; print('건물', A_['v'], '점', len(T), '삼각형', flush=True)
+def grain():
+    """나무 결을 들보와 기둥의 길이 방향으로 돌린다. timber 그림의 결은 세로(v)인데 긴 면의 무늬는 길이가 u 로 붙어 있다"""
+    if 'timber' not in names: return
+    t = T[mi == names.index('timber')]; a, b, c = P[t[:, 0]], P[t[:, 1]], P[t[:, 2]]; ua, ub, uc = U[t[:, 0]], U[t[:, 1]], U[t[:, 2]]; e1, e2, d1, d2 = b - a, c - a, ub - ua, uc - ua; det = d1[:, 0] * d2[:, 1] - d1[:, 1] * d2[:, 0]; ok = np.abs(det) > 1e-9
+    q = (e1 * d2[:, 1:2] - e2 * d1[:, 1:2]) / np.where(ok, det, 1)[:, None]; q /= np.linalg.norm(q, axis=1)[:, None] + 1e-9; L = np.stack([e1, e2, c - b], 1); n = np.linalg.norm(L, axis=2); k = n.argsort(1)[:, 1]; D = L[np.arange(len(L)), k] / (n[np.arange(len(L)), k][:, None] + 1e-9)
+    f = ok & (n[np.arange(len(L)), k] > 1.6 * n.min(1)) & (np.abs((q * D).sum(1)) > .75); v = np.unique(t[f]); U[v] = U[v][:, ::-1]; print('나무 결을 돌린 면', int(f.sum()), '/', len(t))
+grain(); A_ = pack(P, N, U, U2, T.ravel(), dict(groups=gr), fine=True); PA, TA, U2A = P, T, U2; print('건물', A_['v'], '점', len(T), '삼각형', flush=True)
 NM = 'glass', 'skyglass', 'ysign', 'yfol', 'ydec'; sc = bpy.context.scene; ZN = json.loads(sc['zones']) if 'zones' in sc else [['hall', -13, 13, 0, 46, 8.4]]; BIG = name != 'warehouse'
 def lightmap(tag):
     """네모마다 따로 문질러 알갱이를 없앤다. 옆 네모와 섞이지 않는다"""

@@ -12,6 +12,10 @@ export function score(G, win) {
   const s = G.st, m = G.mis, par = PAR[m.map]?.[m.mode] || PAR[m.mode] || 480, L = [['시간', 30, m.mode === 'hold' ? clamp(s.held / 10) : clamp(1.35 - (s.t / par) * 0.6)], ['명중', 20, s.shots ? clamp(s.hits / s.shots / 0.45) : 0.7], ['머리', 10, s.kills ? clamp(s.heads / s.kills / 0.38) : 0.6], ['덜 맞기', 25, clamp(1 - s.taken / 22)], [G.size ? '분대' : '혼자', 15, G.size ? G.mates.filter(f => !f.dead).length / Math.max(1, G.mates.length) : 1]], p = L.reduce((a, [, w, k]) => a + w * k, 0) * (win ? 1 : 0.4), g = !win ? 'D' : p >= 88 ? 'S' : p >= 75 ? 'A' : p >= 60 ? 'B' : p >= 42 ? 'C' : 'D'; return { g, p: Math.round(p), s: Math.round(p * 10 * (MUL[G.lv] || 1) * (RULES[m.rule]?.[2] || 1)), L };
 }
 export const slot = m => `sc_${m.map}_${m.mode}_${m.time}`;
+// 난이도마다 따로 남긴다. 표에는 가장 높은 등급과, 해낸 난이도 가운데 가장 어려운 것을 보인다
+export const LVN = { easy: '쉬움', normal: '보통', hard: '어려움', hell: '지옥' }; const RANK = 'DCBAS', LVS = Object.keys(LVN);
+export function keep(store, m, lv, g, s) { const k = slot(m), o = store.get(k, null) || {}, L = o.L || {}, b = L[lv] || (o.g && !o.L ? { g: o.g, s: o.s } : null); if (!L[lv] || s > L[lv].s) L[lv] = { g: L[lv] && RANK.indexOf(L[lv].g) > RANK.indexOf(g) ? L[lv].g : g, s }; let top = o.g || g; for (const x in L) if (RANK.indexOf(L[x].g) > RANK.indexOf(top)) top = L[x].g; store.set(k, { g: top, s: Math.max(o.s || 0, s), L }); return b; }
+export const hardest = o => (o?.L ? LVS.filter(l => o.L[l] && o.L[l].g !== 'D').pop() : null);
 // 오늘의 작전: 날짜로 씨앗을 심어 누구에게나 같은 판이 나온다
 export function today() {
   const d = new Date(), key = `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; let h = 2166136261; for (const c of key) h = Math.imul(h ^ c.charCodeAt(0), 16777619); const r = () => ((h = Math.imul(h ^ (h >>> 15), 2246822507) ^ (h >>> 13)) >>> 0) / 4294967296, pick = L => L[Math.floor(r() * L.length)]; for (let i = 0; i < 5; i++) r();
