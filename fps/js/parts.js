@@ -70,10 +70,20 @@ export class Parts extends T.Group {
       rough: 'roughnessFactor = clamp(vRM.x + (fbm(vOP.zy * 3.) - .5) * .28, .22, 1.);' }, 1.45), [x, y, z, 90]);
     if (J.box) for (const [x, y, z, r, w, h, d, c] of J.box) put(join([[new T.BoxGeometry(w, h, d), c, 0.62, 0.1]]), M('box', amb(V(x, y + 0.5, z)), { ...dirt, normal: MET }, 1.5), [x, y, z, r]);
     if (world.map === 'metro') put(info(), M('desk', amb(V(0, 5.9, -10.2)), { ...dirt, normal: MET }, 1.5), [0, 4.4, -10.2, 0]);
-    if (J.cdoor) this.cdoors(J.cdoor, M); if (J.rigs) this.rigs(J.rigs, M);
+    if (J.cdoor) this.cdoors(J.cdoor, M); if (J.rigs) this.rigs(J.rigs, M); if (J.crail) this.crails(J.crail, M);
     if (J.ring) this.rings(J.ring, M);
     if (J.win) this.wins(J.win, M);
     if (J.lamp) this.lamps(J.lamp, M);
+  }
+  // 컨테이너의 아래위 틀: 골이 진 벽과 틀 사이로 검게 비던 자리를 덮는 띠
+  crails(L, M) {
+    const paint = [[0.034, 0.088, 0.142], [0.215, 0.046, 0.031], [0.043, 0.115, 0.055], [0.36, 0.36, 0.34]], W = this.world, w = 2.44, h = 2.59, l = 6, G = new Map(), box = (a, b, c, x, y, z) => new T.BoxGeometry(a, b, c).translate(x, y, z); // 여기서는 z 가 길이 쪽(블렌더 y 의 반대)
+    for (const [x, y, z, r, k] of L) {
+      const T1 = new T.Matrix4().makeRotationY((r * Math.PI) / 180).setPosition(x, y, z), p = new T.Color(...paint[k]), put = (at, L2, inn = 0) => { const amb = Array.from({ length: 6 }, () => new T.Color()); W.ambient(at.applyMatrix4(T1), amb); const lum = amb.reduce((s, c) => s + c.r * 0.3 + c.g * 0.6 + c.b * 0.1, 0) / 6, key = Math.round(Math.log2(Math.max(1e-4, lum)) * 1.5) + inn * 1000; let g = G.get(key); if (!g) G.set(key, (g = { A: [], amb, inn })); for (const q of L2) g.A.push([q.applyMatrix4(T1), p, 0.62, 0]); };
+      put(V(0, 1.2, 0.6), [-1, 1].flatMap(e => [box(0.135, 0.030, l - 0.22, e * (w / 2 - 0.106), 0.158, 0), box(0.080, 0.085, l - 0.22, e * (w / 2 - 0.080), h - 0.148, 0)]).concat([box(w - 0.10, 0.030, 0.130, 0, 0.158, -(l / 2 - 0.103)), box(w - 0.10, 0.085, 0.075, 0, h - 0.148, -(l / 2 - 0.077))]), 1);
+      for (const e of [-1, 1]) put(V(e * 1.9, 1.0, 0), [box(0.042, 0.010, l - 0.24, e * (w / 2 - 0.0185), 0.1615, 0)]); put(V(0, 1.0, -3.7), [box(w - 0.24, 0.010, 0.042, 0, 0.1615, -(l / 2 - 0.0205))]);
+    }
+    for (const g of G.values()) { const o = new T.Mesh(join(g.A), M('crail' + g.inn + W.map + W.night, { value: g.amb }, { color: 'diffuseColor.rgb *= mix(.55, 1.05, fbm(vWP.xz * 6. + vWP.y * 5.)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.085, .040, .021), smoothstep(.52, .66, fbm(vWP.xz * 11. + 3.)) * .6);', normal: 'metalnessFactor = 0.;' + ` normal = normalize((viewMatrix * vec4(${W.sunDir.x.toFixed(4)}, .02, ${W.sunDir.z.toFixed(4)}, 0.)).xyz);` }, g.inn ? 1.6 : 1.5)); o.receiveShadow = true; o.frustumCulled = false; this.add(o); }
   }
   // 일하는 차: 덮개 씌운 차 몇 대를 대신한다. 부딪히는 자리는 맵에 이미 있는 그대로다
   rigs(L, M) {
