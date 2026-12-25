@@ -96,10 +96,13 @@ def dense(V, F, s=7.):
 def forend(hit, V, x, d=(.40, -.90, .16), n=(.02, .14, .99), arm=(-.68, .44, -.58), reach_=94., far=26., over=None, gap=.6):
     """덮개를 밑에서 받쳐 쥔다: 손바닥이 위를 보고, 네 손가락은 오른쪽 옆을 감아 올라가고, 엄지는 왼쪽 옆에 붙어 앞을 본다. V 는 덮개의 점들, x 는 받치는 자리"""
     m = np.abs(V[:, 0] - x) < 22; q = V[m]; core = q[np.abs(q[:, 1]) < 40]; zb = np.percentile(core[:, 2], 2); low = core[core[:, 2] < zb + 46]; yl, yr = np.percentile(low[:, 1], 98), np.percentile(low[:, 1], 2); zt = np.percentile(core[:, 2], 97); d = nz(a3(*d)); best = None
-    for r in (reach_ - 14, reach_ - 7, reach_, reach_ + 7):                                        # 손가락 뿌리가 오른쪽 아래 모서리에 오게. 조금씩 옮겨 보며 제일 잘 감기는 자리를 고른다
-        h = Hand('L'); at = a3(x + 6, yr + 2, zb - 14) - d * r; press(h, hit, at, d, n, arm, (0, 0, 1), gap=gap, far=far); h.close(hit, (2, 3, 4, 5), 1.0); P = h.skin(); own = np.argmax(h.W, 1); tip = [hit(P[own == h.bones.index(f'finger{f}-3')]).min() for f in (2, 3, 4, 5)]; up = np.mean([P[own == h.bones.index(f'finger{f}-3')][:, 2].mean() for f in (2, 3, 4)]) - zb; pen = min(0, hit(P).min() + 2.5); up = up if over is None else min(up, zt - zb + over) - max(0, up - (zt - zb) - over) * 2; s = up * .6 - sum(max(0, t - 3) for t in tip) * 1.6 + pen * 6
-        if best is None or s > best[0]: best = (s, snap(h), tip, up, r)
-    h = back(best[1]); print('  받침', round(x), '점수', round(best[0], 1), '손끝', np.round(best[2], 1), '올라감', round(best[3], 1), '거리', best[4], '폭', round(yl - yr), '높이', round(zt - zb)); h.reach(1, a3(x + 34, yl + 7.5, zb + min(30, (zt - zb) * .55)), (.97, -.04, .16), hit, x0=(.1, .1, .2, 0.), hi=(.8, .8, .8, .6), k=9.); return h
+    th = (a3(x + 34, yl + 7.5, zb + min(30, (zt - zb) * .55)), (.97, -.04, .16)); thumb = lambda h: h.reach(1, *th, hit, x0=(.1, .1, .2, 0.), hi=(.8, .8, .8, .6), k=9.); side = [d] if over is not None else [nz(a3(*q)) for q in ((.40, -.90, .16), (.58, -.79, .18), (.74, -.64, .20))]
+    for d in side:                                                                                 # 손을 앞으로 틀수록 엄지 뿌리가 옆면에 붙는다. 엄지와 총 사이가 가장 덜 뜨는 각을 고른다
+        for r in ((reach_ - 14, reach_ - 7, reach_, reach_ + 7) if over is not None else np.arange(reach_ - 49, reach_ + 8, 7)):                       # 손가락 뿌리가 오른쪽 아래 모서리에 오게. 조금씩 옮겨 보며 제일 잘 감기는 자리를 고른다
+            h = Hand('L'); at = a3(x + 6, yr + 2, zb - 14) - d * r; press(h, hit, at, d, n, arm, (0, 0, 1), gap=gap, far=far); h.close(hit, (2, 3, 4, 5), 1.0); P = h.skin(); own = np.argmax(h.W, 1); tip = [hit(P[own == h.bones.index(f'finger{f}-3')]).min() for f in (2, 3, 4, 5)]; up = np.mean([P[own == h.bones.index(f'finger{f}-3')][:, 2].mean() for f in (2, 3, 4)]) - zb; pen = min(0, hit(P).min() + 2.5); up = up if over is None else min(up, zt - zb + over) - max(0, up - (zt - zb) - over) * 2; s = up * .6 - sum(max(0, t - 3) for t in tip) * 1.6 + pen * 6; web = 0
+            if over is None: thumb(h); Q = h.skin(); web = np.clip(np.sort(hit(Q[np.isin(own, [h.bones.index('finger1-1'), h.bones.index('finger1-2')])]))[:60], 0, 40).mean(); s -= web * float(os.environ.get("WEB", 2.4))
+            if best is None or s > best[0]: best = (s, snap(h), tip, up, r, web, d)
+    h = back(best[1]); print('  받침', round(x), '점수', round(best[0], 1), '손끝', np.round(best[2], 1), '올라감', round(best[3], 1), '거리', best[4], '폭', round(yl - yr), '높이', round(zt - zb), '엄지 틈', round(float(best[5]), 1), '방향', best[6].round(2)); over is not None and thumb(h); return h
 
 
 def poses(g):
