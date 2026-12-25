@@ -64,15 +64,29 @@ class LensPass extends Pass {
   render(r, write, read) { this.u.tDiffuse.value = read.texture; this.u.tDepth.value = read.depthTexture; r.setRenderTarget(this.renderToScreen ? null : write); this.q.render(r); }
 }
 
+// 가장자리 다듬기(FXAA). 밝은 하늘 앞의 어두운 선은 MSAA 로 섞어도 밝은 쪽으로 치우쳐 계단이 남는다. 톤을 다 입힌 그림에서 한 번 더 다듬는다
+const EDGE = {
+  uniforms: { tDiffuse: { value: null }, uP: { value: new T.Vector2(1 / 1920, 1 / 1080) } }, vertexShader: LENS.vertexShader,
+  fragmentShader: `uniform sampler2D tDiffuse; uniform vec2 uP; varying vec2 vUv; const vec3 K = vec3(.299, .587, .114);
+  void main(){ vec3 m = texture2D(tDiffuse, vUv).rgb; float M = dot(m, K), a = dot(texture2D(tDiffuse, vUv + vec2(-1., 1.) * uP).rgb, K), b = dot(texture2D(tDiffuse, vUv + uP).rgb, K), c = dot(texture2D(tDiffuse, vUv - uP).rgb, K), d = dot(texture2D(tDiffuse, vUv + vec2(1., -1.) * uP).rgb, K), lo = min(M, min(min(a, b), min(c, d))), hi = max(M, max(max(a, b), max(c, d)));
+    if (hi - lo < max(.07, hi * .16)) { gl_FragColor = vec4(m, 1.); return; }
+    vec2 g = vec2(-((a + b) - (c + d)), (a + c) - (b + d)); float q = max((a + b + c + d) * .03125, .0078); g = clamp(g / (min(abs(g.x), abs(g.y)) + q), -8., 8.) * uP;
+    vec3 A = .5 * (texture2D(tDiffuse, vUv - g * .1667).rgb + texture2D(tDiffuse, vUv + g * .1667).rgb), B = A * .5 + .25 * (texture2D(tDiffuse, vUv - g * .5).rgb + texture2D(tDiffuse, vUv + g * .5).rgb); float l = dot(B, K); gl_FragColor = vec4(l < lo || l > hi ? A : B, 1.); }`,
+};
+class EdgePass extends Pass {
+  constructor() { super(); this.m = new T.ShaderMaterial({ ...EDGE, uniforms: T.UniformsUtils.clone(EDGE.uniforms), depthTest: false, depthWrite: false }); this.q = new FullScreenQuad(this.m); }
+  render(r, write, read) { this.m.uniforms.tDiffuse.value = read.texture; r.setRenderTarget(this.renderToScreen ? null : write); this.q.render(r); }
+}
+
 export class View {
   constructor(canvas, o = {}) {
     const r = (this.r = new T.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false })); r.toneMapping = T.NoToneMapping; r.outputColorSpace = T.LinearSRGBColorSpace; r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap; r.info.autoReset = true;
     this.scene = new T.Scene(); this.gun = new T.Scene(); this.cam = new T.PerspectiveCamera(75, 1.78, 0.05, 400); this.gunCam = new T.PerspectiveCamera(54, 1.78, 0.012, 12); this.samples = o.samples ?? 4; this.maxPx = o.maxPx || 3.7e6; this.scale = o.scale ?? 1; this.build(); addEventListener('resize', () => this.size());
   }
   build() {
-    const t = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, samples: this.samples, depthTexture: new T.DepthTexture(4, 4, T.UnsignedIntType) }); this.c = new EffectComposer(this.r, t); this.world = new WorldPass(this); this.bloom = new UnrealBloomPass(new T.Vector2(4, 4), 0.022, 0.45, 2.6); this.lens = new LensPass(); for (const p of [this.world, this.bloom, this.lens]) this.c.addPass(p); this.size();
+    const t = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, samples: this.samples, depthTexture: new T.DepthTexture(4, 4, T.UnsignedIntType) }); this.c = new EffectComposer(this.r, t); this.world = new WorldPass(this); this.bloom = new UnrealBloomPass(new T.Vector2(4, 4), 0.022, 0.45, 2.6); this.lens = new LensPass(); this.edge = new EdgePass(); this.edge.enabled = this.samples > 2; for (const p of [this.world, this.bloom, this.lens, this.edge]) this.c.addPass(p); this.size();
   }
-  size() { const w = innerWidth, h = innerHeight; const full = Math.min(devicePixelRatio || 1, 2, Math.sqrt(this.maxPx / (w * h))); this.r.setPixelRatio(Math.max(0.35, full * this.scale)); this.r.setSize(w, h, false); this.c.setPixelRatio(this.r.getPixelRatio()); this.c.setSize(w, h); for (const c of [this.cam, this.gunCam]) { c.aspect = w / h; c.updateProjectionMatrix(); } this.lens.u.uA.value = w / h; const b = this.c.renderTarget1; this.lens.u.uP.value.set(1 / b.width, 1 / b.height); }
+  size() { const w = innerWidth, h = innerHeight; const full = Math.min(devicePixelRatio || 1, 2, Math.sqrt(this.maxPx / (w * h))); this.r.setPixelRatio(Math.max(0.35, full * this.scale)); this.r.setSize(w, h, false); this.c.setPixelRatio(this.r.getPixelRatio()); this.c.setSize(w, h); for (const c of [this.cam, this.gunCam]) { c.aspect = w / h; c.updateProjectionMatrix(); } this.lens.u.uA.value = w / h; const b = this.c.renderTarget1; this.lens.u.uP.value.set(1 / b.width, 1 / b.height); this.edge.m.uniforms.uP.value.set(1 / b.width, 1 / b.height); }
   // 배율 조준경용 그림. tanHalf 는 위아래 반각의 탄젠트
   scope(tanHalf, size, prep) {
     if (!this.sRT) { this.sRT = new T.WebGLRenderTarget(size, size, { type: T.HalfFloatType, samples: 2, generateMipmaps: false }); this.sCam = new T.PerspectiveCamera(10, 1, 0.3, 400); } if (this.sRT.width !== size) this.sRT.setSize(size, size); const c = this.sCam, r = this.r; this.cam.updateMatrixWorld(); c.position.setFromMatrixPosition(this.cam.matrixWorld); c.quaternion.setFromRotationMatrix(this.cam.matrixWorld); c.fov = (Math.atan(tanHalf) * 360) / Math.PI; c.updateProjectionMatrix(); c.updateMatrixWorld(); prep?.(c); r.setRenderTarget(this.sRT); r.autoClear = false; r.clear(); r.render(this.scene, c); r.setRenderTarget(null); return this.sRT.texture;

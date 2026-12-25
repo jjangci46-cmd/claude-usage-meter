@@ -21,6 +21,9 @@ const ENV = rep(CH.envmap_physical_pars_fragment, 'reflectVec = transformDirecti
 				vec2 w0 = 3. - 2. * f_, w1 = 1. + 2. * f_, o0 = (2. - f_) / w0 - 1., o1 = f_ / w1 + 1.;
 				shadow = (w0.y * (w0.x * SH_(o0.x, o0.y) + w1.x * SH_(o1.x, o0.y)) + w1.y * (w0.x * SH_(o0.x, o1.y) + w1.x * SH_(o1.x, o1.y))) / 16.;
 			}` + s.slice(j + 8); }
+// 가장자리를 다듬는 처리(MSAA)는 판의 경계 픽셀에서 값을 판 밖까지 늘려 읽는다. 그러면 빛 지도의 옆 조각이나 엉뚱한 그림자가 걸려 이음매마다 밝은 점선이 생긴다. centroid 는 판 안쪽에서만 읽게 한다
+for (const k of ['uv_pars_vertex', 'uv_pars_fragment']) CH[k] = rep(CH[k], 'varying vec2 vLightMapUv;', 'centroid varying vec2 vLightMapUv;');
+for (const k of ['shadowmap_pars_vertex', 'shadowmap_pars_fragment']) CH[k] = rep(CH[k], 'varying vec4 vDirectionalShadowCoord', 'centroid varying vec4 vDirectionalShadowCoord');
 const DIRS = `#ifdef THINWALL
 	bool shell_ = false;
 	if (dot(normalize(vWN), normalize(cameraPosition - vWP)) < -.10) shell_ = true; // 등을 돌린 겉판이 안쪽 판의 이음매로 비친다. 밝은 점선이 되지 않게 검게 둔다
