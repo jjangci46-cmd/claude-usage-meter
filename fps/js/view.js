@@ -40,7 +40,7 @@ const LENS = {
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }',
   fragmentShader: `uniform sampler2D tDiffuse, tDepth; uniform vec3 uGain, uLift, uWB; uniform vec2 uCS; uniform float uToe, uBl, uT, uEx, uHurt, uAim, uA, uSh, uNV, uNG, uBlind, uGray; uniform vec2 uP; varying vec2 vUv;
   // 옆 칸보다 튀는 만큼 더 살린다. 밝은 곳이 번지지 않게 폭을 묶는다
-  vec3 sharp(vec2 u){ vec3 c = texture2D(tDiffuse, u).rgb, a = texture2D(tDiffuse, u + vec2(uP.x, 0.)).rgb, b = texture2D(tDiffuse, u - vec2(uP.x, 0.)).rgb, d = texture2D(tDiffuse, u + vec2(0., uP.y)).rgb, e = texture2D(tDiffuse, u - vec2(0., uP.y)).rgb; vec3 lo = min(c, min(min(a, b), min(d, e))), hi = max(c, max(max(a, b), max(d, e))); return clamp(c + (c - (a + b + d + e) * .25) * uSh, lo * .92, hi * 1.08); }
+  vec3 sharp(vec2 u){ vec3 c = texture2D(tDiffuse, u).rgb, a = texture2D(tDiffuse, u + vec2(uP.x, 0.)).rgb, b = texture2D(tDiffuse, u - vec2(uP.x, 0.)).rgb, d = texture2D(tDiffuse, u + vec2(0., uP.y)).rgb, e = texture2D(tDiffuse, u - vec2(0., uP.y)).rgb; vec3 lo = min(c, min(min(a, b), min(d, e))), hi = max(c, max(max(a, b), max(d, e))); return clamp(c + (c - (a + b + d + e) * .25) * uSh, lo * .94, hi * 1.01); }
   float h(vec2 p){ p = fract(p * vec2(443.897, 441.423)); p += dot(p, p + 19.19); return fract(p.x * p.y); }
   // 조준할 때 눈앞의 조준기 테두리는 초점이 안 맞아 흐리다. 총을 그린 깊이로 얼마나 가까운지 안다
   float coc(vec2 u){ float d = texture2D(tDepth, u).r; return d >= .99999 ? 0. : 1. - smoothstep(.085, .24, .144 / (12. - d * 11.988)); }
@@ -68,10 +68,17 @@ class LensPass extends Pass {
 const EDGE = {
   uniforms: { tDiffuse: { value: null }, uP: { value: new T.Vector2(1 / 1920, 1 / 1080) } }, vertexShader: LENS.vertexShader,
   fragmentShader: `uniform sampler2D tDiffuse; uniform vec2 uP; varying vec2 vUv; const vec3 K = vec3(.299, .587, .114);
-  void main(){ vec3 m = texture2D(tDiffuse, vUv).rgb; float M = dot(m, K), a = dot(texture2D(tDiffuse, vUv + vec2(-1., 1.) * uP).rgb, K), b = dot(texture2D(tDiffuse, vUv + uP).rgb, K), c = dot(texture2D(tDiffuse, vUv - uP).rgb, K), d = dot(texture2D(tDiffuse, vUv + vec2(1., -1.) * uP).rgb, K), lo = min(M, min(min(a, b), min(c, d))), hi = max(M, max(max(a, b), max(c, d)));
-    if (hi - lo < max(.07, hi * .16)) { gl_FragColor = vec4(m, 1.); return; }
-    vec2 g = vec2(-((a + b) - (c + d)), (a + c) - (b + d)); float q = max((a + b + c + d) * .03125, .0078); g = clamp(g / (min(abs(g.x), abs(g.y)) + q), -8., 8.) * uP;
-    vec3 A = .5 * (texture2D(tDiffuse, vUv - g * .1667).rgb + texture2D(tDiffuse, vUv + g * .1667).rgb), B = A * .5 + .25 * (texture2D(tDiffuse, vUv - g * .5).rgb + texture2D(tDiffuse, vUv + g * .5).rgb); float l = dot(B, K); gl_FragColor = vec4(l < lo || l > hi ? A : B, 1.); }`,
+  float L(vec2 o){ return dot(texture2D(tDiffuse, vUv + o * uP).rgb, K); }
+  void main(){ vec4 c0 = texture2D(tDiffuse, vUv); float M = dot(c0.rgb, K), n = L(vec2(0., 1.)), s = L(vec2(0., -1.)), e = L(vec2(1., 0.)), w = L(vec2(-1., 0.)), hi = max(M, max(max(n, s), max(e, w))), lo = min(M, min(min(n, s), min(e, w))), R = hi - lo;
+    if (R < max(.045, hi * .125)) { gl_FragColor = vec4(c0.rgb, 1.); return; }
+    float nw = L(vec2(-1., 1.)), ne = L(vec2(1., 1.)), sw = L(vec2(-1., -1.)), se = L(vec2(1., -1.));
+    float eh = abs(nw + sw - 2. * w) + 2. * abs(n + s - 2. * M) + abs(ne + se - 2. * e), ev = abs(nw + ne - 2. * n) + 2. * abs(w + e - 2. * M) + abs(sw + se - 2. * s); bool H = eh >= ev; // 가로로 뻗은 경계인가
+    float p1 = H ? s : w, p2 = H ? n : e, g1 = abs(p1 - M), g2 = abs(p2 - M), G = .25 * max(g1, g2), st = H ? uP.y : uP.x, avg; if (g1 >= g2) { st = -st; avg = .5 * (p1 + M); } else avg = .5 * (p2 + M);
+    vec2 u = vUv, d = H ? vec2(uP.x, 0.) : vec2(0., uP.y); if (H) u.y += st * .5; else u.x += st * .5; vec2 a = u - d, b = u + d; float ea = dot(texture2D(tDiffuse, a).rgb, K) - avg, eb = dot(texture2D(tDiffuse, b).rgb, K) - avg; bool fa = abs(ea) >= G, fb = abs(eb) >= G;
+    for (int i = 0; i < 9; i++) { if (fa && fb) break; float q = i < 1 ? 1. : i < 5 ? 1.5 : i < 7 ? 2.5 : 5.; if (!fa) { a -= d * q; ea = dot(texture2D(tDiffuse, a).rgb, K) - avg; fa = abs(ea) >= G; } if (!fb) { b += d * q; eb = dot(texture2D(tDiffuse, b).rgb, K) - avg; fb = abs(eb) >= G; } }
+    float da = H ? vUv.x - a.x : vUv.y - a.y, db = H ? b.x - vUv.x : b.y - vUv.y, len = da + db, off = .5 - min(da, db) / len; bool small = M < avg, ok = ((da < db ? ea : eb) < 0.) != small; if (!ok) off = 0.;
+    float A9 = (2. * (n + s + e + w) + nw + ne + sw + se) / 12., sp = clamp(abs(A9 - M) / R, 0., 1.); sp = (3. - 2. * sp) * sp * sp; off = max(off, sp * sp * .55);
+    vec2 f = vUv; if (H) f.y += off * st; else f.x += off * st; gl_FragColor = vec4(texture2D(tDiffuse, f).rgb, 1.); }`,
 };
 class EdgePass extends Pass {
   constructor() { super(); this.m = new T.ShaderMaterial({ ...EDGE, uniforms: T.UniformsUtils.clone(EDGE.uniforms), depthTest: false, depthWrite: false }); this.q = new FullScreenQuad(this.m); }

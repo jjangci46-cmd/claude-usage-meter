@@ -60,9 +60,10 @@ def near(VF, G, E):
 
 
 PALM = lambda h: np.isin(np.argmax(h.W, 1), [h.bones.index(b) for b in ('wrist', 'metacarpal1', 'metacarpal2', 'metacarpal3', 'metacarpal4', 'finger1-1')])
-def press(h, hit, at, d, n, arm, way, gap=1.4, far=60.):
+FLAT = lambda h: np.isin(np.argmax(h.W, 1), [h.bones.index(b) for b in ('wrist', 'metacarpal2', 'metacarpal3', 'metacarpal4')])      # 엄지 뿌리를 뺀 손바닥
+def press(h, hit, at, d, n, arm, way, gap=1.4, far=60., mask=None):
     """손바닥이 표면에 닿을 때까지 way 쪽으로 민다"""
-    way = nz(np.array(way, float)); m = PALM(h); at = np.array(at, float); f = lambda t: (h.place(at + way * t, d, n, arm), hit(h.skin()[m]).min())[1]; t = -far
+    way = nz(np.array(way, float)); m = PALM(h) if mask is None else mask(h); at = np.array(at, float); f = lambda t: (h.place(at + way * t, d, n, arm), hit(h.skin()[m]).min())[1]; t = -far
     while t < far and f(t + 4) >= gap: t += 4
     for s in (2, 1, .5):
         if f(t + s) >= gap: t += s
@@ -115,7 +116,7 @@ def poses(g):
         if g.act == 'lever' and i + ':lever' not in R:                                             # 고리를 꺾을 때: 세 손가락은 고리에 두고 엄지는 옆으로 푼다
             f = nz(a3(g0[0] - e0[0], 0, g0[2] - e0[2])); h.reach(1, g0 + f * 18 - Y * 34 - Z * 8, f, h_, x0=(0, .1, .1, 0.), hi=(.4, .4, .4, .6), k=10.); R[i + ':lever'] = snap(h)
     if side:                                                                                       # 권총: 오른손 위에 왼손을 겹친다
-        r = g.right; hh = both(g.hit(), tree(r.skin(), r.F)); h = Hand('L'); a = nz(G - E); f = nz(np.cross(Y, a)); f = f if f[0] > 0 else -f; d = f * .84 - Y * .50 - a * .20; press(h, hh, G - f * 46 + Y * 52 - a * 40, d, -Y * .90 - f * .42 + a * .06, (-.52, .34, -.78), -Y * .86 + f * .5); h.close(hh, (2, 3, 4, 5), 1.2); h.reach(1, G + f * 40 + Y * 17 + a * 24, f, hh, x0=(.1, .1, .2, 0.), hi=(.7, .7, .7, .5), k=10.); L[i + ':hold'] = snap(h)
+        r = g.right; hh = both(g.hit(), tree(r.skin(), r.F)); h = Hand('L'); a = nz(G - E); f = nz(np.cross(Y, a)); f = f if f[0] > 0 else -f; q_ = [float(v) for v in os.environ.get('PL', '.90,-.20,-.34,.10,-.98,.10,-34,58,-8,.3,-.95,0').split(',')]; d = f * q_[0] + Y * q_[1] + a * q_[2]; t_ = press(h, hh, G + f * q_[6] + Y * q_[7] + a * q_[8], d, f * q_[3] + Y * q_[4] + a * q_[5], (-.52, .34, -.78), f * q_[9] + Y * q_[10] + a * q_[11], gap=float(os.environ.get("PG", -5)), mask=FLAT); print('  왼손 밀기', t_); h.close(hh, (2, 3, 4, 5), 1.2); h.reach(1, G + f * 40 + Y * 17 + a * 24, f, hh, x0=(.1, .1, .2, 0.), hi=(.7, .7, .7, .5), k=10.); L[i + ':hold'] = snap(h)
     else:
         for k in [k for k in S if k.endswith(':hold') and k.startswith('front/')]:
             fr = k.split('/')[1].split(':')[0]; H = S[k]
