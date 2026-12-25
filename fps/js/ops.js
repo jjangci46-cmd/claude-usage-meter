@@ -1,9 +1,8 @@
 // 새 작전 둘: 시간 안에 폭탄 셋 해체하기, 경호를 받는 표적 제거하고 빠져나오기
-import * as T from 'three';
+import * as T from 'three'; import { perch } from './way.js';
 const R = Math.random, rnd = (a, b) => a + R() * (b - a), V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), $ = id => document.getElementById(id), by = (o, lv) => o[lv] ?? o.hard, clk = s => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s) % 60)).padStart(2, '0')}`;
 // 서로 떨어진 자리 n 곳
 const apart = (L, n, d, from, near) => { const Z = []; L = [...L].sort(() => R() - 0.5); for (const q of L) if (Z.length < n && Z.every(z => Math.hypot(z.p[0] - q.p[0], z.p[2] - q.p[2]) > d) && Math.hypot(q.p[0] - from.x, q.p[2] - from.z) > near) Z.push(q); for (const q of L) if (Z.length < n && !Z.includes(q)) Z.push(q); return Z; };
-const rest = (G, M, q) => { const y0 = M.deep ? q.p[1] + 1 : 1.7, y = G.world.ray(V(q.p[0], y0, q.p[2]), V(0, -1, 0), 2, {}); return y ? y0 - y.d : q.p[1]; };
 // 폭탄 모형: 테이프로 묶은 덩어리 넷, 시계 상자, 전선
 function device() {
   const g = new T.Group(), std = (c, r, m = 0) => new T.MeshStandardMaterial({ color: c, roughness: r, metalness: m }), slab = (w, h, d, b, mt) => { const s = new T.Shape(), x = w / 2 - b, y = h / 2 - b; s.moveTo(-x, -y - 0); s.lineTo(x, -y); s.lineTo(x, y); s.lineTo(-x, y); s.closePath(); const e = new T.ExtrudeGeometry(s, { depth: d - b * 2, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 3 }); e.translate(0, 0, -d / 2 + b); e.rotateX(-Math.PI / 2); e.computeVertexNormals(); const o = new T.Mesh(e, mt); o.castShadow = o.receiveShadow = true; return o; };
@@ -16,13 +15,13 @@ function device() {
 export const ops = Base => ({
   bomb: class Bomb extends Base {
     start() {
-      const G = this.G, M = this.M, cut = by({ easy: 0.5, normal: 0.66, hard: 0.85 }, G.lv) * (M.thin || 1); this.at = apart(M.intel, 3, 15, G.pl.pos, 14).map(q => { const o = device(); o.position.set(q.p[0], rest(G, M, q) + 0.002, q.p[2]); o.rotation.y = rnd(-0.6, 0.6); G.scene.add(o); return { n: q.n, o, p: o.position, k: 0 }; }); this.got = 0; this.time = by({ easy: 310, normal: 240, hard: 200 }, G.lv) + (M.deep ? 20 : 0); this.max = this.time; this.sec = -1;
-      for (const p of this.away()) if (R() < cut) this.put(p); G.say('폭탄 셋이 돌아가고 있다. 가까이 가서 F 를 누르고 있어라', 5);
+      const G = this.G, M = this.M, cut = by({ easy: 0.5, normal: 0.66, hard: 0.85 }, G.lv) * (M.thin || 1); this.at = apart(M.intel, 3, 15, G.pl.pos, 14).map(q => { const o = device(); o.position.copy(perch(G, M, q.p, 0.17)); o.position.y += 0.002; o.rotation.y = rnd(-0.6, 0.6); G.scene.add(o); return { n: q.n, o, p: o.position, k: 0 }; }); this.got = 0; this.time = by({ easy: 310, normal: 240, hard: 200 }, G.lv) + (M.deep ? 20 : 0); this.max = this.time; this.sec = -1;
+      for (const p of this.away()) if (R() < cut) this.put(p); G.say('폭탄 셋이 돌아가고 있다. 가까이 가서 F 를 누르고 있어라. Tab 을 누르면 길이 보인다', 6);
     }
     label() { return [`해체 ${this.got}/3`, clk(this.time)]; }
     alert() { if (!this.alarmed) { this.alarmed = true; this.stage = 1; this.more = this.t + rnd(30, 45); } }
     // F 를 누르고 있는 동안 일이 된다. 총은 내린다
-    using() { const p = this.G.pl.pos; return this.at.find(b => !b.done && Math.hypot(b.p.x - p.x, b.p.z - p.z) < 1.55 && Math.abs(b.p.y - (this.G.pl.gy || 0)) < 1.9); }
+    using() { const p = this.G.pl.pos; return this.at.find(b => !b.done && Math.hypot(b.p.x - p.x, b.p.z - p.z) < 1.7 && Math.abs(b.p.y - (this.G.pl.gy || 0)) < 1.9); }
     update(dt) {
       const G = this.G; this.t += dt; this.time -= dt; const s = Math.ceil(this.time); if (s !== this.sec) { this.sec = s; for (const b of this.at) if (!b.done) { b.o.show(clk(this.time)); b.o.led.visible = s % 2 === 0; } const near = this.at.filter(b => !b.done).sort((a, b) => a.p.distanceToSquared(G.pl.pos) - b.p.distanceToSquared(G.pl.pos))[0]; if (near && (s % 2 === 0 || s < 30)) G.snd.play('beep', 0.55, s < 30 ? 1.5 : 1.15, near.p, { near: 3, roll: 1.4 }); if (s === 60) G.say('일 분 남았다', 2.4); if (s === 20) G.say('이십 초 남았다', 2.4); }
       const b = this.using(); if (b && G.keys.KeyF && G.pl.hp > 0) { if (!this.on) { this.on = 1; G.snd.play('cover', 0.6, 1.3); } b.k += dt / (by({ easy: 3.4, normal: 4.4, hard: 5.2 }, G.lv) * (G.pk('hands') ? 0.8 : 1)); G.arms.raise = Math.max(G.arms.raise, 0.95); G.work(b.k, '해체하는 중'); if (Math.floor(b.k * 5) !== b.q) { b.q = Math.floor(b.k * 5); G.snd.play('tick', 0.6, 1 + b.k * 0.4); } if (b.k >= 1) this.off(b); } else { if (this.on) { this.on = 0; G.work(0); } if (b) { b.k = Math.max(0, b.k - dt * 0.35); if (!this.tip) { this.tip = 1; G.say('F 를 누르고 있으면 해체한다', 2); } } }

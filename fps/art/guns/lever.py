@@ -55,12 +55,12 @@ def front(k):
 
 
 # ------------------------------------------------------------------ 몸통
-EDGE = [(588.2, -2.0), (594, -3.4), (600, -7.2), (605.6, -13.6), (609.8, -21.0), (613.4, -27.0), (617, -27.2), (650, -26.2), (672, -26.0), (680, -27.0), (687, -30.4), (693.4, -36.0), (699.4, -41.4), (706, -43.4), (712.4, -41.6), (718.6, -37.6), (725, -34.4), (733, -32.8), (743, -33.0), (755, -34.8), (775, -38.0), (800, -43.0), (820, -48)]
+EDGE = [(588 + 25.5 * sin(a), -28.6 + 26.5 * cos(a)) for a in [pi / 2 * k / 10 for k in range(10)]] + spl((614, -27.2), (630, -26.6), (650, -26.2), (672, -26.0), (680, -27.0), (687, -30.4), (693.4, -36.0), (699.4, -41.4), (706, -43.4), (712.4, -41.6), (718.6, -37.6), (725, -34.4), (733, -32.8), (743, -33.0), (755, -34.8), (775, -38.0), (800, -43.0), (820, -48), n=6)       # 옆의 납작한 면이 끝나는 선
 def hull(n, M_, top, low, W, rt):
     """앞에서 본 단면을 이어 만든 몸통. 위 모서리는 rt 로 둥글고, EDGE 아래는 통처럼 둥근 배"""
     e, q = np.array(EDGE), np.array(low); R = []
     for m in M_:
-        T, zb, zl, w, r = float(top(m)), np.interp(m, e[:, 0], e[:, 1]), np.interp(m, q[:, 0], q[:, 1]), float(W(m)), float(rt(m)); v = min(r, (T - zb) * .96); H = [(0, T), ((w - r) * .6, T)] + [(w - r + r * sin(a), T - v + v * cos(a)) for a in [pi / 2 * k / 6 for k in range(7)]] + [(w, zb)] + [(w * .985 * cos(a) ** .93, zb - .15 - (zb - .15 - zl) * sin(a)) for a in [pi / 2 * k / 15 for k in range(15)]] + [(0, zl)]
+        T, zb, zl, w, r = float(top(m)), np.interp(m, e[:, 0], e[:, 1]), np.interp(m, q[:, 0], q[:, 1]), float(W(m)), float(rt(m)); v = min(r, (T - zb) * .96); H = [(0, T), ((w - r) * .6, T)] + [(w - r + r * sin(a), T - v + v * cos(a)) for a in [pi / 2 * k / 6 for k in range(7)]] + [(w * cos(a) ** .93 * (1 - .016 * min(1, a * 4)), zb - (zb - zl) * sin(a)) for a in [pi / 2 * k / 16 for k in range(16)]] + [(0, zl)]
         R.append([(-m, y, z) for y, z in H] + [(-m, -y, z) for y, z in H[-2:0:-1]])
     return fin(plain(loft(n, R, BS)), .4, 2, 46)
 def frame():
@@ -132,11 +132,11 @@ def build():
     G['stock/wood'] = dict(main=st_wood()); G['stock/stub'] = dict(main=st_stub()); return G
 
 
-OLD = {'brass.old': ((.330, .225, .082), 1., .36, (.62, .43, .17), .24, .42, .45), 'blued.brown': ((.062, .055, .050), .85, .38, (.36, .35, .33), .28, .50, .5), 'steel.old': ((.150, .152, .150), .95, .35, (.42, .41, .39), .24, .50, .4)}
+OLD = {'brass.old': ((.285, .222, .090), 1., .41, (.52, .41, .19), .29, .42, .45), 'blued.brown': ((.062, .055, .050), .85, .38, (.36, .35, .33), .28, .50, .5), 'steel.old': ((.150, .152, .150), .95, .35, (.42, .41, .39), .24, .50, .4)}
 def stain(q, k, what, B):
     """빛바랜 황동: 손이 닿지 않는 데는 갈색으로 죽고, 군데군데 푸르스름하다"""
     if k != 'brass.old' or what == 'normal': return
     nt = q.node_tree; n = B.N(nt); i = [x for x in nt.nodes if x.type == 'EMISSION'][0].inputs[0]; v = i.links[0].from_socket; a = n.step(n.noise(.05, 5., off=71., rough=.62), .44, .66); b = n.step(n.noise(.35, 5., off=83., rough=.7), .50, .72); c = n.step(n.noise(.021, 3., off=95.), .52, .70); s = n.m('ADD', n.mul(a, .55), n.mul(b, .30), clamp=True)
-    if what == 'base': o = n.mix(s, v, (.170, .108, .042)); o = n.mix(n.mul(c, .30), o, (.215, .200, .088)); nt.links.new(o, i)
+    if what == 'base': o = n.mix(s, v, (.150, .106, .048)); o = n.mix(n.mul(c, .30), o, (.185, .180, .085)); nt.links.new(o, i)
     else: x = n.new('SeparateXYZ', v).outputs; nt.links.new(n.rgb(x[0], n.m('ADD', x[1], n.mul(s, .16), clamp=True), n.mul(x[2], n.inv(n.mul(s, .18)))), i)
 if __name__ == '__main__': dress(OLD, stain); run('lever')

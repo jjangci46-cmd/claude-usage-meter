@@ -1,5 +1,5 @@
 // 작전: 어디에 누가 있고, 무엇을 하면 끝나는가
-import * as T from 'three'; import { ops } from './ops.js';
+import * as T from 'three'; import { ops } from './ops.js'; import { perch } from './way.js';
 const R = Math.random, rnd = (a, b) => a + R() * (b - a), V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), pick = L => L[Math.floor(R() * L.length)], $ = id => document.getElementById(id);
 export const MAPS = {
   warehouse: { name: '폐창고', note: '좁고 가깝다. 한 판에 오 분쯤 걸린다.', start: [0.6, -1.6, 0], modes: ['clear', 'take', 'sneak', 'bomb', 'hold', 'range'], exit: [0.6, -1.4], gate: '들어온 곳',
@@ -78,13 +78,13 @@ class Hold extends Base {
 // 침투
 class Sneak extends Base {
   start() {
-    const G = this.G, P = this.away(), cut = by({ easy: 0.6, normal: 0.78, hard: 1 }, G.lv); for (const p of P) if (p[3] !== 'heavy' && R() < cut) this.put(p); const L = [...this.M.intel].sort(() => R() - 0.5).slice(0, 3); this.docs = L.map(q => { const o = doc(); o.position.set(...q.p); const w = G.world, y0 = this.M.deep ? q.p[1] + 1 : 1.7, y = w.ray(V(q.p[0], y0, q.p[2]), V(0, -1, 0), 2, {}); o.position.y = y ? y0 - y.d + 0.012 : 0.012; G.scene.add(o); return { o, n: q.n, got: false }; }); this.got = 0; G.keen = by({ easy: 0.7, normal: 1, hard: 1.4 }, G.lv); G.say('문서 세 개를 찾아라. 들키지 않는 게 좋다', 4);
+    const G = this.G, P = this.away(), cut = by({ easy: 0.6, normal: 0.78, hard: 1 }, G.lv); for (const p of P) if (p[3] !== 'heavy' && R() < cut) this.put(p); const L = [...this.M.intel].sort(() => R() - 0.5).slice(0, 3); this.docs = L.map(q => { const o = doc(); o.position.copy(perch(G, this.M, q.p)); o.position.y += 0.012; o.rotation.y = R() * 6.28; G.scene.add(o); return { o, n: q.n, got: false }; }); this.got = 0; G.keen = by({ easy: 0.7, normal: 1, hard: 1.4 }, G.lv); G.say('문서 세 개를 찾아라. Tab 을 누르면 가까운 문서까지 바닥에 길이 보인다', 6);
   }
   label() { return this.got < 3 ? ['찾은 문서', `${this.got}/3`] : ['탈출', this.gate]; }
   get gate() { return this.M.gate || '정문'; }
   alert() { if (this.alarmed) return; this.alarmed = true; this.stage = 1; this.at = this.t + rnd(14, 22); this.G.snd.siren(true); this.G.say('들켰다. 경보가 울린다', 3); this.G.st.seen = 1; }
   update(dt) {
-    const G = this.G, p = G.pl; this.t += dt; for (const d of this.docs) if (!d.got) { d.o.userData.g.material.opacity = (0.30 + 0.2 * Math.sin(this.t * 4)) * (1 - 0.88 * (G.nv || 0)); const l = Math.hypot(d.o.position.x - p.pos.x, d.o.position.z - p.pos.z); if (l < 1.5) { d.got = true; G.scene.remove(d.o); this.got++; G.snd.play('pick', 0.8); G.snd.play('beep', 0.4); G.say(this.got < 3 ? `문서를 챙겼다. ${3 - this.got}개 남았다` : `다 찾았다. ${this.gate}으로 빠져나가라`, 3); if (this.got === 3) this.stage = Math.max(1, this.stage); } }
+    const G = this.G, p = G.pl; this.t += dt; for (const d of this.docs) if (!d.got) { d.o.userData.g.material.uniforms.o.value = (0.48 + 0.26 * Math.sin(this.t * 4)) * (1 - 0.88 * (G.nv || 0)); const l = Math.hypot(d.o.position.x - p.pos.x, d.o.position.z - p.pos.z); if (l < 10 && (d.bt = (d.bt || 0) - dt) <= 0) { d.bt = 0.5 + l * 0.14; G.snd.play('beep', 0.32, 1.7, d.o.position, { near: 2.5 }); } if (l < 1.7 && Math.abs(d.o.position.y - (p.gy || 0)) < 1.7) { d.got = true; G.scene.remove(d.o); this.got++; G.snd.play('pick', 0.8); G.snd.play('beep', 0.4); G.say(this.got < 3 ? `문서를 챙겼다. ${3 - this.got}개 남았다` : `다 찾았다. ${this.gate}으로 빠져나가라`, 3); if (this.got === 3) this.stage = Math.max(1, this.stage); } }
     if (this.alarmed) { if (this.at && this.t > this.at) { G.queue.push(...['rifle', 'smg', 'shot', 'm4', 'rifle'].slice(0, by({ easy: 2, normal: 4, hard: 5 }, G.lv))); this.at = this.t + rnd(45, 60); this.stage = 2; this.nq = (this.nq || 0) + 1; if (this.nq >= 3) this.at = 0; } if (this.t > 0 && !this.quiet && !G.foes.some(f => !f.dead && f.alert)) { this.quiet = 1; G.snd.siren(false); } }
     if (this.got === 3 && Math.hypot(p.pos.x - this.M.exit[0], p.pos.z - this.M.exit[1]) < 3.2) G.finish(true);
   }
@@ -109,7 +109,7 @@ class Take extends Base {
   end() { if (this.g) { this.G.scene.remove(this.g); this.g.geometry.dispose(); this.g.material.dispose(); this.g = null; } }
   result() { return ['세 곳을 모두 차지했다', '당했다']; }
 }
-function doc() { const g = new T.Group(), m = new T.Mesh(new T.BoxGeometry(0.24, 0.018, 0.32), new T.MeshStandardMaterial({ color: '#b48a4e', roughness: 0.8 })), p = new T.Mesh(new T.BoxGeometry(0.21, 0.006, 0.29), new T.MeshStandardMaterial({ color: '#d8d4c8', roughness: 0.9 })); p.position.set(0.006, 0.011, 0.008); m.add(p); const h = new T.Mesh(new T.CylinderGeometry(0.16, 0.24, 0.9, 20, 1, true), new T.MeshBasicMaterial({ color: '#ffd27a', transparent: true, opacity: 0.4, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, alphaMap: fade() })); h.position.y = 0.45; g.add(m, h); g.userData.g = h; return g; }
+function doc() { const g = new T.Group(), M = (c, r = 0.85) => new T.MeshStandardMaterial({ color: c, roughness: r }), m = new T.Mesh(new T.BoxGeometry(0.25, 0.020, 0.33), M('#c99a4a')), p = new T.Mesh(new T.BoxGeometry(0.22, 0.008, 0.30), M('#f4f1e8')), t = new T.Mesh(new T.BoxGeometry(0.25, 0.0215, 0.05), M('#b3261e')); p.position.set(0.007, 0.012, 0.009); t.position.z = -0.10; m.add(p, t); const h = new T.Mesh(new T.CylinderGeometry(0.13, 0.22, 1.5, 24, 1, true), new T.ShaderMaterial({ transparent: true, blending: T.AdditiveBlending, depthWrite: false, uniforms: { o: { value: 0.5 } }, vertexShader: 'varying float f, y; void main(){ y = uv.y; vec4 v = modelViewMatrix * vec4(position, 1.); f = abs(dot(normalize(normalMatrix * normal), normalize(-v.xyz))); gl_Position = projectionMatrix * v; }', fragmentShader: 'uniform float o; varying float f, y; void main(){ float k = pow(f, 2.2) * pow(1. - y, 1.3) * o; gl_FragColor = vec4(vec3(1., .74, .34) * k * 1.5, k); }' })); h.position.y = 0.76; g.add(m, h); g.userData.g = h; return g; }
 let FD; function fade() { if (FD) return FD; const c = new OffscreenCanvas(4, 64), x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 64); g.addColorStop(0, '#000'); g.addColorStop(1, '#fff'); x.fillStyle = g; x.fillRect(0, 0, 4, 64); FD = new T.CanvasTexture(c); return FD; }
 // 사격 연습장: 서 있는 과녁과 좌우로 움직이는 과녁
 class Range extends Base {
