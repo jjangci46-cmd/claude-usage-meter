@@ -292,13 +292,18 @@ def desk():
     board('info', 0, 10.2, U + 2.3, 1.1, 0, hang=CH); P('metal_stool_02', .3, 10.0, U, 40); P('Television_01', -.9, 10.9, U + 1.08, 140, .8); P('cardboard_box_01', .75, 9.95, U, 20); lamp(0, 10.2, U + 2.2, .5, .5, COOL, 12)
 
 
+def band(n, x, w, r0, r1):
+    """가게 간판: 셔터 집과 천장 사이 38cm 띠에 글자 줄만 넣는다. r0, r1 은 그림의 위와 아래를 자르는 자리"""
+    u0, v0, u1, v1 = UV[n]; t, b = max(v0, v1), min(v0, v1); quad('signon', (x + w / 2, 7.012, U + 2.585), (x - w / 2, 7.012, U + 2.585), (x - w / 2, 7.012, U + 2.97), (x + w / 2, 7.012, U + 2.97), den=1.2, uv=(u0, t + (b - t) * r1, u1, t + (b - t) * r0))
+
+
 def shops():
     """남쪽 가게 다섯 칸. 가운데 둘은 셔터가 들려 있고 사이 벽이 뚫려 있다"""
     for i, (a, b) in enumerate(SHOP):
         if i == 3: continue
-        if i in (0, 4): shutter(a + .22, b - .22, 6.86, U, 2.2, 0, 1, .10 if i == 4 else 0); sg('shop2' if i == 0 else 'slip', (b - 1.2, 7.012), (a + 1.2, 7.012), U + 2.58, U + 2.58 + (b - a - 2.4) * .2143, 'signon' if i == 0 else 'sign'); continue
+        if i in (0, 4): shutter(a + .22, b - .22, 6.86, U, 2.2, 0, 1, .10 if i == 4 else 0); band('shop2', (a + b) / 2, 3.2, .24, .80) if i == 0 else sg('slip', ((a + b) / 2 + 1.3, 6.935), ((a + b) / 2 - 1.3, 6.935), U + 1.05, U + 1.607, 'sign'); continue
         E1('plain', (b - .1 if i == 2 else b, 1.4), (b - .1 if i == 2 else b, 6.8), U, U + 2.9, ()) if i == 2 else None; E1('plain', (a + .1, 6.8), (a + .1, 1.4), U, U + 2.9) if i == 1 else None; E1('plain', (a, 1.4), (b, 1.4), U, U + 2.9); down('cpan', a, b, 1.4, 6.8, U + 2.88, .7); Y.tiles('terr', a, b, 1.4, 6.9, cell=8, z=U)
-        up = 2.2 if i == 1 else 2.35; shutter(a + .22, (a + 3.4) if i == 1 else b - .22, 6.86, U, 2.2, up - .16, 1); i == 1 and shutter(a + 3.5, b - .22, 6.86, U, 2.2, 0., 1, .05); sg('shop1' if i == 1 else 'info', (b - 1.2, 7.012), (a + 1.2, 7.012), U + 2.58, U + 2.58 + (b - a - 2.4) * .2143, 'signon') if i == 1 else None
+        up = 2.2 if i == 1 else 2.35; shutter(a + .22, (a + 3.4) if i == 1 else b - .22, 6.86, U, 2.2, up - .16, 1); i == 1 and shutter(a + 3.5, b - .22, 6.86, U, 2.2, 0., 1, .05); band('shop1', (a + b) / 2, 2.76, .20, .85) if i == 1 else None
         tubes((a + b) / 2, 4.2, U + 2.88, i == 1, 90)
     # 두 가게 사이의 뚫린 벽
     x = -3.5; prof = [(1.4, 0), (3.0, 0), (3.05, .5), (3.09, .93), (3.17, 1.35), (3.19, 1.66), (3.38, 1.84), (3.52, 2.03), (3.88, 2.18), (4.21, 2.12), (4.38, 2.02), (4.72, 1.88), (4.83, 1.2), (4.94, .6), (5.0, 0), (6.8, 0)]; top = U + 2.9
@@ -477,7 +482,7 @@ def stairs_():
         for k, on in ((.22, 1), (.62, n == 'B')):
             yy = 27.6 + 6.4 * k; zz = CH - .2 - (CH - .2 - CP) * k
             with Tilt((x0 + x1) / 2, yy, zz, -degrees(a), 0, 0): tubes(0, 0, 0, bool(on))
-        tact(x0 + .1, x1 - .1, ye + .3, ye + .6, PF); board('dirp', (x0 + x1) / 2, 25.94, U + 2.87, 2.6, 0, both=False); poster('p2' if n == 'A' else 'p3', x0, 29.6, 4.2, 90, .9); poster('p5' if n == 'A' else 'p1', x1, 29.6, 4.2, -90, .9); red(x0 + .01, 32.2, PF + 2.3, 90); red(x1 - .01, 27.4, U + 1.9, -90); zone('st' + n, x0, x1, 26.2, 34., 6.4, PF, None, 30.6)
+        tact(x0 + .1, x1 - .1, ye + .3, ye + .6, PF); board('dirp', (x0 + x1) / 2, 25.94, U + 2.40, 2.6, 0, both=False); poster('p2' if n == 'A' else 'p3', x0, 29.6, 4.2, 90, .9); poster('p5' if n == 'A' else 'p1', x1, 29.6, 4.2, -90, .9); red(x0 + .01, 32.2, PF + 2.3, 90); red(x1 - .01, 27.4, U + 1.9, -90); zone('st' + n, x0, x1, 26.2, 34., 6.4, PF, None, 30.6)
     # 에스컬레이터: 디딤판 열일곱, 유리 난간, 고무 손잡이
     x0, x1, r, q = -1.95, -.25, .19412, .3362; ys = 27.35; bw = .31; a, b = x0 + bw, x1 - bw; Y_ = [25.9 + .0, ys]
     quad('esc', (a, 26.0, U + .005), (b, 26.0, U + .005), (b, ys, U + .005), (a, ys, U + .005), den=.8); y, z = ys, U
@@ -493,7 +498,7 @@ def stairs_():
         [quad('glass', (m_, 26.05, U + .63), (m_, A[i + 1][1], A[i + 1][2]), (m_, A[i][1], A[i][2]), (m_, A[i][1], A[i][2]), den=.2) for i in range(7)]; [box('stain', u0, u1, *v, *w, .5) for v, w in (((25.95, 26.05), (U, U + .33)), ((33.9, 34.0), (PF, PF + .33)))]
     ye, f = stair(-.25, 1.95, S0, U, (20, .165), mid=False, lr=(0, 1)); Y.tiles('terr', -.25, 1.95, ye, 34.0, z=PF); E1('tileb', (-1.95, 34.), (-1.95, 26.2), PF, CH); E1('tileb', (1.95, 26.2), (1.95, 34.), PF, CH); soff('panel', -1.95, 1.95, 26.2, CH - .2, 27.6, CH - .2); soff('panel', -1.95, 1.95, 27.6, CH - .2, 34., CP)
     with Tilt(0, 29.4, CH - .2 - (CH - .2 - CP) * .28, -degrees(atan2(CH - .2 - CP, 6.4)), 0, 0): tubes(0, 0, 0, True)
-    board('dirp', 0, 25.94, U + 2.87, 2.6, 0, both=False); red(1.94, 30.2, 5.2, -90); red(-1.94, 27.4, U + 1.9, 90); zone('esc', -1.95, 1.95, 26.2, 34., 6.4, PF, .8, 30.6)
+    board('dirp', 0, 25.94, U + 2.40, 2.6, 0, both=False); red(1.94, 30.2, 5.2, -90); red(-1.94, 27.4, U + 1.9, 90); zone('esc', -1.95, 1.95, 26.2, 34., 6.4, PF, .8, 30.6)
     # 뒷계단: 복도와 공조실에서 선로 높이까지
     for x0, x1, n in ((-39., -36.6, 'w'), (36.7, 39.3, 'e')):
         ye, f = stair(x0, x1, S0, U, (26, .16923), .27, 1.2, mid=False, m='floor'); Y.tiles('floor', x0, x1, ye, 34.6, z=0.); m = 'plain' if n == 'w' else 'block'; E1(m, (x0, 34.6), (x0, 26. if n == 'e' else 26.4), 0, CH); E1(m, (x1, 26. if n == 'e' else 26.4), (x1, 34.6), 0, CH); soff('conc', x0, x1, 26.4, 7.1, 34.5, 2.9, .6); n == 'e' and soff('conc', x0, x1, 25.99, 7.0, 26.4, 7.1, .6)

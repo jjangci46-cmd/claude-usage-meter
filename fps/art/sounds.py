@@ -204,6 +204,7 @@ if __name__ == '__main__':
         x = np.asarray(S[k](), float)
         if k not in LOOP and not k.startswith('ir_'): n = min(len(x) // 4, int(.05 * SR)); x = x.copy(); x[-n:] = (x[-n:].T * np.linspace(1, 0, n)).T
         c = x.ndim; rate = {'g': '160k', 't': '112k', 'i': '112k'}.get(k[0] if k[:2] in ('g_', 'ir') or k.startswith('tail') else '', '80k' if k in AMB else '112k' if c == 2 else '96k' if k.startswith('far') else '72k'); p = subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-f', 's16le', '-ar', str(SR), '-ac', str(c), '-i', '-', '-b:a', rate, f'{out}/{k}.mp3'], input=(np.clip(x, -1, 1) * 32767).astype(np.int16).tobytes()); assert p.returncode == 0
+    miss = [k for k in S if not os.path.exists(f'{out}/{k}.mp3')]; assert not miss, f'만들지 않은 소리가 있다: {miss}'
     keep = {*S}; L = [(k, f'{out}/{k}.mp3') for k in S if os.path.exists(f'{out}/{k}.mp3')] + ([(f[:-4], f'{VOX}/{f}') for f in sorted(os.listdir(VOX)) if f.endswith('.mp3')] if VOX else []); D_ = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data'); J, B = {}, b''
     for k, f in sorted(L): b = open(f, 'rb').read(); J[k] = [len(B), len(b)]; B += b
     DST = E('DST', D_); open(f'{DST}/snd.mp3', 'wb').write(B); json.dump(J, open(f'{DST}/snd.json', 'w'), separators=(',', ':')); print(len(todo), '개 새로,', len(J), '개 묶음', len(B) // 1024, 'KB')

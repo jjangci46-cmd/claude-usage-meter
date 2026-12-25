@@ -35,7 +35,7 @@ def lightmap(tag):
     else: parts = [slice(p.loop_start, p.loop_start + p.loop_total) for p in me.polygons]
     for p in parts:
         q = uv[p]; x0, y0 = np.floor(q.min(0) - .6).astype(int); x1, y1 = np.ceil(q.max(0) + .6).astype(int); x0, y0 = max(x0, 0), max(y0, 0); S = (slice(y0, y1), slice(x0, x1)); m = w[S]; out_[S] = soft(ind[S], m, SI, SI * 4.5) + soft(dr[S], m, SD, SD * 8)
-    s_ = out_[::-1]; e = tomap(s_) * 255 + np.random.RandomState(1).rand(size, size, 1) - .5; f = f'{out}/map/{name}_{"night" if tag else "day"}.webp'; Image.fromarray(np.clip(e + .5, 0, 255).astype(np.uint8)).save(f, quality=90, method=5); print('빛 지도', os.path.getsize(f) // 1024, 'KB', '최대', out_.max().round(2), '평균', out_[w > 0].mean().round(3))
+    s_ = out_[::-1]; e = tomap(s_) * 255 + np.random.RandomState(1).rand(size, size, 1) - .5; f = f'{out}/map/{name}_{"night" if tag else "day"}.webp'; Image.fromarray(np.clip(e + .5, 0, 255).astype(np.uint8)).save(f, quality=97, method=5); print('빛 지도', os.path.getsize(f) // 1024, 'KB', '최대', out_.max().round(2), '평균', out_[w > 0].mean().round(3))
 SI, SD = (3.6, 1.3) if BIG else (1.0, .8)
 def soft(a, m, s, c):
     """밝기는 조금, 색은 많이 문지른다. 표본이 적어 생기는 색 얼룩이 사라진다"""
