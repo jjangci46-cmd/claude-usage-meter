@@ -1,6 +1,6 @@
 """무대의 간접광을 굽는다. 햇빛 직접광은 게임이 실시간으로 그리므로 뺀다. python stagebake.py 맵.blend 폴더 (arch|props|probe) (ind|dir) 표본수 (day|night). 빛 지도 크기는 SIZE"""
-import bpy, sys, os, json, numpy as np; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import light
-path, out, what, kind, N = sys.argv[1:6]; night = sys.argv[6:] == ['night']; tag = '_n' if night else ''; bpy.ops.wm.open_mainfile(filepath=path); light.SOFT = what == 'probe'; sun, L = light.setup(night); sc = bpy.context.scene; sc.cycles.samples = int(N); sc.cycles.use_denoising = False; sc.cycles.use_adaptive_sampling = False
+import os, bpy, sys, os, json, numpy as np; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import light
+path, out, what, kind, N = sys.argv[1:6]; night = sys.argv[6:] == ['night']; tag = '_n' if night else ''; bpy.ops.wm.open_mainfile(filepath=path); MISS = [q.filepath for q in bpy.data.images if q.source == 'FILE' and not q.packed_file and not os.path.exists(bpy.path.abspath(q.filepath))]; assert not MISS, f'Error 무늬 파일을 못 찾았다(분홍 빛으로 구워진다): {MISS[:5]}'; light.SOFT = what == 'probe'; sun, L = light.setup(night); sc = bpy.context.scene; sc.cycles.samples = int(N); sc.cycles.use_denoising = False; sc.cycles.use_adaptive_sampling = False
 b = sc.render.bake; b.use_pass_direct = kind == 'dir'; b.use_pass_indirect = kind == 'ind'; b.use_pass_color = False; b.margin = 2; b.use_clear = True; sun.hide_render = kind == 'dir'; flt = {'DIRECT'} if kind == 'dir' else {'INDIRECT'}; arch = bpy.data.objects['GEO-arch'] if 'GEO-arch' in bpy.data.objects else bpy.data.objects['arch']; size = int(os.environ.get('SIZE', 2048))
 # 유리는 빛을 막지 않게 뺀다
 if True:

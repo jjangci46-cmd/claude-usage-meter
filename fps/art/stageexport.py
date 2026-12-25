@@ -15,16 +15,17 @@ WELD = True                                                                     
 def weld(me):
     import bmesh; bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5); bm.to_mesh(me); bm.free(); a = me.attributes.get('custom_normal'); a and me.attributes.remove(a); me.polygons.foreach_set('use_smooth', [True] * len(me.polygons)); me.set_sharp_from_angle(angle=.7)
 THIN = dict(potted_plant_01=.5, plastic_crate_02=.55, portable_generator=.5, hand_truck=.45, power_box_01=.7, worn_metal_rack=.5, desk_lamp_arm_01=.6, metal_stool_01=.6, garden_hose_wall_mounted_01=.4, exterior_aircon_unit=.35)      # 가는 살이 많아 많이 줄이면 끊기는 것
-def pack(P, N, U, U2, I, extra={}):
-    lo, k = P.min(0), float((P.max(0) - P.min(0)).max()); ul, uk = U.min(0), float((U.max(0) - U.min(0)).max() or 1); r = dict(v=len(P), lo=lo.round(5).tolist(), k=k, ul=ul.round(5).tolist(), uk=uk, w=2 if len(P) < 65536 else 4, p=put(np.round((P - lo) / k * 65535).astype(np.uint16)), n=put(enc(N)), uv=put(np.round((U - ul) / uk * 65535).astype(np.uint16)), ix=put(I.astype(np.uint16 if len(P) < 65536 else np.uint32)), **extra)
+def pack(P, N, U, U2, I, extra={}, fine=False):
+    lo, k = P.min(0), float((P.max(0) - P.min(0)).max()); ul, uk = U.min(0), float((U.max(0) - U.min(0)).max() or 1); r = dict(v=len(P), lo=lo.round(5).tolist(), k=k, ul=ul.round(5).tolist(), uk=uk, w=2 if len(P) < 65536 else 4, p=put(np.zeros(3, np.uint16) if fine else np.round((P - lo) / k * 65535).astype(np.uint16)), n=put(enc(N)), uv=put(np.round((U - ul) / uk * 65535).astype(np.uint16)), ix=put(I.astype(np.uint16 if len(P) < 65536 else np.uint32)), **extra)
     if U2 is not None: r['u2'] = put(np.round(U2 * 65535).astype(np.uint16))
+    if fine: r['pf'] = put(P.astype(np.float32))                                                          # 건물은 자리를 깎지 않고 담는다. 16비트로 깎으면(마을은 7mm) 이음매마다 실틈이 생긴다
     return r
 arch = [o for o in bpy.data.objects if o.name in ('arch', 'GEO-arch')][0]; P, N, U, U2, I, mi, _ = mesh(arch.data, 1); T = I.reshape(-1, 3); sec = np.zeros(len(T), np.int64); names = [m.name[4:] for m in arch.data.materials]; U2 = np.stack([U2[:, 0], 1 - U2[:, 1]], 1); gr = []
 if 'sec' in arch.data.attributes: a_ = np.empty(len(arch.data.polygons), np.int32); arch.data.attributes['sec'].data.foreach_get('value', a_); pi_ = np.empty(len(T), np.int32); arch.data.loop_triangles.foreach_get('polygon_index', pi_); sec = a_[pi_].astype(np.int64)
 od = np.lexsort((sec, mi)); T = T[od]; mi = mi[od]; sec = sec[od]                                      # 재질마다, 실내 맵은 구역마다 한 덩어리
 for i, n in enumerate(names):
     for k in np.unique(sec[mi == i]): w = np.nonzero((mi == i) & (sec == k))[0]; gr.append([n, int(w[0] * 3), int(len(w) * 3)] + ([int(k)] if 'sec' in arch.data.attributes else []))
-A_ = pack(P, N, U, U2, T.ravel(), dict(groups=gr)); PA, TA, U2A = P, T, U2; print('건물', A_['v'], '점', len(T), '삼각형', flush=True)
+A_ = pack(P, N, U, U2, T.ravel(), dict(groups=gr), fine=True); PA, TA, U2A = P, T, U2; print('건물', A_['v'], '점', len(T), '삼각형', flush=True)
 NM = 'glass', 'skyglass', 'ysign', 'yfol', 'ydec'; sc = bpy.context.scene; ZN = json.loads(sc['zones']) if 'zones' in sc else [['hall', -13, 13, 0, 46, 8.4]]; BIG = name != 'warehouse'
 def lightmap(tag):
     """네모마다 따로 문질러 알갱이를 없앤다. 옆 네모와 섞이지 않는다"""
