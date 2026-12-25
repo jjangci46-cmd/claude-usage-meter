@@ -224,6 +224,17 @@ def rubble(cx, cy, z, n, s, mats=('conc', 'conc', 'white', 'gran'), big=.34, see
                 for p in S.Q[i][1]: p += D.setdefault(tuple(np.round(p, 4)), R.uniform(-.16, .16, 3) * [l, w, h])
 
 
+def shard(x, y, z, r, t, R, tilt=22, m='conc', bars=0, sl=(0, 0)):
+    """깨진 철근 콘크리트 판: 여덟모로 부서진 옆면과 삐져나온 철근"""
+    A = np.sort(np.arange(8) * pi / 4 + R.uniform(-.28, .28, 8)); q = R.uniform(.62, 1.05, 8) * r; sx = R.uniform(.7, 1.25); ring = lambda k, h, w: [(cos(a) * p * k * sx + d[0], sin(a) * p * k + d[1], h + e) for a, p, d, e in zip(A, q, R.uniform(-w, w, (8, 2)), R.uniform(-t * .12, t * .12, 8) if w else np.zeros(8))]
+    B, M, T = ring(.93, 0, 0), ring(1.05, t * .52, .05 * r), ring(.96, t, 0)
+    with Tilt(x, y, z, sl[0], sl[1]), Tilt(0, 0, 0, R.uniform(-tilt, tilt), R.uniform(-tilt, tilt), R.uniform(0, 360)):
+        for i in range(0, 8, 2): quad(m, (0, 0, t), T[i], T[i + 1], T[(i + 2) % 8], den=.8); quad(m, (0, 0, 0), B[(i + 2) % 8], B[i + 1], B[i], den=.5)
+        for i in range(8): j = (i + 1) % 8; quad(m, B[i], B[j], M[j], M[i], den=.7); quad(m, M[i], M[j], T[j], T[i], den=.7)
+        a0 = R.uniform(0, 2 * pi)
+        for k in range(bars): a = a0 + (k - bars / 2) * .24; d = np.array([cos(a) * sx, sin(a), 0]); p = d * r * .8 + [0, 0, t * .5]; l = R.uniform(.12, .42); tube('dsteel', [p, p + d * (r * .2 + l * .5), p + d * (r * .2 + l) + [*R.uniform(-.07, .07, 2), R.uniform(-.16, .10)]], .0075, 5, .2)
+
+
 def lit(x, y, s=0): return float(vn(x * .115 + 1.7 + s, y * .17 + .3, 9)) > .44 and RS.rand() > .10                # 켜진 등은 무리 지어 있다
 HOLES = ((11., 18., 3.1, 1.), (-13.6, 11.6, 1.9, 1.), (-2.6, 22.8, 1.5, 1.), (20.4, 12., 1.6, 1.), (-20.8, 22.6, 1.4, 1.))
 def gone(x, y): return any(hypot(x - a, (y - b) * 1.15) < r * (.72 + .55 * float(vn(x * .9, y * .9, 3))) for a, b, r, _ in HOLES) or RS.rand() < .012
@@ -698,8 +709,19 @@ def track():
         rbox('sdoor', -44.6, -44.25, y - w / 2, y + w / 2, .0, 4.3, .03, .02, 2, .8); [box('sdoor', -44.25, -44.12, y - w / 2 + .1, y + w / 2 - .1, z, z + .12, .5) for z in (.3, 1.1, 1.9, 2.7, 3.5)]; [box('sdoor', -44.25, -44.12, y + d - .05, y + d + .05, .1, 4.2, .5) for d in (-1.1, 0, 1.1)]; box('dsteel', -44.8, -44.0, y - w / 2 - .25, y - w / 2, 0, CT, .5); box('dsteel', -44.8, -44.0, y + w / 2, y + w / 2 + .25, 0, CT, .5); sg('num', (-44.11, y - .5), (-44.11, y + .5), 1.35, 1.85)
         for i in range(8): box('tact' if i % 2 else 'rubber', -44.13, -44.115, y - w / 2 + .1 + i * (w - .2) / 8, y - w / 2 + .1 + (i + 1) * (w - .2) / 8, .32, .42, .3)
     # 동쪽 끝: 무너진 천장
-    for x, y, rx, ry, h, k in ((44.2, 42.2, 4.2, 3.4, 3.4, 1), (44.4, 46.8, 4., 3.6, 3.0, 2), (41.6, 44.6, 2., 2.4, .8, 3)): V.mound(x, y, rx, ry, h, 'conc', 0, k, 24, 1.2, .85)
-    for i in range(18): x, y = 42.6 + RS.uniform(-1.6, 2.), 41. + i * .46; slab(x, y, .4 + max(0, x - 41.2) * .75 + RS.uniform(0, .3), RS.uniform(.6, 1.5), RS.uniform(.5, 1.2), RS.uniform(-35, 35), RS.uniform(-50, 10), RS.uniform(0, 360), RS.uniform(.12, .25), 'conc')
+    for x, y, rx, ry, h, k in ((44.2, 42.2, 4.2, 3.4, 3.4, 1), (44.4, 46.8, 4., 3.6, 3.0, 2), (41.6, 44.6, 2., 2.4, .8, 3)): V.mound(x, y, rx, ry, h, 'ball', 0, k, 34, 1.2, .62)
+    RS.uniform(size=144); R = np.random.RandomState(77); hz = lambda x, y: max(h * max(0, 1 - hypot((x - a) / rx, (y - b) / ry)) ** 1.2 * (.38 + 1.24 * float(vn((x - a) / rx * 3 + a, (y - b) / ry * 3 + b, k))) for a, b, rx, ry, h, k in ((44.2, 42.2, 4.2, 3.4, 3.4, 1), (44.4, 46.8, 4., 3.6, 3.0, 2), (41.6, 44.6, 2., 2.4, .8, 3))); sl = lambda x, y: (degrees(atan2(hz(x, y + .2) - hz(x, y - .2), .4)) * .85, -degrees(atan2(hz(x + .2, y) - hz(x - .2, y), .4)) * .85)      # 비탈의 기울기
+    for i in range(58):                                                                            # 더미 위에 얹힌 깨진 판. 큰 것부터 놓는다
+        r = (.95, .70, .46, .30)[min(3, i // 9)] * R.uniform(.8, 1.15); x, y = R.uniform(40.9, 44.3), R.uniform(40.95, 48.4); h = hz(x, y)
+        if h < .12 and r > .4: x += 1.6; h = hz(x, y)
+        if hypot(x - 40.2, y - 45.4) < .9 + r: continue                                            # 적이 들어서는 자리
+        t = min(.24, r * .42) * R.uniform(.75, 1.1); shard(x, y, h - t * .45, r, t, R, 20 if r < .6 else 13, 'conc', int(R.randint(2, 5)) if r > .55 else int(R.randint(0, 2)), sl(x, y))
+    for i in range(170):                                                                           # 잔 조각
+        x, y = 44.4 - abs(R.normal()) * 2.4, R.uniform(40.8, 48.6); l, w, h = R.uniform(.05, .24), R.uniform(.04, .17), R.uniform(.03, .11); k = len(S.Q)
+        with Tilt(x, y, hz(x, y) - .004, *sl(x, y)), Tilt(0, 0, 0, R.uniform(-22, 22), R.uniform(-22, 22), R.uniform(0, 360)):
+            box(('conc', 'conc', 'conc', 'brick', 'gran')[R.randint(5)], -l / 2, l / 2, -w / 2, w / 2, 0, h, .6); D = {}
+            for j in range(k, len(S.Q)):
+                for p in S.Q[j][1]: p += D.setdefault(tuple(np.round(p, 4)), R.uniform(-.2, .2, 3) * [l, w, h])
     rubble(41.4, 44.6, .02, 90, 5.2, ('conc', 'conc', 'brick'), .45, 9); [tube('dsteel', [(43. + RS.uniform(-1, 1), y, CT - .1), (42.6 + RS.uniform(-1, .5), y + RS.uniform(-.3, .3), CT - RS.uniform(.6, 1.6))], .011, 5, .2) for y in np.arange(41.2, 49., .35)]
     [zone(*q) for q in (('tw', -44.2, 0., 43.5, 49.2, 5., 0., -20., 46.6), ('te', 0., 44.4, 43.5, 49.2, 5., 0., 20., 46.6))]
 

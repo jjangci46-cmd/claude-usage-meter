@@ -2,7 +2,7 @@
 import * as T from 'three'; import { ops } from './ops.js';
 const R = Math.random, rnd = (a, b) => a + R() * (b - a), V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), pick = L => L[Math.floor(R() * L.length)], $ = id => document.getElementById(id);
 export const MAPS = {
-  warehouse: { name: '폐창고', note: '좁고 가깝다. 한 판에 오 분쯤 걸린다.', start: [0.6, -1.6, 0], modes: ['clear', 'hold', 'range'], exit: [0.6, -1.4], gate: '들어온 곳',
+  warehouse: { name: '폐창고', note: '좁고 가깝다. 한 판에 오 분쯤 걸린다.', start: [0.6, -1.6, 0], modes: ['clear', 'take', 'sneak', 'bomb', 'hold', 'range'], exit: [0.6, -1.4], gate: '들어온 곳',
     zones: [{ n: '들머리 통로', p: [0.4, 0, -13.6] }, { n: '사무실 앞', p: [3.4, 0, -28.4] }, { n: '뒤쪽 셔터 앞', p: [0.2, 0, -42.0] }],
     intel: [{ n: '들머리 책상', p: [-10.6, 0.8, -4.4] }, { n: '사무실 책상', p: [11.4, 0.8, -22.4] }, { n: '왼쪽 컨테이너 앞', p: [-9.6, 0.3, -31.2] }, { n: '오른쪽 컨테이너 뒤', p: [8.4, 0.3, -36.4] }, { n: '선반 뒤', p: [-11.7, 0.3, -24.4] }, { n: '프레스 옆', p: [11.6, 0.3, -36.9] }],
     entry: [[11.6, -29.0], [-11.9, -43.9], [11.8, -42.2], [0.8, -45.0], [-9.4, -31.0], [9.8, -22.8], [6.0, -44.6], [-5.2, -44.4], [-12.0, -31.0]],

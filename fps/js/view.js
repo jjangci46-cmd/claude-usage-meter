@@ -44,7 +44,7 @@ const LENS = {
   float h(vec2 p){ p = fract(p * vec2(443.897, 441.423)); p += dot(p, p + 19.19); return fract(p.x * p.y); }
   // 조준할 때 눈앞의 조준기 테두리는 초점이 안 맞아 흐리다. 총을 그린 깊이로 얼마나 가까운지 안다
   float coc(vec2 u){ float d = texture2D(tDepth, u).r; return d >= .99999 ? 0. : 1. - smoothstep(.085, .24, .144 / (12. - d * 11.988)); }
-  vec3 near(vec2 u, vec3 c){ float R = uBl * .0070, k = coc(u), a = h(u * vec2(811., 577.)) * 6.283; vec4 s = vec4(c, 1.); for (int i = 0; i < 18; i++) { float f = sqrt((float(i) + .5) / 18.), t = float(i) * 2.39996 + a; vec2 v = u + vec2(cos(t) / uA, sin(t)) * f * R; float w = smoothstep(f - .15, f + .05, max(coc(v), k)); s += vec4(texture2D(tDiffuse, v).rgb, 1.) * w; } return s.rgb / s.a; }
+  vec3 near(vec2 u, vec3 c){ float R = uBl * .0070, k = coc(u), a = h(u * vec2(811., 577.)) * 6.283, n = 0.; vec3 s = vec3(0.); for (int i = 0; i < 20; i++) { float f = sqrt((float(i) + .5) / 20.), t = float(i) * 2.39996 + a; vec2 v = u + vec2(cos(t) / uA, sin(t)) * f * R; float w = smoothstep(f - .15, f + .05, coc(v)), q = w + (1. - w) * smoothstep(f - .15, f + .05, k); s += texture2D(tDiffuse, v).rgb * q; n += q; } return (s + c * (20. - n)) / 20.; }
   // AgX: 밝은 곳이 하얗게 타지 않고 필름처럼 눕는다
   vec3 agx(vec3 v){ const mat3 M = mat3(.842479062253094, .0423282422610123, .0423756549057051, .0784335999999992, .878468636469772, .0784336, .0792237451477643, .0791661274605434, .879142973793104);
     v = M * max(v, 1e-6); v = clamp(log2(v), -12.47393, 4.026069); v = (v + 12.47393) / 16.5; vec3 x2 = v * v, x4 = x2 * x2;

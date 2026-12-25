@@ -9,7 +9,7 @@ export const PERKS = {
 };
 // 다섯 판을 짠다. 같은 곳이 잇달아 나오지 않고, 낮과 밤이 섞인다
 function plan() {
-  const big = mix(Object.keys(MAPS).filter(m => MAPS[m].modes.includes('take') && document.querySelector(`[data-m="${m}"]`))), at = i => big[i % big.length], T = (m, L) => { const a = L.filter(t => (MAPS[m].times || Object.keys(TIMES)).includes(t)); return pick(a.length ? a : ['day']); };
+  const big = mix(Object.keys(MAPS).filter(m => m !== 'warehouse' && MAPS[m].modes.includes('take') && document.querySelector(`[data-m="${m}"]`))), at = i => big[i % big.length], T = (m, L) => { const a = L.filter(t => (MAPS[m].times || Object.keys(TIMES)).includes(t)); return pick(a.length ? a : ['day']); };
   const M = mix(['take', 'sneak', 'clear', 'bomb', 'hunt']), nt = mix(['day', 'dark', 'dark']), t = (m, k) => T(m, k === 'day' ? ['day'] : ['night', 'rain']); const L = [{ map: 'warehouse', mode: 'clear', time: R() < 0.6 ? 'day' : 'night' }]; for (let i = 0; i < 3; i++) L.push({ map: at(i), mode: M[i], time: t(at(i), nt[i]) }); const last = big.length > 2 ? at(pick([0, 1])) : at(0) === L[3].map ? at(1) : at(0); L.push({ map: last, mode: 'hold', time: t(last, pick(['day', 'dark'])) }); return L;
 }
 export class Run {

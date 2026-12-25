@@ -6,7 +6,7 @@ export const RULES = {
   none: ['없음', '', 1], one: ['한 발 승부', '누구든 한 발이면 쓰러진다. 나도 그렇다.', 1.5], bare: ['표시 없음', '체력, 탄약, 조준점, 맞은 표시가 모두 사라진다.', 1.25], side: ['권총만', '주무장을 두고 들어간다.', 1.35], bleed: ['피 말리기', '체력이 계속 줄고 저절로 차지 않는다. 적을 쓰러뜨려야 찬다.', 1.4], swarm: ['떼거리', '적이 두 배 가까이 많지만 체력이 절반이다.', 1.3],
 };
 // 판이 끝나면: 시간, 명중, 머리, 덜 맞기, 분대. 합이 100
-const PAR = { warehouse: { clear: 270 }, clear: 540, take: 520, sneak: 420, bomb: 215, hunt: 330, hold: 600 }, MUL = { easy: 0.7, normal: 1, hard: 1.35, hell: 1.7 };
+const PAR = { warehouse: { clear: 270, take: 330, sneak: 230, bomb: 140 }, clear: 540, take: 520, sneak: 420, bomb: 215, hunt: 330, hold: 600 }, MUL = { easy: 0.7, normal: 1, hard: 1.35, hell: 1.7 };
 export function score(G, win) {
   const s = G.st, m = G.mis, par = PAR[m.map]?.[m.mode] || PAR[m.mode] || 480, L = [['시간', 30, m.mode === 'hold' ? clamp(s.held / 10) : clamp(1.35 - (s.t / par) * 0.6)], ['명중', 20, s.shots ? clamp(s.hits / s.shots / 0.45) : 0.7], ['머리', 10, s.kills ? clamp(s.heads / s.kills / 0.38) : 0.6], ['덜 맞기', 25, clamp(1 - s.taken / 22)], [G.size ? '분대' : '혼자', 15, G.size ? G.mates.filter(f => !f.dead).length / Math.max(1, G.mates.length) : 1]], p = L.reduce((a, [, w, k]) => a + w * k, 0) * (win ? 1 : 0.4), g = !win ? 'D' : p >= 88 ? 'S' : p >= 75 ? 'A' : p >= 60 ? 'B' : p >= 42 ? 'C' : 'D'; return { g, p: Math.round(p), s: Math.round(p * 10 * (MUL[G.lv] || 1) * (RULES[m.rule]?.[2] || 1)), L };
 }
