@@ -106,8 +106,8 @@ LOCK = [(740.6, -14.6, 1), (744, -20.4), *spl((748, -23.6), (756, -28.2), (768, 
 def plate(o, e):
     """나무의 휜 옆면을 따라 휘는 납작한 판"""
     b = bmesh.new(); b.from_mesh(o.data)
-    for m in range(745, 853, 6): bmesh.ops.bisect_plane(b, geom=b.verts[:] + b.edges[:] + b.faces[:], dist=1e-4, plane_co=(-m, 0, 0), plane_no=(1, 0, 0))
-    b.to_mesh(o.data); b.free(); sheer(o, lambda m, y, z: (m, e * (float(WW(m)) + (.4 if abs(y) > 20 else -5)), z)); q = o.modifiers.new('v', 'BEVEL'); q.width = .5; q.segments = 2; q.limit_method = 'ANGLE'; q.angle_limit = radians(40); return weighted(apply(o))
+    for m in np.arange(746.3, 852, 5.37): bmesh.ops.bisect_plane(b, geom=b.verts[:] + b.edges[:] + b.faces[:], dist=1e-4, plane_co=(-m, 0, 0), plane_no=(1, 0, 0))
+    b.to_mesh(o.data); b.free(); sheer(o, lambda m, y, z: (m, e * (float(WW(m)) + (.4 if abs(y) > 20 else -5)), z)); q = o.modifiers.new('v', 'BEVEL'); q.width = .5; q.segments = 2; q.limit_method = 'ANGLE'; q.angle_limit = radians(40); apply(o); b = bmesh.new(); b.from_mesh(o.data); bmesh.ops.remove_doubles(b, verts=b.verts, dist=4e-3); bmesh.ops.dissolve_degenerate(b, edges=b.edges, dist=4e-3); b.to_mesh(o.data); b.free(); return weighted(o)
 def locks():
     L = []
     for e in (-1, 1):
@@ -147,8 +147,8 @@ RB_ = lambda m, z: RW(m) + np.maximum(0, 11.5 - RW(m)) * np.interp(z, [-36, -26]
 
 
 def st_wood():
-    P = HEAD + [*spl((878, -37.0), (885.4, -39.4), (890.2, -36.4), (893.6, -32.2), (899, -29.8), (907, -29.4), n=5), (950, -31.8), (1000, -35.4), (1050, -39.4), (1100, -43.4), (1127, -45.6), *spl((1137, -47.4), (1144.4, -51.4), (1148.8, -58.6), (1150.4, -70), n=5), (1151.4, -100), (1151.2, -135), (1149.4, -168), (1147.6, -180.2, 3)] + [(m, float(BOTW(m))) for m in (1120, 1080, 1040, 1000, 965, 930, 900)] + TAIL
-    o = puff('wood', P, WD, lambda m, z: WW(m) * (1 - .30 * np.clip((m - 880) / 90, 0, 1) * np.clip(1 + (z + 29.5 + .065 * (m - 900)) / 42, 0, 1) ** 1.4), lambda m, z: np.minimum(RB_(m, z), np.interp(1151 - m, [0, 10, 40], [9, 14, 18])), step=6., grid=9., k=7)
+    P = HEAD + [*spl((877, -36.1), (883, -37.6), (888, -37.0), (892, -34.6), (896, -31.9), (901, -30.0), (908, -29.4), n=6), (950, -31.8), (1000, -35.4), (1050, -39.4), (1100, -43.4), (1127, -45.6), *spl((1137, -47.4), (1144.4, -51.4), (1148.8, -58.6), (1150.4, -70), n=5), (1151.4, -100), (1151.2, -135), (1149.4, -168), (1147.6, -180.2, 3)] + [(m, float(BOTW(m))) for m in (1120, 1080, 1040, 1000, 965, 930, 900)] + TAIL
+    o = puff('wood', P, WD, lambda m, z: WW(m) * (1 - .30 * np.clip((m - 868) / 100, 0, 1) * np.clip(1 + (z + 29.5 + .065 * (m - 900)) / 42, 0, 1) ** 1.4), lambda m, z: np.minimum(RB_(m, z), np.interp(1151 - m, [0, 10, 40], [9, 14, 18])), step=6., grid=9., k=7)
     p = settle(slab(copy(o, ST), 1148.4, None)); settle(slab(o, 738.8, 1148.1)); L = [o, p]; L.append(weighted(strap('heel', [(m, z) for m, z in spl((1120, -44.5), (1130, -45.6), (1138, -47.4), (1144, -50.8), n=5)], ST, lambda u: 1.6 + 7 * u, .7, 3.)))
     P = [(m, float(BOTW(m)) - .1) for m in np.linspace(866, 938, 9)]; L.append(weighted(strap('gt', P, ST, lambda u: 4.0 - 1.4 * max(0, u - .9) / .1, .8, 4.))); return L + ring_(1043, float(BOTW(1043)) + .4)
 
@@ -164,7 +164,8 @@ def build():
 
 
 # ------------------------------------------------------------------ 이 총에만 쓰는 재질
-OLD = {'blued.old': ((.082, .092, .104), .92, .34, (.33, .33, .32), .26, .50, .4), 'steel.old': ((.185, .190, .190), .95, .36, (.45, .44, .42), .25, .50, .4)}
+WOOD = ((.044, .0195, .0105), 0., .42, (.135, .078, .046), .52, .45, .5)                                 # 짙은 호두나무
+OLD = {'wooddark': WOOD, 'blued.old': ((.072, .084, .098), .92, .34, (.33, .33, .32), .26, .50, .4), 'steel.old': ((.172, .182, .192), .95, .36, (.45, .44, .42), .25, .50, .4)}
 def carve(n):
     """손잡이와 앞나무의 격자 새김. (높이, 새긴 곳) 을 돌려준다"""
     A = lambda v: n.m('ABSOLUTE', v); m = n.mul(n.x, -1.); w = n.step(m, 700., 701.); zc = n.add(n.mul(n.add(n.mul(n.add(m, -825.), -.36), -37.5), w), n.mul(n.inv(w), -9.)); th = n.m('ARCTAN2', A(n.y), n.add(n.z, n.mul(zc, -1.))); sg = n.m('SIGN', n.y); s = n.mul(n.mul(th, sg), 17.5); a, b = n.add(n.mul(m, .62), s), n.add(n.mul(m, .62), n.mul(s, -1.)); k = 1.1
@@ -192,7 +193,7 @@ def grain(q, k, what, B):
     if k == 'wooddark.ck':
         h, R, pit = carve(n)
         if what == 'normal': i = [x for x in nt.nodes if x.type == 'BUMP'][0].inputs['Height']; v = i.links[0].from_socket; nt.links.new(n.add(n.mul(v, n.inv(n.mul(R, .7))), h), i)
-        elif what == 'base': i = [x for x in nt.nodes if x.type == 'EMISSION'][0].inputs[0]; v = i.links[0].from_socket; c = n.mix(n.mul(R, .35), v, (.085, .050, .034)); nt.links.new(n.mix(n.mul(pit, .75), c, (.018, .010, .007)), i)
+        elif what == 'base': i = [x for x in nt.nodes if x.type == 'EMISSION'][0].inputs[0]; v = i.links[0].from_socket; c = n.mix(n.mul(R, .35), v, (.056, .031, .021)); nt.links.new(n.mix(n.mul(pit, .75), c, (.012, .007, .005)), i)
         else: i = [x for x in nt.nodes if x.type == 'EMISSION'][0].inputs[0]; v = i.links[0].from_socket; s = n.new('SeparateXYZ', v).outputs; nt.links.new(n.rgb(n.mul(s[0], n.inv(n.mul(pit, .35))), n.m('ADD', s[1], n.mul(R, .16), clamp=True), s[2]), i)
     if k == 'blued.old' and what == 'normal':                                                      # 윗띠의 빛을 죽이는 가로줄
         i = [x for x in nt.nodes if x.type == 'BUMP'][0].inputs['Height']; v = i.links[0].from_socket; r = n.mul(n.mul(n.step(n.z, 11.4, 11.6), n.inv(n.step(n.m('ABSOLUTE', n.y), 2.6, 2.8))), n.inv(n.step(n.mul(n.x, -1.), 728., 729.))); nt.links.new(n.add(v, n.mul(n.mul(n.m('SINE', n.mul(n.x, 5.2)), r), .10)), i)

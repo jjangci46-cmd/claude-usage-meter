@@ -5,10 +5,10 @@ from scar import fin, fine, move, mirror, pin, screw, cap
 from mp5 import rings, screw as slot
 from p90 import thru
 NAME = '우지 기관단총'; DEFAULT = dict(front='std', stock='steel', mag='32')
-PH, ST, SS, PO, CO, BR, WO, RU, BL = 'phos', 'steel', 'stainless', 'poly', 'copper', 'brass', 'wood', 'rubber', 'blued'
+PH, ST, SS, PO, CO, BR, WO, RU, BL = 'phos', 'steel', 'stainless', 'poly', 'copper', 'brass', 'wood', 'rubber', 'phos'
 W, WH, ZT, ZC, ZB, ZH, EYE, ZR = 20.0, 21.4, 31.0, 25.4, -11.6, -30.0, 47.0, 48.6                     # 철판 반너비, 방아쇠틀 반너비, 철판 위, 덮개 밑선, 철판 밑, 방아쇠틀 밑, 조준선, 얹는 레일
 MF, MH, MR, MK = 117.0, 213.0, 433.0, 194.0                                                           # 몸통 앞, 앞손잡이 덮개 뒤, 몸통 뒤, 장전 손잡이
-SOCKETS = {'optic': (347, 0, ZR), 'optic0': (330, 0, ZR), 'optic1': (362, 0, ZR), 'irons': (412, 0, EYE), 'eject': (278, -20, 19), 'grip': (291, 0, -44), 'gripend': (294, 0, -120), 'trigger': (243, 0, -46), 'maggrab': (282, 0, -158), 'butt': (650, 0, -50),
+SOCKETS = {'optic': (347, 0, ZR), 'optic0': (330, 0, ZR), 'optic1': (362, 0, ZR), 'irons': (412, 0, EYE), 'eject': (278, -20, 19), 'grip': (291, 0, -54), 'gripend': (294, 0, -122), 'trigger': (243, 0, -46), 'maggrab': (282, 0, -158), 'butt': (650, 0, -50),
            'front/std:muzzle': (14, 0, 0), 'front/std:hold': (166, 0, -30.4), 'front/std:right': (152, -31.0, -6), 'front/std:left': (152, 31.0, -6), 'front/std:under': (152, 0, -39.4),
            'front/short:muzzle': (80, 0, 0), 'front/short:hold': (166, 0, -30.4), 'front/short:right': (152, -31.0, -6), 'front/short:left': (152, 31.0, -6), 'front/short:under': (152, 0, -39.4)}
 RY = lambda d: Matrix.Rotation(radians(d), 3, 'Y')
@@ -46,7 +46,7 @@ def sights():
     L = []
     for e in (-1, 1): L += [ear('rear', 412.4, 21.8, 36.0, 14, e * 16.9, e * 19.4), slot(411.4, e * 19.2, 43.6, 2.8, ST, 20, .9), ear('front', 134.6, 14.8, 37.4, 20, e * 11.4, e * 14.0)] + [pin(126.8 + 7.8 * i, 41.4, e * 13, e * 14.7, 1.8, PH, 16, .5) for i in range(3)]
     b = prism('fbase', [(118.6, ZT - 3), (118.6, 34.8, 2), (156, 34.8, 3), (163, ZT, 2), (163, ZT - 3)], PH, -15.4, 15.4); L.append(fin(b, .8, 2)); L.append(weighted(lathe('post', [(33, 2.4), (39.6, 2.4), (40.4, 1.2), (EYE, .95), (EYE, 0)], ST, at=(-134.6, 0, 0), axis='z', seg=20)))
-    r = prism('ap', [(409.4, 28), (409.4, 53.4, 1.5), (415.4, 53.4, 1.5), (415.4, 28)], PH, -8.0, 8.0); cut(r, lathe('c', [(395, 1.5), (412, 1.5), (418, 3.6)], PH, at=(0, 0, EYE), seg=32)); L.append(fin(r, .5, 2)); L.append(fin(box('rb', 393, 431, -16.9, 16.9, 28, 34.6, PH), .5)); return L
+    r = bar('ap', mirror([(-8.0, 28), (-8.0, 39, 3), (-6.2, 42, 3), (-6.2, EYE + 5.6, 5)]), PH, 409.4, 415.4); cut(r, lathe('c', [(395, 2.3), (411, 2.3), (418, 4.8)], PH, at=(0, 0, EYE), seg=36)); L.append(fin(r, .5, 2)); L.append(fin(box('rb', 393, 431, -16.9, 16.9, 28, 34.6, PH), .5)); return L
 
 
 def housing():
@@ -56,7 +56,7 @@ def housing():
     cut(o, box('c', 230, 254, -4.6, 4.6, -40, -22, PH)); L = [fine(o, .6, 30)]
     for e in (-1, 1):
         P = [(236.0, -10.2, 3), (292.6, -10.2, 3), (292.6, -21.2, 3), (236.0, -21.2, 3)]; a = prism('pan', P, PH, *sorted((e * (WH - .5), e * (WH + 1.2)))); cut(a, prism('c', [(238.2, -12.4, 1.6), (290.4, -12.4, 1.6), (290.4, -19.0, 1.6), (238.2, -19.0, 1.6)], PH, *sorted((e * (WH + .1), e * 40)))); L.append(fin(a, .7, 2, 30))
-        L += [slot(306.8, e * (WH - .2), -17.4, 5.2, BR, 35, 1.3), slot(247.0, e * WH, -15.8, 2.9, ST, 70, .9), slot(218.6, e * (WH - .2), -15.2, 2.6, ST, 25, .9)]
+        L += [slot(306.8, e * (WH - .2), -17.4, 5.2, SS, 35, 1.3), slot(247.0, e * WH, -15.8, 2.9, ST, 70, .9), slot(218.6, e * (WH - .2), -15.2, 2.6, ST, 25, .9)]
     L.append(fin(prism('strap', [(319.2, ZB, 1), (323.0, ZB, 1), (324.0, ZH - 1.4, 1), (318.8, ZH - 1.4, 1)], PH, -15.4, 15.4), .7)); L.append(fin(box('nose', 204, 214, -17.0, 17.0, -28.4, -8, PH), 1.4, 2)); C = thru([(213.6, -27), (210.0, -36), (209.2, -47), (211.6, -55.6), (218.6, -62.4), (229, -63.8), (244, -63.4), (253, -58.4), (264, -52.6)], 5, False); n = len(C); R_ = []
     for i, (m, z) in enumerate(C): t = (Vector(C[min(i + 1, n - 1)]) - Vector(C[max(i - 1, 0)])).normalized(); w = 6.4 - 1.4 * min(1, max(0, i / n * 2 - .6)); R_.append([(-(m - a * t.y), y, z + a * t.x) for y, a in ((-w, -.8), (-w + .9, -1.4), (w - .9, -1.4), (w, -.8), (w, .8), (w - .9, 1.4), (-w + .9, 1.4), (-w, .8))])
     L.append(weighted(loft('guard', R_, PH))); return L
@@ -168,14 +168,14 @@ def st_steel():
     """편 철 개머리판: 두 팔, 아래로 휘는 버팀살, 어깨받침"""
     L = bracket(); J = (556, -25.4)
     for e in (-1, 1): L.append(channel('arm', (456, -22.4), J, 4.4, 7.0, e * 10.6)); L.append(channel('arm2', (547, -24.8), (642, -28.0), 3.7, 6.2, e * 10.6)); L.append(arc([(560, -30), (576, -40), (592, -55), (612, -72), (643, -85)], e * 10.6, 5.4))
-    L += [pin(551, -25.0, -15.8, 15.8, 4.2, CO, 22)]; return L + plate(641.4, -46.0, 0)
+    L += [pin(551, -25.0, -15.8, 15.8, 4.2, ST, 22)]; return L + plate(641.4, -46.0, 0)
 
 
 def st_fold():
     """접은 철 개머리판: 팔은 몸통 밑으로, 어깨받침은 그 아래에 눕는다"""
     L = bracket()
     for e in (-1, 1): L.append(channel('arm', (460, -39.4), (353, -39.4), 4.4, 4.8, e * 10.6)); L.append(channel('arm2', (355, -48.4), (462, -48.4), 3.7, 4.4, e * 10.6)); L.append(arc([(355, -44), (370, -51), (392, -55), (430, -56)], e * 5.0, 3.6))
-    L += [pin(354, -44.0, -15.8, 15.8, 4.2, CO, 22)]; L.append(fin(box('hin', 452, 469.6, -15, 15, -53, -36, PH), 2, 2)); return L + plate(412, -53.4, 90, 55)
+    L += [pin(354, -44.0, -15.8, 15.8, 4.2, ST, 22)]; L.append(fin(box('hin', 452, 469.6, -15, 15, -53, -36, PH), 2, 2)); return L + plate(412, -53.4, 90, 55)
 
 
 def st_wood():

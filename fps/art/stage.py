@@ -119,6 +119,7 @@ def pallet(x, y, r, n):
     for i in range(i0, len(Q)): m, P, d, uv = Q[i]; Q[i] = (m, [np.array([p[0] * c - p[1] * s + x, p[0] * s + p[1] * c + y, p[2]]) for p in P], d, uv)
 
 
+FLATN, DARKN = [], set()                                                                                          # 컨테이너 안쪽 철판: 골의 비탈이 바깥 해를 받는 것으로 계산되어 빛줄기가 새므로, 안쪽 판은 법선을 평평하게 맞춘다
 def contain(x, y, ln, r):
     """골이 진 철판 상자. 한쪽 문이 열려 있다. 길이는 y 방향"""
     w, h = 2.44, 2.59; i0 = len(Q); n = int(ln / .28)
@@ -126,15 +127,19 @@ def contain(x, y, ln, r):
         # 세로 골: 사다리꼴로 들락날락
         a, b = np.array(a, float), np.array(b, float); d = (b - a) / np.linalg.norm(b - a); o = np.array(out, float); N = max(2, int(np.linalg.norm(b - a) / .28)); st = np.linalg.norm(b - a) / N; pts = []
         for i in range(N): pts += [a + d * (i * st), a + d * (i * st + .07), a + d * (i * st + .105) - o * .036, a + d * (i * st + .175) - o * .036, a + d * (i * st + .21)]
-        pts.append(b)
+        pts.append(b); G = []; FLATN.append(G)
         for p, q in zip(pts[:-1], pts[1:]):
             if np.linalg.norm(q - p) < 1e-4: continue
-            u, v = (p, q) if np.cross(q - p, (0, 0, 1)) @ o > 0 else (q, p); quad('contain', (*u[:2], .16), (*v[:2], .16), (*v[:2], h - .1), (*u[:2], h - .1), den=.55); I = o * .012; quad('contain', (*(v - I)[:2], .16), (*(u - I)[:2], .16), (*(u - I)[:2], h - .1), (*(v - I)[:2], h - .1), den=.4)
+            u, v = (p, q) if np.cross(q - p, (0, 0, 1)) @ o > 0 else (q, p); quad('contain', (*u[:2], .16), (*v[:2], .16), (*v[:2], h - .1), (*u[:2], h - .1), den=.55); I = o * .012; quad('contain', (*(v - I)[:2], .16), (*(u - I)[:2], .16), (*(u - I)[:2], h - .1), (*(v - I)[:2], h - .1), den=.4); G.append(len(Q) - 1)
     corr((-w / 2, -ln / 2, 0), (-w / 2, ln / 2, 0), (-1, 0, 0)); corr((w / 2, -ln / 2, 0), (w / 2, ln / 2, 0), (1, 0, 0)); corr((-w / 2, ln / 2, 0), (w / 2, ln / 2, 0), (0, 1, 0))
     box('contain', -w / 2, w / 2, -ln / 2, ln / 2, h - .06, h - .02, .7); box('wood', -w / 2 + .04, w / 2 - .04, -ln / 2, ln / 2 - .04, .10, .15, .7)
     for e in (-1, 1): box('contain', *sorted((e * w / 2, e * (w / 2 - .10))), -ln / 2, ln / 2, 0, .16, .6); box('contain', *sorted((e * w / 2, e * (w / 2 - .06))), -ln / 2, ln / 2, h - .12, h, .6); [box('contain', *sorted((e * (w / 2 + .004), e * (w / 2 - .12))), yy, yy + .12, 0, h, .7) for yy in (-ln / 2 - .004, ln / 2 - .116)]
     for z0, z1 in ((0, .16), (h - .12, h)): box('contain', -w / 2 + .12, w / 2 - .12, ln / 2 - .10, ln / 2 - .002, z0, z1, .6)          # 막힌 끝의 아래위 틀
     box('contain', -w / 2, w / 2, -ln / 2, -ln / 2 + .08, h - .14, h, .6); box('contain', -w / 2, w / 2, -ln / 2, -ln / 2 + .08, 0, .12, .6)
+    in_ = {i for G in FLATN[-3:] for i in G}
+    for i in range(i0, len(Q)):                                                                     # 안쪽을 보는 틀과 기둥의 면: 얇은 벽 바로 뒤라 해가 새어 든다. 해를 받지 않게 아래를 보는 것으로 친다
+        P = Q[i][1]; n = np.cross(P[1] - P[0], P[3] - P[0]); n = n / np.linalg.norm(n); q = sum(P) / 4 + n * .03
+        if Q[i][0] == 'contain' and i not in in_ and abs(q[0]) < w / 2 - .02 and -ln / 2 + .10 < q[1] < ln / 2 - .02 and .1 < q[2] < h - .06: DARKN.add(i)
     # 문 두 짝: 하나는 활짝, 하나는 반쯤
     for e, a in ((-1, 250), (1, 118)):
         c, s = cos(radians(a)) , sin(radians(a)); hx, hy = e * w / 2, -ln / 2; dx, dy = (-e * c, -s) ; j0 = len(Q)
@@ -232,6 +237,13 @@ def soften(me):
         for p in P[:3 if np.linalg.norm(P[2] - P[3]) < 1e-6 else 4]:
             if m not in ROUND: out.append(U[i]); continue
             c = cos(radians(ROUND[m])); s = sum(N[j] for j in set(C[(m, *np.round(p * 500).astype(int))]) if U[j] @ U[i] > c); out.append(s / (np.linalg.norm(s) + 1e-12))
+    F, k = {}, 0
+    for G in FLATN: s = sum(N[i] for i in G); F.update({i: s / np.linalg.norm(s) for i in G})
+    F.update({i: np.array([0, 0, -1.]) for i in DARKN})
+    for i, (_, P, _, _) in enumerate(Q):
+        e = 3 if np.linalg.norm(P[2] - P[3]) < 1e-6 else 4
+        if i in F: out[k:k + e] = [F[i]] * e
+        k += e
     me.polygons.foreach_set('use_smooth', [True] * len(me.polygons)); me.normals_split_custom_set([tuple(v) for v in out]); print('부드럽게', len(C))
 
 

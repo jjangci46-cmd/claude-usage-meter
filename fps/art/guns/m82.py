@@ -6,7 +6,7 @@ from mp5 import rings
 from scipy.interpolate import PchipInterpolator as PC
 from p90 import thru
 NAME = '대물 저격총'; DEFAULT = dict(front='std', stock='std', mag='10', iron='std')
-PH, AN, ST, SS, PO, CH, RU, BR, BL = 'phos', 'anod', 'steel', 'stainless', 'poly', 'checker', 'rubber', 'brass', 'blued'
+PH, AN, ST, SS, PO, CH, RU, BR, BL = 'phos', 'anod', 'steel', 'stainless', 'poly', 'checker', 'rubber', 'brass', 'anod'
 ZT, ZU, ZM, ZL, W, WT = 36.0, 22.0, -11.2, -28.0, 23.4, 16.5                                         # 윗레일, 윗몸통 위, 위아래 판의 금, 아랫몸통 밑, 반너비, 윗면 반너비
 MF, MR, EYE, MI, MS = 503.0, 1415.0, 73.0, 1130.0, 528.0                                              # 몸통 앞뒤, 가늠선 높이, 뒤와 앞 가늠자의 축
 MB, ZB = 632.0, -41.0                                                                                # 양각대 다리의 축
@@ -86,9 +86,13 @@ def grip():
 
 
 def bipod():
-    """접이식 양각대: 몸통 밑의 멍에, 구멍 뚫린 철판 다리, 속다리와 발. 앞으로 접어 둔다"""
+    """접이식 양각대: 몸통 밑의 멍에. 구멍 뚫린 철판 다리와 속다리, 발은 legs 에서 앞으로 접어 둔다"""
     y = prism('yoke', [(612, -22), (612, -30, 2), (621, -47.4, 6), (643, -47.4, 6), (652, -30, 2), (652, -22)], AN, -11.0, 11.0); L = [fin(y, 1.2, 2), pin(626, -26.8, -13.4, 13.4, 3.2, ST, 22)]
     for e in (-1, 1): L.append(weighted(lathe('ax', [(e * 9, 0), (e * 9, 6.2), (e * 21.0, 6.2), (e * 21.8, 5.4), (e * 21.8, 3.0), (e * 20.8, 2.6), (e * 20.8, 0)], ST, at=(-MB, 0, ZB), axis='y', seg=32)))
+    return L
+def legs():
+    """다리 둘. 축을 중심으로 아래로 돌리면 선다"""
+    L = []
     for e in (-1, 1):
         c = e * 16.4; a = bar('leg', [(c - 7.4, 5.4, 1.5), (c + 7.4, 5.4, 1.5), (c + 7.4, -6.6), (c + 6.0, -6.6), (c + 6.0, 4.0), (c - 6.0, 4.0), (c - 6.0, -6.6), (c - 7.4, -6.6)], AN, MB - 206, MB + 9); [cut(a, prism('c', [(MB - 206 + d, -5), (MB - 197 + d, -12), (MB - 215 + d, -12)] if s else [(MB + 9, 6.6), (MB + 14, 6.6), (MB + 14, -8), (MB + 2, -8)], AN, -60, 60)) for s, d in ((0, 0),)]
         for i in range(9): cut(a, lathe('c', [(-60, 2.5), (60, 2.5)], AN, at=(-(MB - 194 + 19.6 * i), 0, -2.4), axis='y', seg=14))
@@ -151,7 +155,7 @@ def leaf_f():
     c = MS; o = bar('fl', mirror([(-6.4, ZU + 6), (-6.4, EYE - 16, 6), (-3.4, EYE - 7.0)]), PH, c - 2.6, c + 2.6); cut(o, bar('c', mirror([(-3.6, ZT + 3, 2), (-3.6, EYE - 19, 4), (-1.6, EYE - 13, 2)]), PH, c - 9, c + 9)); L = [fin(o, .4, 1)]
     L.append(fin(lathe('hood', [(c - 4, 6.8), (c - 4, 8.2), (c + 4, 8.2), (c + 4, 6.8), (c - 4, 6.8)], PH, at=(0, 0, EYE), seg=44), .3, 1)); L.append(weighted(lathe('post', [(EYE - 9, 1.5), (EYE - 3.5, 1.4), (EYE, .9), (EYE, 0)], ST, at=(-c, 0, 0), axis='z', seg=16))); return L
 def leaf_r():
-    c = MI; z0 = ZT + 5; o = bar('rl', mirror([(-9.0, z0 - 2, 2), (-9.0, z0 + 17, 3), (-6.6, EYE - 5, 6), (-6.6, EYE + 7, 6)]), PH, c - 2.4, c + 2.4); cut(o, bar('c', mirror([(-5.4, z0 + 6, 2), (-5.4, z0 + 15, 2), (-2.4, EYE - 11, 2)]), PH, c - 9, c + 9)); cut(o, lathe('c', [(c - 9, 2.1), (c, 2.1), (c + 3, 4.2)], PH, at=(0, 0, EYE), seg=32)); L = [fin(o, .4, 1)]
+    c = MI; z0 = ZT + 5; o = bar('rl', mirror([(-9.0, z0 - 2, 2), (-9.0, z0 + 17, 3), (-6.6, EYE - 5, 6), (-6.6, EYE + 7, 6)]), PH, c - 2.4, c + 2.4); cut(o, bar('c', mirror([(-5.4, z0 + 6, 2), (-5.4, z0 + 15, 2), (-2.4, EYE - 11, 2)]), PH, c - 9, c + 9)); cut(o, lathe('c', [(c - 9, 2.9), (c - .4, 2.9), (c + 3, 5.0)], PH, at=(0, 0, EYE), seg=32)); L = [fin(o, .4, 1)]
     k = lathe('wind', [(-9, 0), (-9, 5.2), (-15, 5.2), (-15.8, 4.4), (-15.8, 0)], PH, at=(-c, 0, z0 + 10), axis='y', seg=28); [cut(k, lathe('c', [(-20, 1.1), (-10, 1.1)], PH, at=(-c + 5.9 * cos(i * pi / 5), 0, z0 + 10 + 5.9 * sin(i * pi / 5)), axis='y', seg=8)) for i in range(10)]; L.append(weighted(k)); return L
 def irons(up):
     A, B = leaf_f(), leaf_r()
@@ -199,6 +203,6 @@ def mag(n):
 
 
 def build():
-    G = {}; G['body'] = dict(main=upper() + lower() + topside() + well() + frame() + grip(), bolt=bolt(), trigger=(trigger(), (-1078, 0, -52)), selector=(selector(), (-1104, 0, -34.6)), catch=(catch(), (-1052, 0, -74)), bipod=(bipod(), (-MB, 0, ZB)), handle=handle(), rails=rails(), rounds=rounds())
+    G = {}; G['body'] = dict(main=upper() + lower() + topside() + well() + frame() + grip(), bolt=bolt(), trigger=(trigger(), (-1078, 0, -52)), selector=(selector(), (-1104, 0, -34.6)), catch=(catch(), (-1052, 0, -74)), bipod=bipod(), legs=(legs(), (-MB, 0, ZB)), handle=handle(), rails=rails(), rounds=rounds())
     G['front/std'] = dict(main=front(0)); G['front/short'] = dict(main=front(229)); G['iron/std'] = dict(main=irons(0)); G['iron/up'] = dict(main=irons(1))
     G['stock/std'] = dict(main=st_std()); G['stock/light'] = dict(main=st_light()); G['mag/10'] = dict(main=mag(10)); G['mag/5'] = dict(main=mag(5)); return G

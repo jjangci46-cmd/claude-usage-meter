@@ -3,7 +3,7 @@
 import sys, os; sys.path[:0] = [os.path.dirname(os.path.abspath(__file__)), os.path.dirname(os.path.dirname(os.path.abspath(__file__)))]
 from kit import *
 from m870 import fin, moved, ahead, spl, slab, copy, puff, settle, lump, RX, RY, TR
-from dbl import strap, sheer, plain, curve, dress, run
+from dbl import strap, sheer, plain, curve, dress, run, WOOD
 NAME = '레버액션 소총'; DEFAULT = dict(front='std', stock='wood'); BS, BB, ST, SP, WD, BR = 'brass.old', 'blued.brown', 'steel.old', 'steel', 'wooddark', 'brass'
 RF, HW, FL, TZ, TR0, SIGHT = 588., 14.4, 12.0, -14.4, 8.4, 19.8; MUZ = dict(std=0., short=190.); PIV, HAM = (707., -36.5), (754., -21.0)                 # 몸통 앞면, 반폭, 팔각 반폭, 탄창관 축, 반지름, 눈높이, 고리의 축, 공이치기 축
 SOCKETS = {'irons': (560, 0, SIGHT), 'eject': (680, 0, 9), 'trigger': (752.6, 0, -61), 'port': (676, 0, -34), 'maggrab': (676, 0, -34), 'butt': (1101, 0, -128), 'grip': (806, 0, -48), 'gripend': (858, 0, -68), 'lever': (PIV[0], 0, PIV[1])}
@@ -132,7 +132,7 @@ def build():
     G['stock/wood'] = dict(main=st_wood()); G['stock/stub'] = dict(main=st_stub()); return G
 
 
-OLD = {'brass.old': ((.285, .222, .090), 1., .41, (.52, .41, .19), .29, .42, .45), 'blued.brown': ((.062, .055, .050), .85, .38, (.36, .35, .33), .28, .50, .5), 'steel.old': ((.150, .152, .150), .95, .35, (.42, .41, .39), .24, .50, .4)}
+OLD = {'wooddark': WOOD, 'brass.old': ((.285, .222, .090), 1., .41, (.52, .41, .19), .29, .42, .45), 'blued.brown': ((.062, .055, .050), .85, .38, (.36, .35, .33), .28, .50, .5), 'steel.old': ((.150, .152, .150), .95, .35, (.42, .41, .39), .24, .50, .4)}
 def stain(q, k, what, B):
     """빛바랜 황동: 손이 닿지 않는 데는 갈색으로 죽고, 군데군데 푸르스름하다"""
     if k != 'brass.old' or what == 'normal': return
