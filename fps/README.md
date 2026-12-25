@@ -11,8 +11,9 @@ PC 키보드와 마우스로 하는 FPS. `index.html` 을 웹 서버로 열면 �
 ## 만드는 과정 (`art/`, 블렌더 파이썬)
 - 총: `guns/<이름>.py` → `guns/pipe.py build, uv, bake, export, pack` → `data/w/`. 규격은 `guns/SPEC.md`. 손 자세는 `poses.py`
 - 맵: `stage.py`(폐창고), `yard.py`(산업단지) → `stagebake.py`(낮, 밤) → `stageexport.py` → `data/map/`. 하늘은 `sky.py`, 무늬는 `tiles.py`, 소품은 `props.py`
+- 산업단지와 폐창고에 채워 넣은 것: `cards.py`(풀과 나무 모형을 옆에서 찍어 오려 낸 그림으로) → `yardsigns.py`(표지와 담 너머 건물의 겉 `ysign`, 풀·나무·철조망·철탑 `yfol`, 바닥 얼룩 `ydec`. 회사 이름은 모두 지어냈다) → `yardkit.py`(흄관, H빔, 트레일러, 고철 통, 문형 크레인, 전봇대, 기계, 담 너머 풍경을 짓는 도구)를 `yard.py` 의 `fill` 과 `stage.py` 의 `fill` 이 쓴다. 이 세 재질은 걷는 땅, 총알, 적의 눈에는 없는 것이다
 - 사막 마을: `villageprops.py`(소품 모으기, 야자수와 모래주머니 만들기) → `village.py`(집을 둥근 모서리의 판으로 짓기) → `stagebake.py` → `stageexport.py 마을.blend … village geo|day|night`. 높이가 다른 땅(계단, 옥상)은 `stageexport.py` 의 `flood` 가 찾는다
-- 지하철역: `metrosigns.py`(지어낸 안내판, 광고, 자판기 그림) → `metrotiles.py`(무늬) → `metroprops.py`(소품) → `metro.py`(대합실, 승강장, 전동차, 선로, 뒷길) → `stagebake.py` → `stageexport.py 역.blend … metro geo|day|night`. `day` 는 전등 켜짐, `night` 는 정전. 하늘과 해가 없고, 칸마다 보이는 큰 구역만 그린다. 불꽃과 물방울은 `js/metro.js`
+- 지하철역: `metrosigns.py`(지어낸 안내판, 광고, 자판기 그림) → `metrotiles.py`(무늬) → `metroprops.py`(소품) → `metroplant.py`(화분) → `metro.py`(대합실, 승강장, 전동차, 선로, 뒷길) → `stagebake.py` → `stageexport.py 역.blend … metro geo|day|night`. `day` 는 전등 켜짐, `night` 는 정전. 하늘과 해가 없고, 칸마다 보이는 큰 구역만 그린다. 불꽃과 물방울은 `js/metro.js`
 - 사람: `soldier`(몸과 기본 장비) + `outfit`(병종마다 다른 차림. `OUT` 이 부품 묶음) → `soldierexport`, 무늬와 얼굴 살결 `mankit`(MakeHuman CC0), 동작 `mocap`, 장갑 `glove` → `glovebake`
 - 소리: `voices.py 날소리 받는곳`(병사 목소리, Kokoro 와 pyworld 필요) → `sounds.py 받는곳 [이름]`(녹음 자리는 GUNSRC, FXSRC, MXSRC, VOX 환경 변수) → `data/snd.mp3`, `data/snd.json`
 - `range.html`, `bench.html`, `world.html` 은 개발용이라 게임에 넣지 않는다
@@ -20,6 +21,8 @@ PC 키보드와 마우스로 하는 FPS. `index.html` 을 웹 서버로 열면 �
 ## 쓴 자료
 - three.js (MIT, `lib/three-LICENSE.txt`)
 - Poly Haven 재질, 소품 모형, 하늘 사진 (CC0)
+  - 산업단지와 폐창고에 더한 소품: exterior_aircon_unit, water_manhole_cover, garden_hose_wall_mounted_01, bench_vice_01, spray_paint_bottles, wall_clock, plastic_container, wooden_ladder, trashbag, security_light
+  - 풀과 나무 그림의 원본: grass_medium_01/02, dandelion_01, nettle_plant, shrub_02, tree_small_02, island_tree_01/02
   - 사막 마을 무늬: dry_ground_rocks, sandstone_cracks, cracked_concrete_wall, patterned_clay_plaster, stone_pathway, rough_wood, weathered_planks, bamboo_wall, rough_linen, rustic_stone_wall, palm_tree_bark
   - 사막 마을 하늘: kloofendal_43d_clear_puresky
   - 사막 마을 소품: antique_ceramic_vase_01, brass_pot_01, brass_vase_03, ceramic_vase_01, jug_01, wicker_basket_01/02, wooden_bucket_01, wine_barrel_01, wooden_table_02, WoodenTable_01, wooden_stool_01, tea_set_01, planter_pot_clay, plastic_crate_01, painted_wooden_chair_01/table/stool/shelves/cabinet, Ottoman_01, wooden_display_shelves_01, GothicBed_01, wooden_ladder, watering_can_metal_01, dead_tree_trunk_02, dry_branches_medium_01, rock_07, stone_01, namaqualand_boulder_02, quiver_tree_02 (야자수 잎과 모래주머니 모형은 직접 만들었다)
