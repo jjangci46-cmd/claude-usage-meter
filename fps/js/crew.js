@@ -13,7 +13,7 @@ export class Crew {
   put(i) { const G = this.G, p = this.spot(i, G.pl.pos, G.pl.yaw), f = new Foe(G, p.x, p.z, G.pl.yaw + Math.PI, { kind: WHO[i], mate: 1 }); f.slot = i; this.L[i] = f; return f; }
   // 물결을 막아 낸 뒤: 쓰러진 사람이 다시 온다
   back(n) { let k = 0; for (let i = 0; i < n; i++) { const f = this.L[i]; if (f && !f.dead) { f.hp = f.max; continue; } if (f) { this.G.scene.remove(f.m); f.m.dispose(); } this.put(i); k++; } if (k) this.say(this.L.find(f => f), 'back'); this.hud(); }
-  spot(i, at, yaw) { const N = this.G.world.nav, [x, z] = SLOT[i], s = Math.sin(yaw), c = Math.cos(yaw), ok = (a, b) => N.dist(a, b) > 0.36; for (const k of [1, 0.65, 0.35]) for (const m of [1, -1]) { const a = at.x + (c * x * m + s * z) * k, b = at.z + (-s * x * m + c * z) * k; if (ok(a, b)) return { x: a, z: b }; } return { x: at.x, z: at.z }; }
+  spot(i, at, yaw) { const N = this.G.world.nav, [x, z] = SLOT[i], s = Math.sin(yaw), c = Math.cos(yaw), ok = (a, b) => N.dist(a, b) > 0.36; for (const [k, w] of [[1, 1], [0.8, 1], [1, -1], [0.7, -1], [0.45, 1]]) for (const m of [1, -1]) { const h = z * w, a = at.x + (c * x * m + s * h) * k, b = at.z + (-s * x * m + c * h) * k; if (ok(a, b) && N.path(at.x, at.z, a, b)) return { x: a, z: b }; } return { x: at.x, z: at.z }; }
   post(f) { const G = this.G; if (this.hold) { f.hs ||= this.near(this.hold, f); return f.hs; } f.hs = null; return this.spot(f.slot, G.pl.pos, G.pl.yaw); }
   near(p, f) { let b = p, bd = 1e9; for (const s of this.G.covers) { const d = Math.hypot(s.x - p.x, s.z - p.z) + R() * 1.5; if (d < bd && d < 7 && !this.L.some(o => o !== f && o.hs && Math.hypot(o.hs.x - s.x, o.hs.z - s.z) < 1.3)) { bd = d; b = s; } } return { x: b.x, z: b.z }; }
   // H 키: 바라보는 곳을 지키게 하거나 다시 따라오게 한다

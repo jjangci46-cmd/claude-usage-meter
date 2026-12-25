@@ -36,7 +36,7 @@ export const ops = Base => ({
   },
   hunt: class Hunt extends Base {
     start() {
-      const G = this.G, M = this.M, cut = by({ easy: 0.45, normal: 0.6, hard: 0.8 }, G.lv) * (M.thin || 1), Z = (this.Z = apart(M.zones || M.intel, 3, 16, G.pl.pos, 20).map(q => ({ n: q.n, p: V(q.p[0], 0, q.p[2]) }))), way = Z.map(z => { const s = G.world.nav.dist(z.p.x, z.p.z) > 0.4 ? z.p : G.nearSpot(z.p, 1) || z.p; return [s.x, s.z]; });
+      const G = this.G, M = this.M, cut = by({ easy: 0.45, normal: 0.6, hard: 0.8 }, G.lv) * (M.thin || 1), Z = (this.Z = apart(M.zones || M.intel, 3, 16, G.pl.pos, 26).map(q => ({ n: q.n, p: V(q.p[0], 0, q.p[2]) })).sort((a, b) => b.p.distanceTo(G.pl.pos) - a.p.distanceTo(G.pl.pos))), way = Z.map(z => { const s = G.world.nav.dist(z.p.x, z.p.z) > 0.4 ? z.p : G.nearSpot(z.p, 1) || z.p; return [s.x, s.z]; });
       for (const p of this.away()) if (R() < cut) this.put(p); const at = way[0], ring = (i, r) => [at[0] + Math.cos(i * 2.1) * r, at[1] + Math.sin(i * 2.1) * r]; this.vip = this.put([...at, 0, 'vip', way]); this.guard = by({ easy: ['rifle', 'm4'], normal: ['rifle', 'm4', 'smg'], hard: ['heavy', 'rifle', 'm4', 'smg'] }, G.lv).map((k, i) => { const q = ring(i, 1.5); return this.put([...q, 0, k, way]); }); G.say('표적은 세 곳을 돌아다닌다. 찾아서 쓰러뜨려라', 5); this.spot = 0;
     }
     label() { const v = this.vip; return v.dead ? ['탈출', this.M.gate || '정문'] : this.run ? ['표적이 달아난다', `${Math.round(v.m.pos.distanceTo(this.G.pl.pos))}m`] : ['표적 찾기', this.spot > 0 ? `${Math.round(v.m.pos.distanceTo(this.G.pl.pos))}m` : '세 곳 중 하나']; }
