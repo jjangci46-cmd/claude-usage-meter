@@ -16,6 +16,7 @@ PC 키보드와 마우스로 하는 FPS. `index.html` 을 웹 서버로 열면 �
 - 지하철역: `metrosigns.py`(지어낸 안내판, 광고, 자판기 그림) → `metrotiles.py`(무늬) → `metroprops.py`(소품) → `metroplant.py`(화분) → `metro.py`(대합실, 승강장, 전동차, 선로, 뒷길) → `stagebake.py` → `stageexport.py 역.blend … metro geo|day|night`. `day` 는 전등 켜짐, `night` 는 정전. 하늘과 해가 없고, 칸마다 보이는 큰 구역만 그린다. 불꽃과 물방울은 `js/metro.js`
 - 사람: `soldier`(몸과 기본 장비) + `outfit`(병종마다 다른 차림. `OUT` 이 부품 묶음) → `soldierexport`, 무늬와 얼굴 살결 `mankit`(MakeHuman CC0), 동작 `mocap`, 장갑 `glove` → `glovebake`
 - 소리: `voices.py 날소리 받는곳`(병사 목소리, Kokoro 와 pyworld 필요) → `sounds.py 받는곳 [이름]`(녹음 자리는 GUNSRC, FXSRC, MXSRC, VOX 환경 변수) → `data/snd.mp3`, `data/snd.json`
+- 탈것과 장비(`js/craft.js`): `craft/ck.py`(모양 도구. 꼭짓점마다 여섯 방향의 트임과 되튐을 구워 넣는다) 를 `craft/heli.py`(헬기) `heliskin.py`(겉판 그림) `minigun.py` `truck.py` `apc.py` `mortar.py` `small.py`(드론, 조종기, 손목 장치) `rocket.py` `wreck.py`(헬기 잔해) 가 쓴다. `python heli.py ../../data/craft/heli.json` 처럼 부르고, 작은 것 다섯은 `pack.py` 로 `data/craft/small.json` 하나에 묶는다. 빛 광선 수는 환경 변수 R
 - `range.html`, `bench.html`, `world.html` 은 개발용이라 게임에 넣지 않는다
 
 ## 쓴 자료
@@ -35,3 +36,4 @@ PC 키보드와 마우스로 하는 FPS. `index.html` 을 웹 서버로 열면 �
 - 발소리, 쇳소리, 새, 바람, 비: Kenney, OpenGameArt 작가들 (CC0, npm game-sound-effects 0.2.5), SFX Kit by Wyzowl (CC0, npm @fastmotion/sfx 0.7.0)
 - 병사 목소리: Kokoro-82M 음성 합성 (모형 Apache-2.0, kokoro-onnx MIT). 합성 목소리 둘씩을 섞어 만든 것으로 실제 사람의 목소리가 아니다. 가공은 WORLD(pyworld, MIT)
 - 총의 외형은 위키미디어 공용과 미 육군 PEO Soldier 의 공개 사진을 보고 직접 만들었다. 쌍열 산탄총과 레버액션 소총은 스미스소니언 국립미국사박물관 사진(CC0, AF*33182, AF*43502), 대물 저격총·우지·불펍은 Open Images 에 실린 사진(CC BY 2.0: Isbi Armor, Laineema, Peter Stevens, Zachi Evenor)을 보고 만들었다. 사진 자체는 쓰지 않았다. 실제 제조사 표식은 없다. 겉모습만 있고 작동 구조는 없다.
+- 탈것과 장비의 외형: 수송 헬기, 회전 기관총, 무장 픽업, 장갑 수송차, 박격포, 드론은 Open Images 에 실린 사진(CC BY 2.0: The U.S. Army, Kārlis Dambrāns, Major Nelson, ResoluteSupportMedia, Public.Resource.Org, Program Executive Office Soldier, JGSDF, ilikewaffles11, morebyless, sv1ambo, TuRbO_J, David J, mbtrama 등이 올린 것)을 여러 각도로 보고 직접 만들었다. 사진 자체는 쓰지 않았다. 특정 기종의 이름, 부대 표식, 상표는 없고 무기는 겉모습만 있다. 손목 되감기 장치는 지어낸 물건이다.
