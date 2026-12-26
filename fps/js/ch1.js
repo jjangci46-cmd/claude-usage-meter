@@ -27,7 +27,7 @@ export const C1 = {
       if (loud) { await t.dead(F, 1, 25); t.music('mu_sneak', 3); }
     } },
     { name: '상자', at: [-3.4, -70.6, 0], with: ['mag', 'cra'], async run(t, G) {
-      G.snd.siren?.(false); t.alert(null); const F = t.spawn([['rifle', -9.2, -80.5, -0.5, { still: 1 }], ['shot', 7.6, -82.4, 2.2, { still: 1 }]]), box = t.put(crate(G, [0.4, 0, -86.6], 0)), sn = perch(t, 'sniper', TOWER); sn.act = { yaw: -PI / 2, ready: 0.2, crouch: 1 }; t.S.acts.push(sn);
+      G.snd.siren?.(false); t.alert(null); const F = t.spawn([['rifle', -9.2, -80.5, -0.5, { still: 1 }], ['shot', 7.6, -82.4, 2.2, { still: 1 }]]), box = t.put(await crate(G, [0.4, 0, -86.6], 0)), sn = perch(t, 'sniper', TOWER); sn.act = { yaw: -PI / 2, ready: 0.2, crouch: 1 }; t.S.acts.push(sn);
       t.goal('차고 안쪽의 상자를 찾아라', { p: [0.4, 0.8, -86.6], n: '상자' }); t.music('mu_tense', 3); await t.reach([0.4, 0, -84.6], 3); await t.dead(F); t.hold([-2.4, -83.6]); t.go(() => t.say('c1_12')); await t.use([0.4, 0.7, -86.2], '상자 열기', 1.6, { w: '상자를 여는 중', r: 2.1 });
       t.cine(true); t.warp(t.mag, -1.7, -85.6, 2.2); t.warp(t.cra, 2.3, -85.0, -2.4); t.pose(t.mag, { aim: t.V(0.4, 0.7, -86.6), ready: 0.1 }); t.pose(t.cra, { aim: t.V(0.4, 0.7, -86.6), ready: 0.1 }); box.open(); t.sfx('x_rew_click', 0.8); const w = await wristBox(t, box);
       await t.cam([{ p: [0.98, 1.5, -85.5], l: [0.4, 0.70, -86.6], f: 46 }, { p: [0.62, 1.0, -86.24], l: [0.4, 0.64, -86.6], t: 3.0, f: 36 }]); t.go(() => t.say('c1_13', 0.3, 'c1_14')); await t.cam([{ p: [0.62, 1.0, -86.24], l: [0.4, 0.64, -86.6], f: 36 }, { p: [0.47, 0.90, -86.40], l: [0.4, 0.635, -86.6], t: 5.0, f: 27 }]);
