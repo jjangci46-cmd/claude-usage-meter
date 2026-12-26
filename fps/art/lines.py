@@ -5,7 +5,7 @@ js/script.js 의 표를 읽어 줄마다 영어 음성을 만들고 data/vo.mp3 
 음색은 합성 목소리 둘셋을 섞고, 말의 가락은 다른 목소리에서 빌리고, 음높이 곡선과 세기와 쉼을 대사마다 직접 고친다. 그래서 고함도 모형이 그 높이로 직접 낸다. 실제 사람의 목소리가 아니다.
 HEAR=음성 인식 도구 폴더(hear.py)를 주면 후보마다 받아 적어 보고 가장 또렷한 것을 고른다"""
 import sys, os, re, json, hashlib, subprocess, numpy as np; from scipy.signal import butter, sosfilt, sosfiltfilt, resample, fftconvolve
-HERE = os.path.dirname(os.path.abspath(__file__)); DATA = f'{HERE}/../data'; KM = os.environ.get('KM', 'km'); SR = 24000; VER, POST = 3, 2; EPS = 1e-9
+HERE = os.path.dirname(os.path.abspath(__file__)); DATA = f'{HERE}/../data'; KM = os.environ.get('KM', 'km'); SR = 24000; VER, POST = 3, 3; EPS = 1e-9
 # ── 사람. t 음색(목소리: 비율), p 가락을 빌릴 목소리들(후보), f 평소 음높이, y 고함 음높이, r 가락의 폭, q 몸집(1보다 작으면 크고 굵다), s 빠르기, g 목의 거칠기, a 숨소리, gb 영국 억양
 WHO = {
     'mag': dict(t={'am_onyx': .5, 'am_fenrir': .5}, p=('am_fenrir', 'am_michael', 'am_puck', 'af_heart'), f=93, y=205, r=1.05, q=.92, s=1.02, g=.34, a=.10),
@@ -25,26 +25,26 @@ ACT = {
     'c1_07': dict(k=.34, s=1.02), 'c1_08': dict(k=.35), 'c1_09': dict(k=.62, s=1.0, r=1.2, say='Well, that was *loud*. Fine. Clean it up and move.'), 'c1_10': dict(k=.36, s=1.0), 'c1_11': dict(k=.38), 'c1_12': dict(k=.42), 'c1_13': dict(k=.5, r=1.35, say='A *wristwatch?* We chased *this,* for three *days?*'),
     'c1_15': dict(k=.86, z=.7, say='Wait. *Lights.* Lights *everywhere!*'), 'c1_16': dict(z=1.5, s=.92), 'c1_17': dict(k=.97, z=.9, say='It\'s a *trap!* Scatter!'), 'c1_18': dict(k=1, z=.85, r=1.25, say='Swallow! Swallow is *down!* *No!*'), 'c1_19': dict(k=.8, r=1.3, say='What did I just *see?* There are *two* of Swallow.'),
     'c1_20': dict(k=.92, s=1.08), 'c1_21': dict(k=.86, s=1.06), 'c1_22': dict(k=.64, s=1.1), 'c1_23': dict(k=1), 'c1_24': dict(k=.66, s=1.1), 'c1_25': dict(k=1, z=.7), 'c1_26': dict(k=.34, s=.88, z=1.7, r=.95), 'c1_27': dict(s=.94, z=1.3),
-    'c2_03': dict(k=.36, s=.94, z=1.2), 'c2_05': dict(k=.34, s=.94, z=1.2), 'c2_06': dict(k=.35, z=1.2), 'c2_07': dict(k=.36), 'c2_09': dict(k=.4), 'c2_11': dict(k=.95, z=.7), 'c2_12': dict(k=.95), 'c2_13': dict(rd=1, k=1, s=1.05), 'c2_14': dict(k=.4, z=1.2), 'c2_16': dict(k=1, z=.65, s=1.08), 'c2_17': dict(k=.36, s=.88, z=1.6), 'c2_18': dict(k=.92, z=.7, s=1.06),
-    'c3_01': dict(r=1.25, say='There\'s a *mortar* behind the inn. Ballast was *kind* enough to leave us the shells.'), 'c3_02': dict(k=.5, s=1.02), 'c3_05': dict(k=.64, r=1.25), 'c3_06': dict(k=.74, s=1.12), 'c3_07': dict(rd=1, k=.96, s=1.1, z=.7), 'c3_08': dict(rd=1, k=1, z=.8), 'c3_09': dict(k=.8), 'c3_10': dict(k=.34, s=.84, z=2.4), 'c3_11': dict(k=.38, s=.94, z=1.3), 'c3_12': dict(ch='tape', s=.95, z=1.3), 'c3_13': dict(k=.45, s=.94, say='So whoever *wears* that watch, is the *one* thing they can\'t see.'),
-    'c4_01': dict(z=1.1), 'c4_02': dict(k=.33), 'c4_03': dict(k=.34, s=.95, z=2.6), 'c4_04': dict(k=.5), 'c4_05': dict(k=.36), 'c4_06': dict(s=.92, z=1.6, r=.75), 'c4_07': dict(k=.36), 'c4_08': dict(k=.34), 'c4_09': dict(k=.95, s=1.1, z=.6), 'c4_10': dict(k=.42, s=.9, z=1.4, r=1.15), 'c4_11': dict(k=.38, s=.88, z=1.5, r=1.05), 'c4_12': dict(k=.92, z=.7),
+    'c2_03': dict(k=.36, s=.94, z=1.2), 'c2_05': dict(k=.34, s=.94, z=1.2), 'c2_06': dict(k=.35, z=1.2), 'c2_07': dict(k=.36), 'c2_09': dict(k=.42, z=1.3), 'c2_11': dict(k=.95, z=.7), 'c2_12': dict(k=.95), 'c2_13': dict(rd=1, k=1, s=1.05), 'c2_14': dict(k=.4, z=1.2), 'c2_16': dict(k=1, z=.65, s=1.08), 'c2_17': dict(k=.36, s=.88, z=1.6), 'c2_18': dict(k=.92, z=.7, s=1.06),
+    'c3_01': dict(r=1.25, say='There\'s a *mortar* behind the inn. Ballast was *kind* enough to leave us the shells.'), 'c3_02': dict(k=.5, s=1.02), 'c3_05': dict(k=.64, r=1.25), 'c3_06': dict(k=.74, s=1.12), 'c3_07': dict(rd=1, k=.96, s=1.1, z=.7), 'c3_08': dict(rd=1, k=1, z=.8), 'c3_09': dict(k=.8), 'c3_10': dict(k=.40, s=.88, z=2.6, say='It\'s gone quiet. *Breathe.*'), 'c3_11': dict(k=.38, s=.94, z=1.3), 'c3_12': dict(ch='tape', s=.95, z=1.3), 'c3_13': dict(k=.45, s=.94, say='So whoever *wears* that watch, is the *one* thing they can\'t see.'),
+    'c4_01': dict(z=1.1), 'c4_02': dict(k=.33), 'c4_03': dict(k=.34, s=.95, z=2.6), 'c4_04': dict(k=.5, z=1.5), 'c4_05': dict(k=.36), 'c4_06': dict(s=.92, z=1.6, r=.75), 'c4_07': dict(k=.36), 'c4_08': dict(k=.34), 'c4_09': dict(k=.95, s=1.1, z=.6), 'c4_10': dict(k=.42, s=.9, z=1.4, r=1.15), 'c4_11': dict(k=.38, s=.88, z=1.5, r=1.05), 'c4_12': dict(k=.92, z=.7),
     'c5_01': dict(z=1.05), 'c5_04': dict(s=.95, r=1.25, z=1.1), 'c5_06': dict(k=.9, s=1.0), 'c5_07': dict(k=.9, z=.6), 'c5_08': dict(rd=1, k=1), 'c5_10': dict(k=.92, z=.75), 'c5_12': dict(r=1.35, s=.95, say='Then *you\'re* buying. Goshawk, off station.'),
-    'c6_04': dict(k=.4, r=1.15, z=1.3), 'c6_05': dict(k=.52, s=1.05), 'c6_06': dict(k=.34, s=.82, z=1.9), 'c6_07': dict(k=.30, s=.80, f=.92, r=.8), 'c6_08': dict(s=.88, z=1.7, r=.85), 'c6_09': dict(s=.86, z=1.9, r=.75, f=.95), 'c6_10': dict(k=.98, z=.6), 'c6_11': dict(k=1, z=.7),
+    'c6_04': dict(k=.4, r=1.15, z=1.3), 'c6_05': dict(k=.52, s=1.05), 'c6_06': dict(k=.34, s=.82, z=1.9), 'c6_07': dict(k=.30, s=.80, f=.92, r=.8), 'c6_08': dict(s=.88, z=1.7, r=.85), 'c6_09': dict(s=.88, z=1.8, r=.85), 'c6_10': dict(k=.98, z=.6), 'c6_11': dict(k=1, z=.7),
     'c7_01': dict(r=1.05, s=.98), 'c7_02': dict(k=.55, s=1.0, z=.9), 'c7_04': dict(k=.62), 'c7_05': dict(k=.95, say='Launcher on the *rooftop!* Drop him before he fires!'), 'c7_06': dict(k=.92, s=1.05), 'c7_07': dict(rd=1, k=1), 'c7_08': dict(k=.62), 'c7_09': dict(k=1, z=.65), 'c7_10': dict(k=1, z=.65, r=1.25), 'c7_11': dict(k=1, z=.6, r=1.2, ch='cut', say='Going *down!* Going *down*, go'),
-    'c8_01': dict(k=.24, s=.86, z=1.8, ch='weak', a=.35), 'c8_02': dict(k=.28, s=.92, z=1.3, ch='weak', a=.3), 'c8_03': dict(k=.27, s=.9, z=1.5, ch='weak', a=.3), 'c8_04': dict(s=.88, z=1.7, r=1.05), 'c8_05': dict(k=.30, s=.86, z=1.6, ch='weak', a=.3), 'c8_06': dict(k=.34, s=.88, z=1.9, ch='weak', a=.25), 'c8_07': dict(k=.27, s=.80, z=2.2, a=.25), 'c8_08': dict(r=1.35),
+    'c8_01': dict(k=.24, s=.86, z=1.8, ch='weak', a=.35), 'c8_02': dict(k=.28, s=.92, z=1.3, ch='weak', a=.3), 'c8_03': dict(say='No gun? Use the knife. No knife? Use the dark.', k=.27, s=.9, z=1.5, ch='weak', a=.3), 'c8_04': dict(s=.88, z=1.7, r=1.05), 'c8_05': dict(k=.30, s=.86, z=1.6, ch='weak', a=.3), 'c8_06': dict(say='Two... three... how many of you are coming?', k=.34, s=.90, z=1.2, ch='weak', a=.25), 'c8_07': dict(k=.27, s=.80, z=2.2, a=.25), 'c8_08': dict(r=1.35),
     'c9_01': dict(k=.45, z=1.2), 'c9_02': dict(z=1.2), 'c9_03': dict(k=.4, s=.92), 'c9_04': dict(r=1.3), 'c9_05': dict(k=1), 'c9_06': dict(k=.45, r=1.15), 'c9_07': dict(s=.88, z=1.6), 'c9_08': dict(k=.42, s=.90, r=.9), 'c9_09': dict(s=.86, z=1.7), 'c9_10': dict(rd=1, k=.97), 'c9_11': dict(k=.78, s=1.05, z=.8), 'c9_12': dict(k=.55, s=.92, z=1.5, r=1.2), 'c9_13': dict(rd=1, k=1, z=.65),
     'c9_14': dict(k=.34, s=.84, z=1.8), 'c9_15': dict(k=.30, s=.82, a=.2), 'c9_16': dict(k=.30, s=.82, z=2.2, r=.85), 'c9_17': dict(k=.36, s=.84, z=2.0, r=1.1, say='Come on, Swallow. No going back. This time.'),
 }
 # ── 표에 없는 짧은 외침: b_사람_번호
 BARK = {
-    'mag': (('Reloading!', .95), ('Contact left!', 1), ('Contact right!', 1), ('Contact front!', 1), ('Moving up!', .9), ('Swallow, on me.', .5), ('Good. Keep moving.', .45), ('Nice shot.', .45), ('Grenade! Get down!', 1), ('Covering you! Go!', .95)),
-    'cra': (('Reloading!', .85), ('Contact left!', .9), ('Contact right!', .9), ('Contact front!', .9), ('Moving up.', .5), ('Nice shot.', .4), ('Got him.', .4), ('Watch your left!', .9)),
+    'mag': (('Reloading!', .95), ('Contact left!', 1), ('Contact, right side!', 1), ('Contact front!', 1), ('Moving up!', .9), ('Swallow, on me.', .5), ('Good. Keep moving.', .45), ('Nice shot.', .45), ('Grenade! Get down!', 1), ('Covering you! Go!', .95)),
+    'cra': (('Reloading!', .85), ('Contact left!', .9), ('Contact, right side!', .9), ('Contact front!', .9), ('Moving up.', .5), ('Nice shot.', .4), ('Got him.', .4), ('Watch your left!', .9)),
     'kes': (('Nice shooting!', .8), ('Taking fire! Taking fire!', .95), ('Hold on to something!', .9), ('Coming around!', .7)),
     'owl': (('Report.', .5), ('Keep moving.', .5), ('Time is short.', .5)),
     'kee': (('I see you.', .4), ('Go on. Run.', .4), ('There. There you are.', .4)),
     'yoo': (('Please, hurry!', .85), ('Behind you!', .95), ('I am all right.', .45)),
     'gos': (('Gunner, keep it up.', .5), ('Coming around again.', .5), ('Beautiful work.', .5), ('Watch the friendlies!', .85)),
-    'nav': (('Reload complete.', .5), ('Rounds out.', .5), ('Good kill.', .5), ('Two more, moving north.', .55), ('Splash.', .5), ('That is a miss.', .5)),
+    'nav': (('Reload complete.', .5), ('Rounds out.', .5), ('Good kill.', .5), ('Two more, moving north.', .55), ('Direct hit.', .5), ('That is a miss.', .5)),
 }
 CTX = {'mag': 'All right.', 'cra': 'Okay.', 'kes': 'All right.', 'owl': 'Very well.', 'kee': 'Yes.', 'yoo': 'Yes.', 'gos': 'All right.', 'nav': 'Okay.'}   # 너무 짧은 말은 앞에 한마디를 붙여 만든 뒤 잘라 낸다(짧으면 가락이 어색해지는 모형이다)
 
@@ -158,7 +158,7 @@ def radio(y, w, k, ch, seed):
     r = np.random.RandomState(seed); y = y / np.sqrt((y[env(y) > .1 * env(y).max()] ** 2).mean()); lo, hi, drv, nz = {'owl': (240, 4200, .55, .020), 'kee': (190, 3000, .9, .060), 'gos': (300, 3700, .75, .030), 'nav': (320, 3700, .8, .030), 'kes': (340, 3500, .95, .050), 'yoo': (330, 3300, .8, .045)}.get(w, (330, 3400, .9, .045))
     if ch == 'tape':                                                                                    # 오래된 녹음기: 느려졌다 빨라지는 테이프, 쉭쉭거림
         t = np.arange(len(y)) / SR; pos = t + .0016 * np.sin(2 * np.pi * .9 * t) + .00022 * np.sin(2 * np.pi * 7.3 * t); y = np.interp(pos, t, y); y = np.tanh(bp(bp(y, 170, 5200), 170, 5200) * .5) * 1.5; z = hiss(len(y) + 14400, r, 900, 8000) * .035 + hiss(len(y) + 14400, r, 60, 300) * .03; z[4800:4800 + len(y)] += y; c = click(r, .07, 0) * .5; z[:len(c)] += c; z[-len(c):] += c * .8; z += .012 * np.sin(2 * np.pi * 100 * np.arange(len(z)) / SR); return z
-    a, b = int(.085 * SR), int(.16 * SR); x = np.concatenate([np.zeros(a), press(y, .30), np.zeros(b)]); x = bp(x, lo, hi, 4); x = np.tanh(x * drv * 1.3) / drv; x = x + .10 * bp(np.abs(x) ** 1.5 * np.sign(x), 1500, hi); n = len(x); bed = hiss(n, r, 400, 3400)
+    a, b = int(.085 * SR), int(.16 * SR); y = shelf(y, ((60, 0), (900, 0), (2000, 4), (3200, 7), (6000, 7))); x = np.concatenate([np.zeros(a), press(y, .30), np.zeros(b)]); x = bp(x, lo, hi, 4); x = np.tanh(x * drv * 1.3) / drv; x = x + .10 * bp(np.abs(x) ** 1.5 * np.sign(x), 1500, hi); n = len(x); bed = hiss(n, r, 400, 3400)
     if w == 'kes': bed = bed * .35 + rotor(n, r) * 1.2
     if w in ('gos', 'nav'): t = np.arange(n) / SR; bed = bed * .4 + hiss(n, r, 200, 900) * .8 + .5 * np.sin(2 * np.pi * 398 * t) + .3 * np.sin(2 * np.pi * 597 * t + .3 * np.sin(2 * np.pi * 1.3 * t))
     if w == 'kee':                                                                                     # 남의 무전에 끼어든 목소리: 쇳소리 섞인 겹침과 빈방의 꼬리
@@ -195,7 +195,7 @@ def make(S, name, w, text, kind, hear=None):
     L.sort(key=lambda p: -p['sc']); best = None; plain = t.replace('*', '').split(', go')[0] if a.get('ch') == 'cut' else t.replace('*', '')
     for p in L[:4 if hear else 1]:
         y = S.voice(p); e = 0.
-        if hear: h = hear.hear(y, SR); e = hear.wer(plain, h); p['heard'] = h
+        if hear: h = hear.hear(finish(name, w, text, kind, y), SR); e = hear.wer(plain, h); p['heard'] = h
         q = p['sc'] - 6 * e
         if best is None or q > best[0]: best = (q, y, p, e)
         if e == 0 and hear: break
