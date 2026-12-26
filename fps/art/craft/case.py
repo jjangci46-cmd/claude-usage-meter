@@ -2,7 +2,7 @@
 # 원점은 땅 가운데, 앞(걸쇠)이 +z. 뚜껑의 경첩은 뒤. 그리고 문에 붙이는 틀(겉모양뿐)
 from ck import *
 TINY[0] = .008
-SH = mat('#3f4532', .62, .02, RUB); SI = mat('#343929', .70, .02, RUB); AL = mat('#7f8484', .42, .85, METAL); ST = mat('#8d9090', .34, .9, METAL); SD = mat('#54585a', .5, .8, METAL); BK = mat('#141516', .8, 0, RUB); FM = mat('#34363a', .97, 0, FOAM); FD = mat('#232427', .95, 0, FOAM); YL = mat('#b7ab6a', .7, 0, PAINT); WX = mat('#8a6f4a', .86, 0, WOOD); WY = mat('#836843', .86, .03, WOOD); WZ = mat('#7c623f', .86, .06, WOOD); NL = mat('#5b5147', .6, .6, METAL); LB = mat('#c4bfa8', .6, 0, PAINT); INK = mat('#1b1c1a', .7, 0, RUB); OD = mat('#4d5338', .9, 0, CLOTH)
+SH = mat('#3f4532', .62, .02, RUB); SI = mat('#343929', .70, .02, RUB); AL = mat('#7f8484', .42, .85, METAL); ST = mat('#8d9090', .34, .9, METAL); SD = mat('#54585a', .5, .8, METAL); BK = mat('#141516', .8, 0, RUB); FM = mat('#3a3938', .97, 0, FOAM); FD = mat('#292827', .95, 0, FOAM); YL = mat('#b7ab6a', .7, 0, PAINT); WX = mat('#8a6f4a', .86, 0, WOOD); WY = mat('#836843', .86, .03, WOOD); WZ = mat('#7c623f', .86, .06, WOOD); NL = mat('#5b5147', .6, .6, METAL); LB = mat('#c4bfa8', .6, 0, PAINT); INK = mat('#1b1c1a', .7, 0, RUB); OD = mat('#4d5338', .9, 0, CLOTH)
 W, D = .31, .21; Y0 = .445; YR = .600; TOP = .610; HY, HZ = .606, -.222 # 반폭, 반깊이, 바닥, 아래짝의 입, 스펀지 윗면, 경첩
 def rr(w, d, r, n=9, side=26, fr=16): # 둥근 네모 둘레(반시계, 위에서 볼 때 x→z). 점마다 (x, z, nx, nz)
     o = []; r = min(r, w, d)
@@ -53,7 +53,7 @@ def body(c):
     def wall(L, y0, y1, m, inn=1, b=.0012): # 잘린 벽: 위 모서리는 살짝 말렸다
         v = np.array(L); n = len(v); ar = np.sum(v[:, 0] * np.roll(v[:, 1], -1) - np.roll(v[:, 0], -1) * v[:, 1]); v = v if ar > 0 else v[::-1]; a = inset(v, -b) if inn else v; V = [*[(x, y1, z) for x, z in a], *[(x, y1 - b * .8, z) for x, z in v], *[(x, y0, z) for x, z in v]]; T = []
         for r_ in range(2):
-            for i in range(n): p0, p1, p2, p3 = r_ * n + i, r_ * n + (i + 1) % n, (r_ + 1) * n + (i + 1) % n, (r_ + 1) * n + i; T += [(p0, p1, p2), (p0, p2, p3)] if inn else [(p0, p2, p1), (p0, p3, p2)]
+            for i in range(n): p0, p1, p2, p3 = r_ * n + i, r_ * n + (i + 1) % n, (r_ + 1) * n + (i + 1) % n, (r_ + 1) * n + i; T += [(p0, p2, p1), (p0, p3, p2)] if inn else [(p0, p1, p2), (p0, p2, p3)]
         return piece(V, T, m, 50)
     ccw = lambda L: L if sum(L[i][0] * L[(i + 1) % len(L)][1] - L[(i + 1) % len(L)][0] * L[i][1] for i in range(len(L))) > 0 else L[::-1]; out, dp = ccw(out), ccw(dp)
     o2, d2 = [tuple(p) for p in inset(np.array(out), -.0012)], [tuple(p) for p in inset(np.array(dp), -.0012)]
@@ -108,11 +108,11 @@ def rib_top(x, w, d, y, h, z0=0): # 둥근 어깨의 긴 골 하나
     return piece(V, T, SH, 70)
 def crate(c): # 널로 짠 궤짝: 틈, 못, 모서리 기둥, 줄 손잡이, 스텐실
     rng = np.random.default_rng(12); P = []; H = .442
-    def plank(w, h, d, at, m, tilt=0, ax='y'): # 닳은 널 하나. 색이 조금씩 다르다
-        k = rng.uniform(.78, 1.16); q = box(w, h, d, (0, 0, 0), ((*[min(1, v * k) for v in m[0]],), *m[1:]), .0035); q['v'] = q['v'] + rng.normal(0, .0006, q['v'].shape); return mv(rot(q, ax, tilt), *at)
+    def plank(w, h, d, at, m, tilt=0, ax='y', j=.0006): # 닳은 널 하나. 색이 조금씩 다르다
+        k = rng.uniform(.78, 1.16); q = box(w, h, d, (0, 0, 0), ((*[min(1, v * k) for v in m[0]],), *m[1:]), .0035); q['v'] = q['v'] + rng.normal(0, j, q['v'].shape); return mv(rot(q, ax, tilt), *at)
     for i in range(6): z = -.300 + i * .120; P.append(plank(1.045, .021, .1125, (rng.uniform(-.004, .004), H - .0105, z), WX, rng.normal(0, .25)))
     for s in (-1, 1):
-        for i in range(4): y = .068 + i * .1005; P.append(plank(1.02, .0930, .019, (rng.uniform(-.004, .004), y, s * .347), WX, rng.normal(0, .05), 'z')); P.append(plank(.019, .0930, .668, (s * .5005, y, 0), WZ, rng.normal(0, .22), 'x'))
+        for i in range(4): y = .068 + i * .1005; P.append(plank(1.02, .0930, .019, (rng.uniform(-.004, .004), y, s * .347), WX, rng.normal(0, .22), 'z', .0002)); P.append(plank(.019, .0930, .668, (s * .5005, y, 0), WZ, rng.normal(0, .22), 'x'))
         for e in (-1, 1): P.append(plank(.082, .418, .018, (e * .462, .2105, s * .3655), WY)); P.append(plank(.018, .418, .070, (e * .519, .2105, s * .322), WY))
         P.append(plank(.080, .416, .018, (0, .2100, s * .3655), WY))
     for x in (-.40, 0, .40): P.append(plank(.090, .024, .70, (x, .012, 0), WZ))
@@ -122,7 +122,7 @@ def crate(c): # 널로 짠 궤짝: 틈, 못, 모서리 기둥, 줄 손잡이, �
     for s in (-1, 1): # 삼줄 손잡이
         q = crv([(s * .512, .330, -.085), (s * .535, .334, -.082), (s * .548, .300, -.062), (s * .550, .278, 0), (s * .548, .300, .062), (s * .535, .334, .082), (s * .512, .330, .085)], 44); T_, U_, W_ = frames(q); R_ = mat('#9a8458', .95, 0, CLOTH)
         for k in range(3): t = np.linspace(0, TAU * 5.5, 44) + k * TAU / 3; P.append(tube(q + .0058 * (np.cos(t)[:, None] * U_ + np.sin(t)[:, None] * W_), .0062, R_, 6))
-    F = lambda q, x, y: mv(flat(q), x, y, .3578); P += F([text('정밀 기기', .054, INK, (0, 0, 0), lift=.0003)], -.232, .269) + F([text('충격 금지', .040, INK, (0, 0, 0), lift=.0003)], -.232, .1685) + F([text('07', .058, INK, (0, 0, 0), lift=.0003)], .232, .269)
+    F = lambda q, x, y: mv(flat(q), x, y, .3571); P += F([text('정밀 기기', .054, INK, (0, 0, 0), lift=.0003)], -.232, .269) + F([text('충격 금지', .040, INK, (0, 0, 0), lift=.0003)], -.232, .1685) + F([text('07', .058, INK, (0, 0, 0), lift=.0003)], .232, .269)
     c.put('crate', *[fine(p, .30) for p in P])
 def charge(c): # 문에 붙이는 틀. 천을 씌운 네모 틀, 누름 끈, 접착 패드, 등이 달린 작은 상자. 겉모양뿐이고 속은 없다. 원점은 틀 가운데, 문이 -z, 보는 쪽이 +z
     w, h = .235, .52; FR = mat('#4c5238', .92, 0, CLOTH); WB = mat('#2a2c25', .92, 0, CLOTH); PL = mat('#33372c', .55, .03, RUB); PDK = mat('#1b1c1b', .7, 0, RUB); P = []; q = rnd([(-w, -h), (w, -h), (w, h), (-w, h)], .055, 7); q = [(x, y, .0165) for x, y in q]; Q = []
