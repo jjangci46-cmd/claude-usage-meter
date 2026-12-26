@@ -5,7 +5,7 @@ NAME = '펌프 산탄총'; DEFAULT = dict(front='std', stock='poly', mag='5')
 PH, AN, PO, PT, ST, RU, WD, BR, BL = 'phos', 'anod', 'poly', 'polytex', 'steel', 'rubber', 'wood', 'brass', 'blued'
 RX = lambda d: Matrix.Rotation(radians(d), 4, 'X'); RY = lambda d: Matrix.Rotation(radians(d), 4, 'Y'); TR = lambda m, y, z: Matrix.Translation((-m, y, z))
 RF, RB, TZ, TR0 = 450., 648., -30.0, 13.2                                                             # 몸통 앞면, 뒷면, 탄창관 축 높이, 관 반지름
-TOP, BOT, HW = 15.2, -44.2, 15.9; RAIL = TOP + 7.4; SIGHT = 21.5; TUBE = dict(std=195., short=234., rail=195.); MUZ = dict(std=0., short=114.3, rail=0.); TRAVEL = 92.; PMP = dict(std=(225., 355.), short=(262., 355.), rail=(226., 355.))
+TOP, BOT, HW = 15.2, -44.2, 15.9; RIB = 17.5; RAIL = TOP + 7.4; SIGHT = 21.5; TUBE = dict(std=195., short=234., rail=195.); MUZ = dict(std=0., short=114.3, rail=0.); TRAVEL = 92.; PMP = dict(std=(225., 355.), short=(262., 355.), rail=(226., 355.))
 
 
 # 끼우는 자리: 이름 = (m, y, z). 앞손잡이에 붙은 자리(hold, under, left, right)는 pump 를 따라 움직인다
@@ -120,6 +120,13 @@ def ring(m, T, B, W, h=16.0, rb=2.2, e=2.35, K=12):
     H = [(W - rb + rb * sin(a), B + rb - rb * cos(a)) for a in [k * pi / 2 / 4 for k in range(5)]] + [(W * cos(t) ** (2 / e), T - h + h * sin(t) ** (2 / e)) for t in [k * pi / 2 / K for k in range(K)]] + [(0, T)]; return [(-m, y, z) for y, z in H] + [(-m, -y, z) for y, z in H[-2::-1]]
 
 
+def matted(m0, m1, w, top, mt=PH, pitch=1.15, deep=.30, up=.45, foot=1.2, shoulder=1.0):
+    """눈부심을 막는 톱니 띠. 윗선 top(m) 을 따라가며 가로로 잘게 골이 지고, 양 가장자리는 매끈한 턱이다"""
+    n = int((m1 - m0) / (pitch / 2)); R_ = []; a = w / 2
+    for i in range(n + 1): m = m0 + (m1 - m0) * i / n; z = top(m) + up; g = z - deep * (i % 2); e = -.35 if i in (0, n) else 0; R_.append([(-m, y, h + e) for y, h in ((-a, z - foot), (-a, z - .18), (-a + .2, z), (-a + shoulder, z), (-a + shoulder + .15, g), (a - shoulder - .15, g), (a - shoulder, z), (a - .2, z), (a, z - .18), (a, z - foot))])
+    return weighted(loft('mat', R_, mt))
+
+
 SCR = [6 + 7.392 + 10.007 * k for k in (1, 5, 8, 11)]
 
 
@@ -128,6 +135,7 @@ def receiver():
     cut(o, bar('c', [(-12.9, -52), (12.9, -52), (12.9, -1, 8), (8.4, 12.4, 4), (-8.4, 12.4, 4), (-12.9, -1, 8)], PH, RF + 21, RF + 140)); cut(o, box('c', RF + 130, RF + 188, -12.8, 12.8, -52, -20, PH)); cut(o, lathe('c', [(RF - 5, 13.0), (RF + 25, 13.0)], PH, seg=48)); cut(o, lathe('c', [(RF - 5, TR0 + .25), (RF + 25, TR0 + .25)], PH, at=(0, 0, TZ), seg=48))
     cut(o, prism('c', [(RF + 15, -16.4, 9), (RF + 88, -16.4, 9), (RF + 88, 6.4, 9), (RF + 15, 6.4, 9)], PH, -30, -6, 9))                                      # 배출구
     fin(o, .6, 3, 30); L = [o]; L += [pin(RF + 127, -33.3, 2.6, HW + .25), pin(RF + 177.6, -33.3, 2.6, HW + .25)]; L.append(weighted(lathe('ext', [(RF + 2, 12.8), (RF + 14, 12.8), (RF + 15.2, 11.6), (RF + 15.2, 9.6), (RF + 5, 9.4)], ST, seg=48)))
+    E = [RF + 2.0] + [x for q in SCR for x in (RF + q - 4.2, RF + q + 4.2)] + [RF + 183]; L += [matted(a, b, 9.4, rtop) for a, b in zip(E[::2], E[1::2])]
     for q in SCR:                                                                                  # 레일을 떼었을 때 보이는 막음 나사
         c = lathe('fs', [(TOP - 3, 0), (TOP - 3, 2.4), (TOP - .1, 2.4), (TOP + .1, 2.1), (TOP + .1, 0)], ST, at=(-(RF + q), 0, 0), axis='z', seg=20); L.append(weighted(cut(c, box('c', RF - 3 + q, RF + 3 + q, -.4, .4, TOP - .6, TOP + 2, ST))))
     return L
@@ -140,6 +148,16 @@ def plate():
     o = puff('guard', P, AN, W, 1.8, step=4., grid=6., k=3); cut(o, prism('c', I, AN, -30, 30, 8), box('c', RF + 158, RF + 184, -4.6, 4.6, -52, -30, AN)); settle(o); L = [o]; z0 = -50.2; m0 = RF + 188
     L += [weighted(lathe('sfb', [(-9.4, 0), (-9.4, 4.4), (-8.8, 5.0), (8.8, 5.0), (9.4, 4.4), (9.4, 0)], AN, at=(-m0, 0, z0), axis='y', seg=36)), weighted(lathe('safe', [(-11.8, 0), (-11.8, 2.7), (-11.2, 3.3), (11.2, 3.3), (11.8, 2.7), (11.8, 0)], ST, at=(-m0, 0, z0), axis='y', seg=28))]
     lk = prism('lock', [(RF + 112, BOT + 1, 1), (RF + 113, -52, 2), (RF + 119, -57.6, 1.6), (RF + 122, -56.4, 1), (RF + 121, BOT + 1)], PH, 9.4, 12.2); L.append(fin(lk, .5, 2)); return L
+
+
+def saddle():
+    """몸통 왼쪽에 나사로 붙인 탄 걸이. 세워 꽂은 산탄 여섯 발"""
+    y0 = HW + .2; pl = prism('sp', [(RF + 9, -33, 4), (RF + 139, -33, 4), (RF + 139, 3.5, 3), (RF + 9, 3.5, 3)], AN, y0 - 1.2, y0 + 2.2); fin(pl, .5, 2); yc, r = y0 + 2.2 + 10.9, 10.25; M_ = [RF + 18.5 + 22.2 * i for i in range(6)]; L = [pl]
+    b = box('holder', M_[0] - r - 2, M_[-1] + r + 2, y0 + 1.6, y0 + 7.0, -29, -9, RU); join(b, *[lathe('c', [(-29, r + 2.0), (-9, r + 2.0)], RU, at=(-m, yc, 0), axis='z', seg=36) for m in M_]); [cut(b, lathe('c', [(-40, r - .15), (2, r - .15)], RU, at=(-m, yc, 0), axis='z', seg=28)) for m in M_]; L.append(fin(b, .7, 2, 40))      # 물결처럼 이어진 여섯 고리
+    for i, m in enumerate(M_):
+        z = 13.4 + (.0, .7, -.4, .3, -.8, .5)[i]; h = lathe('sh', [(z - 1.5, 0), (z - 1.5, 2.6), (z - .1, 2.8), (z, 3.4), (z, 10.4), (z - .5, 11.0), (z - 1.5, 11.0), (z - 1.9, 10.3), (z - 2.3, 10.1), (z - 17, 10.1), (z - 17.4, 9.8)], BR, at=(-m, yc, 0), axis='z', seg=32); u = lathe('su', [(z - 17, 9.85), (z - 56, 9.85), (z - 58, 9.3), (z - 58.8, 8.0), (z - 58.4, 6.6), (z - 56.8, 5.2), (z - 56.6, 0)], 'redshell', at=(-m, yc, 0), axis='z', seg=32); L += [weighted(h), weighted(u), weighted(lathe('pr', [(z - 1.6, 2.6), (z - 1.3, 2.4), (z - 1.3, 0)], ST, at=(-m, yc, 0), axis='z', seg=16))]
+    for m in (RF + 22, RF + 126): L.append(pin(m, -.6, 3.0, 1.4, ST)); L[-1].data.transform(TR(0, y0 + 2.0, 0))
+    return L
 
 
 def trigger():
@@ -174,7 +192,10 @@ def barrel(m0, t0, bead=True):
     br = lathe('barrel', [(m0 - 13, 9.25), (m0 - 13, 9.8), (m0 - 12.5, 10.2), (m0 - .3, 10.2), (m0, 10.95), (m0 + 170, 11.1), (RF - 60, 12.2), (RF - 8, 12.8), (RF + 13, 12.8)], PH, seg=72); cut(br, lathe('c', [(m0 - 20, 9.3), (m0 + 90, 9.3), (m0 + 90, 0)], PH, seg=48)); weighted(br); L = [br]
     tb = lathe('tube', [(t0, 11.4), (t0, TR0 - .7), (t0 + .7, TR0), (RF + 16, TR0)], PH, at=(0, 0, TZ), seg=64); L.append(weighted(tb)); g = lathe('gr', [(t0 + 9, 0), (t0 + 9, 14.8), (t0 + 10, 15.6), (t0 + 25, 15.6), (t0 + 26, 14.8), (t0 + 26, 0)], PH, at=(0, 0, TZ), seg=56)
     w = prism('web', [(t0 + 9.6, TZ + 15, 2), (t0 + 9.6, -7), (t0 + 44, -7), (t0 + 27, TZ + 15.4, 4), (t0 + 25.4, TZ + 13)], PH, -5.6, 5.6); join(g, w); cut(g, lathe('c', [(t0, TR0 - .15), (t0 + 60, TR0 - .15)], PH, at=(0, 0, TZ), seg=52)); cut(g, lathe('c', [(t0 - 9, 10.6), (t0 + 90, 10.6)], PH, seg=48)); L.append(fin(g, .5, 2))
-    if bead: p = loft('ped', [[(-m, y, z) for y, z in ((-w, 9.6), (-w * .55, h), (w * .55, h), (w, 9.6))] for m, w, h in ((m0 + 9, 3.0, 12.4), (m0 + 12, 3.6, SIGHT - 1.8), (m0 + 19, 3.6, SIGHT - 1.6), (m0 + 34, 3.0, 12.2))], PH); L += [fin(p, .5, 2), weighted(lathe('bead', [(-2.1 * cos(a), 2.1 * sin(a)) for a in [k * pi / 12 for k in range(13)]], BR, at=(-(m0 + 15.5), 0, SIGHT), axis='z', seg=24))]
+    if bead:
+        top = lambda m: RIB; a_, b_ = m0 + 8.0, RF + .6; L.append(matted(a_, b_, 7.8, top, up=0., foot=2.5, shoulder=1.05)); n = int(round((b_ - a_) / 38.)); R0 = lambda m: float(np.interp(m, [m0, m0 + 170, RF - 60, RF], [10.95, 11.1, 12.2, 12.8]))
+        for i in range(n + 1): m = a_ + 6 + (b_ - a_ - 10) * i / n; h = 2.6 if 0 < i < n else 5.0; p = prism('rp', [(m - h - 1.6, R0(m) - 1.2), (m - h, RIB - 2.3, 1.2), (m + h, RIB - 2.3, 1.2), (m + h + 1.6, R0(m) - 1.2)], PH, -2.0, 2.0); L.append(fin(p, .3, 1))
+        q = m0 + 15.5; L += [weighted(lathe('bb', [(RIB - .4, 0), (RIB - .4, 2.3), (RIB + .5, 2.3), (RIB + 1.6, 1.25), (SIGHT - 1.2, 1.15)], PH, at=(-q, 0, 0), axis='z', seg=24)), weighted(lathe('bead', [(-2.1 * cos(a), 2.1 * sin(a)) for a in [k * pi / 12 for k in range(13)]], BR, at=(-q, 0, SIGHT - .2), axis='z', seg=24)), weighted(lathe('mb', [(RIB - .4, 0), (RIB - .4, 1.5), (RIB + .3, 1.5)] + [(RIB + .5 + 1.15 * sin(t), 1.15 * cos(t)) for t in [k * pi / 12 for k in range(7)]], 'stainless', at=(-(RF - 150), 0, 0), axis='z', seg=20))]
     return L
 
 
@@ -305,6 +326,6 @@ def st_grip():
 
 
 def build():
-    G = {}; G['body'] = dict(main=receiver() + plate(), topmount=topmount(), bolt=bolt(), trigger=(trigger(), (-(RF + 173), 0, -42)), lifter=lifter(), rounds=rounds())
+    G = {}; G['body'] = dict(main=receiver() + plate() + saddle(), topmount=topmount(), bolt=bolt(), trigger=(trigger(), (-(RF + 173), 0, -42)), lifter=lifter(), rounds=rounds())
     G['front/std'] = dict(main=barrel(0, TUBE['std']), pump=pump(*PMP['std'], 11)); G['front/short'] = dict(main=barrel(114.3, TUBE['short']), pump=pump(*PMP['short'], 7)); G['front/rail'] = dict(main=barrel(0, TUBE['rail'], False) + shield(62, RF - 3) + ghost(74), pump=railpump(*PMP['rail']))
     G['stock/wood'] = dict(main=st_wood()); G['stock/poly'] = dict(main=st_poly()); G['stock/grip'] = dict(main=st_grip()); G['mag/5'] = dict(main=cap()); G['mag/7'] = dict(main=extension()); return G

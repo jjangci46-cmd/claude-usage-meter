@@ -23,7 +23,7 @@ def receiver():
     for e in (-1, 1): cut(o, prism('c', [(RF + 8, -36.6, 1.4), (RF + 118, -36.6, 1.4), (RF + 118, -34.8, .8), (RF + 8, -34.8, .8)], AN, e * (HW - .6), e * 30))
     fin(o, .6, 2, 30); L = [o]; L += [pin(RF + 124, -38.4, 3.2, HW + .4, PH), pin(RF + 196, -31.0, 3.2, HW + .4, PH)]
     b = lathe('rel', [(-HW + 1, 0), (-HW + 1, 6.4), (-HW - 2.2, 6.4), (-HW - 2.8, 5.8), (-HW - 2.8, 0)], PH, at=(-(RF + 88), 0, -27.0), axis='y', seg=36); [cut(b, box('c', RF + 80, RF + 96, -30, -HW - 2.2, -27 + q, -26.2 + q, PH)) for q in (-3.6, -1.6, .4, 2.4)]; L.append(weighted(b))                                 # 노리쇠 멈치 단추
-    k = weighted(lathe('ext', [(RF + 2, 13.8), (RF + 20, 13.8), (RF + 22.6, 12.4), (RF + 22.6, 10.2), (RF + 5, 10.0)], ST, seg=44)); return L + [k]
+    L.append(W.matted(619, 640, 12.0, rtop, AN, 1.5, .40, .40)); k = weighted(lathe('ext', [(RF + 2, 13.8), (RF + 20, 13.8), (RF + 22.6, 12.4), (RF + 22.6, 10.2), (RF + 5, 10.0)], ST, seg=44)); return L + [k]
 
 
 def guard():
@@ -95,6 +95,7 @@ def handguard():
     for i in range(n):
         for u, d in ((.10, 0), (.22, 1.4), (.34, 1.9), (.60, 1.9), (.72, 1.4), (.84, 0)): add(s0 + p * (i + u), d)
     add(G1 - 6, 0); add(G1 - 1, 0, .6); add(G1, 0, 1.6); o = loft('hg', R_, PO); cut(o, lathe('c', [(G0 - 9, 11.9), (G0 + 40, 11.9)], PO, seg=44)); cut(o, lathe('c', [(G0 - 9, TR0 + .4), (G0 + 40, TR0 + .4)], PO, at=(0, 0, TZ), seg=44)); weighted(o); L = [o]
+    L.append(W.matted(G0 + 6, G1 - 6, 10.0, lambda m: 16.9, PO, 2.2, .5, .5, 2.4, 1.2))
     for t, z, y0 in ((180, 64.6, 0), (90, 32.0, -20.), (270, 32.0, -20.)):                               # 앞쪽 세 면의 짧은 레일
         c = 4 if t != 180 else 4; r = picatinny('hr', G0 + 12, c, z, PH, 0, base=3.4 if t != 180 else 3.0); r.data.transform(TR(0, 0, y0) @ RX(t)); L.append(fin(r, .3, 1, 30))
         for i in (0, 2): q = lathe('hs', [(z - 6, 0), (z - 6, 2.3), (z - 3.9, 2.3), (z - 3.6, 2.0), (z - 3.6, 0)], ST, at=(-(G0 + 12 + 4.777 + 2.6 + 10.007 * i), 0, 0), axis='z', seg=16); q.data.transform(TR(0, 0, y0) @ RX(t)); L.append(weighted(q))
