@@ -91,7 +91,7 @@ def vase(b, k, x=0, y=0, z=0, a=0, s=1.): ph(b, f'ceramic_vase_0{k}', x, y, z, a
 def folded(b, x=0, y=0, z=0, n=4, w=.62, d=.40, sd=0):
     """개어 쌓은 이불"""
     r = np.random.RandomState(sd)
-    for i in range(n): t = r.uniform(.07, .12); c = ['blan1', 'blan2', 'blan3', 'chkr'][(i + sd) % 4]; m = pillow(w * r.uniform(.94, 1.04), t, d * r.uniform(.94, 1.04), .13, 6, 5); b.add(m.mv(x + r.uniform(-.015, .015), y, z, rot(r.uniform(-3, 3))), '#ffffff', .95, cell=c, full=True); y += t * .92
+    for i in range(n): t = r.uniform(.07, .12); c = ['blan1', 'blan2', 'blan3', 'chkr'][(i + sd) % 4]; m = slab(w * r.uniform(.94, 1.04), t, d * r.uniform(.94, 1.04)); b.add(m.mv(x + r.uniform(-.015, .015), y, z, rot(r.uniform(-3, 3))), '#ffffff', .95, cell=c, full=True); y += t * .97
 def shelffill(b, sd):
     """칸칸이 선반에 살림을 넣는다. 앞이 +z, 칸 셋, 바닥 높이 .42 .80 1.18, 꼭대기 1.56"""
     r = np.random.RandomState(sd)

@@ -52,9 +52,9 @@ class Shell:
         for j in range(nv + 1):
             v = v0 + (v1 - v0) * j / nv
             for i in range(n + 1):
-                u = i / n; q = j / nv; ru = 1 - .06 * (1 - (min(q, 1 - q) * 8 if min(q, 1 - q) < .125 else 1)) * 1.; t0 = a[0] + slant[0] * q; t1 = a[1] - slant[1] * q; t = t0 + (t1 - t0) * (.5 + (u - .5) * ru); p = g(v, t); nn = np.cross(g(v, t + e) - g(v, t - e), g(min(v + .01, 1), t) - g(max(v - .01, 0), t)); nn /= np.linalg.norm(nn) + 1e-12; nn = nn if nn @ (p - A(0, 1.1, p[2] * .6)) > 0 else -nn; P.append(p + nn * off)
+                u = i / n if abs(a[1] - a[0]) < .15 else .3 * i / n + .7 * (.5 - .5 * cos(pi * i / n)); q = j / nv; ru = 1 - .06 * (1 - (min(q, 1 - q) * 8 if min(q, 1 - q) < .125 else 1)) * 1.; t0 = a[0] + slant[0] * q; t1 = a[1] - slant[1] * q; t = t0 + (t1 - t0) * (.5 + (u - .5) * ru); p = g(v, t); nn = np.cross(g(v, t + e) - g(v, t - e), g(min(v + .01, 1), t) - g(max(v - .01, 0), t)); nn /= np.linalg.norm(nn) + 1e-12; nn = nn if nn @ (p - A(0, 1.1, p[2] * .6)) > 0 else -nn; P.append(p + nn * off)
         w = n + 1; I = [q for j in range(nv) for i in range(n) for k in [j * w + i] for q in ((k, k + 1, k + w + 1), (k, k + w + 1, k + w))]; m = smooth(P, I, np.array([(p[2] + p[0], p[1]) for p in P]), 80); c = m.P.mean(0) - A(0, 1.0, m.P[:, 2].mean() * .5); return m if (m.N @ c).mean() > 0 else Mesh(m.P, -m.N, m.T, m.I[:, ::-1])
-    def glass(s, b, a, v0, v1, n=10, nv=5, slant=(0, 0)): g = .0085; b.add(s.pane((a[0] - g, a[1] + g), max(0, v0 - .055), min(1, v1 + .045), .0018, n, nv, slant), '#0d0e0f', .7); b.add(s.pane(a, v0, v1, .0040, n, nv, slant), GLS, .06)
+    def glass(s, b, a, v0, v1, n=10, nv=5, slant=(0, 0)): g = .0060; b.add(s.pane((a[0] - g, a[1] + g), max(0, v0 - .055), min(1, v1 + .045), .0032, n, nv, slant), '#0d0e0f', .7); b.add(s.pane(a, v0, v1, .0056, n, nv, slant), GLS, .06)
     def line(s, pts, sg, w=.0045, off=.002, sub=5):
         """옆면을 따라가는 틈. pts: (z, y)"""
         Q = []
@@ -68,15 +68,15 @@ def wheel(b, x, y, z, r, w, sg, flat_=False, cell='whl', bare=False):
     if bare: b.add(cyl(r * .30, .10, 18, b=.006, ax='x').mv(x - (.10 if sg > 0 else 0), y, z), '#5a4a3e', .8, .4, cell='rust'); return
     b.add(cyl(r * .60, .02, 26, ax='x').mv(x + sg * (w / 2 - .035) - .01, y, z), '#2a2b2c', .5, .4); m = quad(r * 1.24, r * 1.24).mv(r=rot(90 * sg)); q = lathe([(0, .012), (r * .25, .010), (r * .5, .002), (r * .60, .010), (r * .62, 0)][::-1], 28).mv(r=rot(0, 0, -90 if sg > 0 else 90)); T = np.stack([.5 + q.P[:, 2] / (r * 1.26), .5 + q.P[:, 1] / (r * 1.26)], 1); b.add(Mesh(q.P, q.N if (q.N[:, 0] * sg).mean() > 0 else -q.N, T, q.I).mv(x + sg * (w / 2 - .022), y, z), '#ffffff', .4, .55, cell=cell, full=True)
 SEDAN = dict(plan=[(-2.20, .60), (-2.17, .74), (-2.08, .80), (-1.6, .845), (-.6, .86), (.6, .86), (1.5, .845), (2.0, .80), (2.12, .75), (2.17, .62)], belt=[(-2.20, .84), (-2.12, .90), (-1.6, .945), (-.8, .935), (.7, .90), (1.2, .855), (1.9, .77), (2.10, .735), (2.17, .70)], low=[(-2.20, .42), (-2.14, .37), (-1.9, .28), (-1.0, .19), (1.0, .19), (1.75, .24), (2.05, .35), (2.17, .40)], side=[(.15, .90), (.24, .955), (.42, .990), (.60, 1.0), (.70, .990), (.74, .982), (.84, .962), (.92, .93), (.97, .90)], axle=(1.32, -1.28), arch=.355, wy=.305, wr=.305, ww=.185, zf=(.86, .16), zr=(-1.62, -1.02), cw=(.785, .585), cy=.90, roof=1.385, sq=6.)
-VAN = dict(plan=[(-2.32, .70), (-2.29, .80), (-2.1, .835), (-.5, .845), (1.5, .845), (2.05, .82), (2.22, .74), (2.28, .60)], belt=[(-2.32, 1.03), (-1.0, 1.06), (1.0, 1.06), (1.9, 1.02), (2.15, .985), (2.28, .93)], low=[(-2.32, .44), (-2.26, .38), (-1.9, .30), (-1.0, .25), (1.0, .25), (1.95, .30), (2.2, .38), (2.28, .42)], side=[(.2, .92), (.32, .965), (.5, .99), (.7, 1.0), (.86, .985), (.90, .978), (1.06, .955)], axle=(1.52, -1.32), arch=.36, wy=.315, wr=.315, ww=.18, zf=(2.16, 1.50), zr=(-2.30, -2.20), cw=(.805, .70), cy=1.03, roof=1.93, sq=9., crown=.02)
+VAN = dict(plan=[(-2.33, .60), (-2.322, .68), (-2.295, .755), (-2.23, .81), (-2.08, .838), (-.5, .845), (1.5, .845), (2.05, .82), (2.22, .74), (2.28, .60)], belt=[(-2.33, 1.03), (-1.0, 1.06), (1.0, 1.06), (1.9, 1.02), (2.15, .985), (2.28, .93)], low=[(-2.33, .44), (-2.26, .38), (-1.9, .30), (-1.0, .25), (1.0, .25), (1.95, .30), (2.2, .38), (2.28, .42)], side=[(.2, .92), (.32, .965), (.5, .99), (.7, 1.0), (.86, .985), (.90, .978), (1.06, .955)], axle=(1.52, -1.32), arch=.36, wy=.315, wr=.315, ww=.18, zf=(2.16, 1.50), zr=(-2.325, -2.21), cw=(.832, .70), cy=1.03, roof=1.93, sq=7.5, crown=.006)
 def sedan(b, x, z, a, col='#7d8a90', dust=1., y=0, hood=0, jack=False, flat_=(), plate='plate', old=False, me=.35, sd=0, bare=()):
     s = Shell(SEDAN); S = SEDAN; pa = ['metal', .30, me]
     with b.push(x, y, z, a):
         P = lambda m, c=col, ro=.32, k=me, cell='flat': b.add(m, c, ro, k, cell=cell)
-        b.add(s.lower(), col, .30, me, cls=2); b.add(s.upper(), col, .30, me, cls=2); [s.glass(b, t, .10, .93, 10, 5, sl) for t, sl in (((-.106, .106), (.004, .004)), ((.394, .606), (.006, .006)))]
+        b.add(s.lower(), col, .30, me, cls=2); b.add(s.upper(), col, .30, me, cls=2); [s.glass(b, t, .10, .93, 16, 5, sl) for t, sl in (((-.1135, .1135), (.003, .003)), ((.386, .614), (.005, .005)))]
         for sg in (1, -1):
             f = (lambda t0, t1: (t0, t1)) if sg > 0 else (lambda t0, t1: (1 - t1, 1 - t0)); fl = lambda q: q if sg > 0 else q[::-1]
-            [s.glass(b, f(t0, t1), .10, .90, 8, 5, fl(sl)) for t0, t1, sl in ((.157, .254, (.022, 0)), (.262, .325, (0, .004)), (.331, .347, (0, .010)))]
+            [s.glass(b, f(t0, t1), .10, .90, 8, 5, fl(sl)) for t0, t1, sl in ((.1345, .254, (.012, 0)), (.260, .325, (0, .004)), (.3295, .354, (0, .012)))]
             for L in ([(.86, .30), (.88, .60), (.80, .895)], [(-.20, .20), (-.20, .925)], [(-1.02, .60), (-.96, .30), (-.94, .205)], [(-1.02, .60), (-1.20, .93)], [(.86, .30), (.84, .205)], [(.84, .205), (-.94, .205)]): b.add(s.line(L, sg), '#050506', .9)
             b.add(s.line([(1.93, .50), (.98, .50)], sg, .011, .012), '#1b1c1e', .6); b.add(s.line([(.94, .50), (-.90, .50)], sg, .011, .012), '#1b1c1e', .6); [b.add(box(.018, .022, .15, .006, sg * (s.X(q, .80) + .010), .80, q), col if not old else CHR, .3, me) for q in (.05, -.80)]
             b.add(box(.13, .10, .06, .022, sg * .93, .985, .56), '#1b1c1e' if old else col, .35, .1); b.add(quad(.11, .08, sg * .93, .985, .529, rot(180)), '#8fa0a8', .05, 1.); b.add(tube([(sg * .80, .93, .60), (sg * .88, .955, .575)], .014, 6), '#1b1c1e', .5)
@@ -88,7 +88,7 @@ def sedan(b, x, z, a, col='#7d8a90', dust=1., y=0, hood=0, jack=False, flat_=(),
         # 앞: 완충대, 전조등, 숨구멍, 번호판
         def bump(z0, sg, c):
             Q = [(-.86, 0), (-.845, .10), (-.76, .165), (0, .20), (.76, .165), (.845, .10), (.86, 0), (.80, -.03), (0, .03), (-.80, -.03)]; m = extrude([(u, sg * v) for u, v in Q], .155, .022, smooth_deg=50).mv(0, .40, z0, rot(0, 90) if sg < 0 else rot(0, 90)); m = Mesh(m.P * A(1, 1, 1), m.N, m.T, m.I); return b.add(m, c, .55, 0 if not old else .8)
-        fz = 2.03; [b.add(bumper(.865, q, e), CHR if old else '#34373a', .3 if old else .6, .85 if old else 0, cell='metal', cls=2) for q, e in ((fz, 1), (-2.05, -1))]; zf = 2.172
+        fz = 2.03; [b.add(bumper(.865, q, e), CHR if old else '#34373a', .3 if old else .6, .85 if old else 0, cell='metal' if old else 'flat') for q, e in ((fz, 1), (-2.05, -1))]; zf = 2.172
         b.add(box(.62, .115, .03, .008, 0, .635, zf - .006), '#141516', .6); b.add(quad(.60, .10, 0, .635, zf + .0105), '#ffffff', .45, .3, cell='grl', full=True)
         for sg in (1, -1): b.add(box(.33, .135, .10, .018, sg * .555, .635, 2.125).mv(), '#1b1c1e', .5); m = quad(.31, .118).mv(sg * .555, .635, 2.1765); b.add(m if sg > 0 else Mesh(m.P, m.N, m.T * A(-1, 1)[:2] + A(1, 0), m.I), '#ffffff', .12, .3, cell='hdl', full=True); b.add(box(.42, .155, .06, .012, sg * .545, .735, -2.172), '#141516', .5); b.add(box(.40, .135, .06, .010, sg * .545, .735, -2.178), '#6a0f0c', .14); b.add(quad(.09, .11, sg * .42, .735, -2.2095, rot(180)), '#ffffff', .2, cell='lampo', full=True); b.add(quad(.07, .11, sg * .33, .735, -2.0, rot(180)).mv(0, 0, -.2095), '#d8d8d0', .15); b.add(tube([(sg * .22, .925, .955), (sg * .22 - .34, .955, .86)], .006, 5), '#111213', .5)
         b.add(quad(.44, .115, 0, .42, 2.238), '#ffffff', .4, cell=plate, full=True); b.add(quad(.44, .115, 0, .70, -2.2105, rot(180)), '#ffffff', .4, cell=plate, full=True); b.add(tube([(-.45, .26, -1.6), (-.45, .24, -2.24)], .024, 10), '#5a5048', .6, .5)
@@ -109,16 +109,16 @@ def bumper(w, z, sg):
 def van(b, x, z, a, col='#c9c8bf', y=0, plate='plate2', stripe='#2c5a78', flat_=(), rack=True, me=.05, sd=0):
     s = Shell(VAN); S = VAN
     with b.push(x, y, z, a):
-        b.add(s.lower(), col, .32, me, cls=2); b.add(s.upper(), col, .32, me, cls=2); s.glass(b, (-.105, .105), .10, .86, 10, 5, (.004, .004)); s.glass(b, (.424, .576), .16, .80, 8, 4)
+        b.add(s.lower(), col, .32, me, cls=2); b.add(s.upper(), col, .32, me, cls=2); s.glass(b, (-.1145, .1145), .08, .86, 16, 5, (.003, .003)); s.glass(b, (.402, .598), .14, .82, 14, 4)
         for sg in (1, -1):
             f = (lambda t0, t1: (t0, t1)) if sg > 0 else (lambda t0, t1: (1 - t1, 1 - t0)); fl = lambda q: q if sg > 0 else q[::-1]
-            [s.glass(b, f(t0, t1), .12, .78, 8, 5, fl(sl)) for t0, t1, sl in ((.141, .176, (.012, 0)), (.183, .262, (0, 0)), (.270, .338, (0, 0)))]
+            [s.glass(b, f(t0, t1), .12, .78, 8, 5, fl(sl)) for t0, t1, sl in ((.1345, .176, (.008, 0)), (.182, .262, (0, 0)), (.268, .352, (0, 0)))]
             for L in ([(1.06, .32), (1.10, .7), (1.02, 1.05)], [(.10, .26), (.10, 1.05)], [(-.92, .32), (-.92, 1.05)], [(1.06, .26), (-.9, .26)]): b.add(s.line(L, sg), '#050506', .9)
             b.add(s.line([(1.1, .86), (-2.1, .86)], sg, .004, .003), stripe, .5); [b.add(s.line([(2.0, .78 - .02 * i), (-2.18, .78 - .02 * i)], sg, .011, .004, 24), stripe, .5) for i in range(5)]; b.add(box(.020, .024, .17, .006, sg * (s.X(.25, .93) + .011), .93, .25), '#1b1c1e', .4); b.add(box(.020, .024, .17, .006, sg * (s.X(-.02, .93) + .011), .93, -.05), '#1b1c1e', .4)
             b.add(tube([(sg * .80, 1.08, 1.86), (sg * .92, 1.10, 1.98), (sg * .97, 1.16, 2.0)], .012, 7), '#1b1c1e', .5); b.add(box(.09, .19, .13, .03, sg * .985, 1.22, 2.0), '#1b1c1e', .45); b.add(quad(.075, .16, sg * .985, 1.22, 1.934, rot(180)), '#8fa0a8', .05, 1.)
             for i, q in enumerate(S['axle']): R = S['arch']; b.add(sheet(lambda u, v: (sg * (.845 - .30 * v), S['wy'] + R * .99 * sin(pi * u), q + R * .99 * cos(pi * u)), 14, 2), '#070707', .95); wheel(b, sg * (.85 - S['ww'] / 2), S['wr'] - (.035 if (sg, i) in flat_ else 0), q, S['wr'], S['ww'], sg, (sg, i) in flat_)
             b.add(box(.27, .17, .06, .02, sg * .56, .74, 2.255), '#1b1c1e', .5); m = quad(.25, .15).mv(sg * .56, .74, 2.2865); b.add(m if sg > 0 else Mesh(m.P, m.N, m.T * A(-1, 1)[:2] + A(1, 0), m.I), '#ffffff', .12, .3, cell='hdl', full=True); b.add(box(.12, .30, .04, .012, sg * .73, .82, -2.305), '#6a0f0c', .16); b.add(quad(.10, .08, sg * .73, .72, -2.3265, rot(180)), '#ffffff', .2, cell='lampo', full=True)
-        b.add(bumper(.85, 2.13, 1), '#2e3134', .6, cls=2); b.add(bumper(.85, -2.15, -1), '#2e3134', .6, cls=2); b.add(quad(.70, .10, 0, .74, 2.2845), '#ffffff', .45, .2, cell='grl', full=True); b.add(quad(.44, .115, 0, .44, 2.348), '#ffffff', .4, cell=plate, full=True); b.add(quad(.44, .115, 0, .92, -2.325, rot(180)), '#ffffff', .4, cell=plate, full=True); b.add(flat(1.4, 4.2, 0, .27, 0), '#060606', .95); [b.add(tube([(e * .25, 1.09, 2.13), (e * .25 - .42, 1.18, 2.08)], .006, 5), '#111213', .5) for e in (1, -.3)]
+        b.add(bumper(.85, 2.13, 1), '#33363a', .55); b.add(bumper(.85, -2.15, -1), '#33363a', .55); b.add(quad(.70, .10, 0, .74, 2.2845), '#ffffff', .45, .2, cell='grl', full=True); b.add(quad(.44, .115, 0, .44, 2.348), '#ffffff', .4, cell=plate, full=True); b.add(quad(.44, .115, 0, .92, -2.325, rot(180)), '#ffffff', .4, cell=plate, full=True); b.add(flat(1.4, 4.2, 0, .27, 0), '#060606', .95); [b.add(tube([(e * .25, 1.09, 2.13), (e * .25 - .42, 1.18, 2.08)], .006, 5), '#111213', .5) for e in (1, -.3)]
         if rack: [b.add(box(1.24, .02, .03, .004, 0, 2.06, q), '#3a3c3e', .5, .5) for q in (1.0, .3, -.4, -1.1, -1.8)]; [b.add(box(.03, .02, 3.1, .004, e * .60, 2.08, -.4), '#3a3c3e', .5, .5) for e in (-1, 1)]; [b.add(box(.02, .10, .02, .003, e * .60, 2.02, q), '#3a3c3e', .5, .5) for e in (-1, 1) for q in (1.0, -.4, -1.8)]
         b.solid(1.68, 1.72, 4.5, 0, .25, 0, 'steel').shade(1.6, 4.3, m=.35, k=.85)
 def wreck(b, x, z, a, y=0, sd=0, sand=False):
@@ -163,7 +163,7 @@ def yard(b, m):
     b.tag = 'car4'; x, z, a = g(4); sedan(b, x, z, a, '#5c6d78', me=.45, flat_=((1, 1),), sd=2)
     b.tag = 'car5'; x, z, a = g(5); wreck(b, x, z, a, sd=3)
     b.tag = 'car9'; x, z, a = g(9); van(b, x, z, a + 180, '#4c6a58', stripe='#c9c6ba', rack=False, flat_=((1, 0),), plate='plate')
-    b.tag = 'moto'; moto(b, 10.6, -4.4, 200); moto(b, 14.9, -27.4, 100, '#2c5a8a')
+    b.tag = 'moto'; moto(b, 10.6, -5.35, 190); moto(b, 13.7, -28.6, 8, '#2c5a8a')
 def village(b, m):
     A_ = m.ats('covered_car'); g = lambda i: (A_[i][0, 3], A_[i][2, 3], degrees_(np.arctan2(A_[i][0, 2], A_[i][2, 2])), A_[i][1, 3]); m.hide['covered_car'] = [0, 4, 6]
     b.tag = 'car0'; x, z, a, y = g(0); sedan(b, x, z, a, '#a89a78', y=y, me=.0, old=True, plate='plate2', flat_=((-1, 0),), sd=4)
