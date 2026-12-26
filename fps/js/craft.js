@@ -2,7 +2,7 @@
 // 쓰는 법: const h = await heli(G.world); G.scene.add(h); h.position.set(x, y, z); 매 장면 h.update(dt, { rpm: 1 }); 다 쓰면 h.dispose()
 //   모두 T.Group 이고 앞이 +z, 왼쪽이 +x, 위가 +y, 단위는 미터. 이름 있는 마디는 h.muzzle 처럼 바로 꺼낸다(getWorldPosition 으로 읽는다)
 //   ray(점, 방향, 최대) 총알 판정 → { d, n, name } 이나 null.  solids() 는 멈춘 것을 G.world.solids 에 넣을 때.  미리 받아 두기: await preload('heli', 'truck', 'small')
-//   update 가 둘레 빛을 가끔 다시 재므로 서 있어도 불러 준다. 처음 놓은 뒤 h.amb.first = true; h.update(0.01) 하면 그 자리의 빛으로 바로 바뀐다
+//   update 가 둘레 빛을 가끔 다시 재므로 서 있어도 불러 준다. 자리를 옮겨 놓았으면 h.settle() 을 한 번 부른다(빛과 바퀴를 그 자리에 맞춘다)
 // heli(world, { gun: 'R' | 'L' | 'both' | null })  수송 헬기. 원점은 바퀴 밑 땅
 //   update(dt, { rpm: 0~1, lift: 0~1, gun: { fire }, eye: 카메라 자리 })  .gun = 문 옆 회전 기관총  .cabinLight(k, 색) 객실 등
 //   마디: rotor tail doorR doorL gunR gunL seatGunner(사수의 눈) seatDriver seatPilot seat0~5(앉는 자리) cam(객실 안 카메라 자리)
@@ -117,6 +117,8 @@ class Craft extends T.Group {
   }
   // 땅에서 떨어진 높이에 맞춰 그늘을 옅게 한다
   near(dt) { if (!this.shadow || (this.nt = (this.nt || 0) - dt) > 0) return; this.nt = 0.1; const p = this.getWorldPosition(v1), N = this.world?.nav, y = N?.ground ? N.ground(p.x, p.z) : 0, h = isFinite(y) ? Math.abs(p.y - y) : 0; this.uG.value = clamp(1 - h / 1.2, 0, 1); this.shadow.visible = this.uG.value > 0.01; }
+  // 새 자리에 놓은 뒤 부른다: 그 자리의 빛으로 바로 바꾸고, 옮긴 거리를 달린 것으로 세지 않는다
+  settle() { this.amb.first = true; this.amb.t = 0; this.lastP?.set(NaN, NaN, NaN); this.updateMatrixWorld(true); this.update?.(0.001); this.updateMatrixWorld(true); }
   // 총알 판정: 세상의 한 점에서 쏜 선이 이 모형에 맞는가. { d 거리, n 법선, name 덩어리 이름 } 이나 null. 움직이고 있어도 맞다(모양은 처음 한 번만 정리한다)
   ray(o, d, max = 200, r = {}) {
     r.d = max; r.name = ''; for (const m of this.hitList()) { M6.copy(m.matrixWorld).invert(); v0.copy(o).applyMatrix4(M6); v1.copy(d).transformDirection(M6); const b = m.geometry.boundingSphere; if (v2.copy(b.center).sub(v0).cross(v1).lengthSq() > b.radius * b.radius) continue; const t = tris(m.geometry), h = t.hit(v0.x, v0.y, v0.z, v1.x, v1.y, v1.z, r.d); if (h < r.d) { r.d = h; r.name = m.name.slice(2); (r.n ||= V()).set(t.nx, t.ny, t.nz).transformDirection(m.matrixWorld); } } return r.name ? r : null;
