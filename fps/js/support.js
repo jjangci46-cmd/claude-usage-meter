@@ -9,7 +9,7 @@ export class Support {
   reset() { this.n = 0; this.scan = 0; this.mort = 0; this.t = 0; this.Q = []; this.m.visible = false; this.hud(); }
   gift(n) { if (!n) return; this.scan = n; this.mort = this.sky ? n : 0; this.hud(); }
   get sky() { return !!this.G.world?.open && !this.G.world.under; }
-  kill() { if (this.G.mis.mode === 'range') return; this.n++; let s = ''; if (this.n % 5 === 0) { this.scan++; s = '정찰 무인기를 부를 수 있다 (4 키)'; } if (this.sky && this.n % 8 === 0) { this.mort++; s = '박격포를 부를 수 있다 (5 키)'; } if (s) { this.G.say(s, 2.4); this.G.snd.play('radio', 0.5); } this.hud(); }
+  kill() { if (this.G.mis.mode === 'range' || this.G.story) return; this.n++; let s = ''; if (this.n % 5 === 0) { this.scan++; s = '정찰 무인기를 부를 수 있다 (4 키)'; } if (this.sky && this.n % 8 === 0) { this.mort++; s = '박격포를 부를 수 있다 (5 키)'; } if (s) { this.G.say(s, 2.4); this.G.snd.play('radio', 0.5); } this.hud(); }
   hud() { for (const [k, n] of [['u_scan', this.scan], ['u_mort', this.mort]]) { const e = $(k); if (!e) continue; e.hidden = !n; e.lastElementChild.textContent = n; } }
   callScan() { if (!this.scan) return this.G.say('정찰은 다섯 명을 쓰러뜨릴 때마다 한 번 온다', 1.8); this.scan--; this.t = 14; this.G.snd.play('radio', 0.7); this.G.say('무인기가 적을 비춘다', 1.6); this.hud(); }
   callMort() {
