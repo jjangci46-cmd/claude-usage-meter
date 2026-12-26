@@ -38,7 +38,7 @@ const AMBI = { key: 'door', pars: AMB + '\n#ifndef IRR\n#define IRR 1.8\n#endif\
 
 export class Doors {
   constructor(world) {
-    this.world = world; this.L = []; const iron = world.map === 'metro', pl = world.map === 'village', find = n => world.arch.find(m => m.name === n)?.material; for (const [x0, y0, x1, y1, f, g] of DOORS[world.map] || []) this.make(V(x0, f, -y0), V(x1, f, -y1), find(iron ? 'sdoor' : pl ? (g ? 'doorg' : 'doorb') : 'door'), iron, pl ? 1 + g : 0); this.reset();
+    this.world = world; this.L = []; this.irr = world.map === 'metro' ? 1.15 : 1.8; const iron = world.map === 'metro', pl = world.map === 'village', find = n => world.arch.find(m => m.name === n)?.material; (DOORS[world.map] || []).forEach(([x0, y0, x1, y1, f, g], i) => { const n = this.L.length; this.make(V(x0, f, -y0), V(x1, f, -y1), find(iron ? 'sdoor' : pl ? (g ? 'doorg' : 'doorb') : 'door'), iron, pl ? 1 + g : 0); if (this.L.length > n) this.L[n].lit = world.doorLit?.L[i]; }); this.reset();
   }
   make(h, e, tile, iron, pl) {
     // 벽 사이를 재서 문틀에 꼭 맞춘다
@@ -91,6 +91,9 @@ export class Doors {
       const d2 = (D.p.x - e.x) ** 2 + (D.p.z - e.z) ** 2; D.o.visible = d2 < 3600; for (const q of D.o.children) q.castShadow = live && d2 < 260 && !q.material.transparent;
       if (D.to !== null) { const g = D.to - D.a, st = D.v * dt * (D.kick ? 1 : clamp(Math.abs(g) * 2.2 + 0.25, 0.25, 1)); if (Math.abs(g) <= st) { D.a = D.to; const hit = D.kick; D.kick = false; D.to = null; if (hit && Math.abs(D.a) > 0.5) { D.to = D.a * 0.86; D.v = 2.2; } if (Math.abs(D.a) < 0.01) { D.a = 0; D.lat = true; D.push = 0; b.set(D.p.x + D.u.x * D.w, D.p.y + 1, D.p.z + D.u.z * D.w); G.snd.play('doorshut', 0.45, 0.95 + R() * 0.1, b, { near: 2 }); } } else D.a += Math.sign(g) * st; this.pose(D); }
       if (d2 < 3600 && (D.lt = (D.lt || 0) - dt) <= 0) { D.lt = 0.25 + R() * 0.2; this.dir(D, D.a, a); b.copy(D.p).addScaledVector(a, D.w * 0.5); const s = this.side(D, e.x, e.z) > 0 ? 1 : -1; b.y += 1.3; const px = -a.z * s, pz = a.x * s, mk = () => Array.from({ length: 6 }, () => new T.Color()), lm = L => L.reduce((q, c) => q + c.r + c.g * 2 + c.b * 0.4, 0); D.am ||= mk(); D.a2 ||= mk(); b.x += px * 0.3; b.z += pz * 0.3; this.world.ambient(b, D.am); b.x += px * 0.6; b.z += pz * 0.6; this.world.ambient(b, D.a2); if (lm(D.a2) > lm(D.am)) [D.am, D.a2] = [D.a2, D.am]; // 문틈이나 벽 옆이라 어둡게 재지면 조금 떨어진 자리의 빛을 쓴다
+        const q = D.lit, h = s > 0 ? 0 : 3; if (q && q[h] >= 0) { // 문 옆 벽이 받는 빛(구워 둔 것)에 밝기를 맞춘다
+          const nx = px * px, nz = pz * pz, X = D.am[px < 0 ? 1 : 0], Z = D.am[pz < 0 ? 5 : 4], k = this.irr, o = (this.world.ref || 0) * 0.04; ['r', 'g', 'b'].forEach((c, i) => { const g = clamp((q[h + i] * this.world.doorLit.K + o) / Math.max(1e-6, (X[c] * nx + Z[c] * nz) * k), 0.01, 8); for (const e of D.am) e[c] *= g; });
+        }
         D.uAC.value.forEach((c, i) => c.lerp(D.am[i], D.li ? 0.5 : 1)); D.li = 1; { const g = D.gp ??= D.o.getObjectByName('pane') || 0, m = lm(D.uAC.value) / 20; if (g) g.material.color.setRGB(m * 0.022, m * 0.031, m * 0.029); } /* 유리의 옅은 색도 그 자리의 밝기를 따른다 */ }
     }
   }

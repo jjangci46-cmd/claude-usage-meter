@@ -51,9 +51,10 @@ def box(w, h, d, r=.004, x=0, y=0, z=0):
             for j in (1, -1):
                 for k in (1, -1): s0 = [i, j, k]; tri(at(s0, 0), at(s0, 1), at(s0, 2))
     return Mesh(P, N, T, I).mv(x, y, z)
+SLIM = [1.]                                                                                        # 작은 둥근 물건(반지름 13cm 안)의 모 수에 곱한다
 def lathe(L, seg=24, a0=0, a1=TAU, cap=False):
     """L: (반지름, 높이) 줄. 같은 점을 두 번 넣으면 모서리가 선다. 축은 y"""
-    L = np.array(L, float); full = abs(a1 - a0 - TAU) < 1e-6; n = seg + 1; d = np.diff(L, axis=0); ln = np.hypot(d[:, 0], d[:, 1]); nn = np.stack([d[:, 1], -d[:, 0]], 1) / (ln[:, None] + 1e-12); N2 = np.zeros_like(L)
+    L = np.array(L, float); seg = max(8, round(seg * SLIM[0])) if SLIM[0] < 1 and L[:, 0].max() < .13 and seg > 8 else seg; full = abs(a1 - a0 - TAU) < 1e-6; n = seg + 1; d = np.diff(L, axis=0); ln = np.hypot(d[:, 0], d[:, 1]); nn = np.stack([d[:, 1], -d[:, 0]], 1) / (ln[:, None] + 1e-12); N2 = np.zeros_like(L)
     for i in range(len(L)):
         v = np.zeros(2)
         if i > 0 and ln[i - 1] > 1e-7: v = v + nn[i - 1]
