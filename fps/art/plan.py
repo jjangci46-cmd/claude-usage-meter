@@ -18,7 +18,7 @@ for i, m in enumerate(('warehouse', 'yard', 'village', 'metro')):
     def put(M, c, a=235): im[M] = (*c, a)
     put(keep, C['floor'], 228); put(keep & room.astype(bool), C['room'], 235)
     if m == 'metro': put(keep & (g < .7), (38, 40, 46), 232); put(keep & (g > .7) & (g < 2.4), (58, 66, 62), 235)
-    put(low, C["low"], 240); put(deep, C['solid'], 205); put(wall, C['wall'], 255); edge = low & (nd.binary_dilation(keep) & low); put(edge, (150, 148, 122), 245)
+    put(low, C["low"], 240); edge_ = nd.label(~keep)[0]; sz_ = np.bincount(edge_.ravel()); put(low & (sz_[edge_] > 9000), C['solid'], 90); put(low & (sz_[edge_] > 9000) & (far < 3.6), C['wall'], 255); put(deep, C['solid'], 205); put(wall, C['wall'], 255); edge = low & (nd.binary_dilation(keep) & low); put(edge, (150, 148, 122), 245)
     Q = Image.fromarray(im.astype(np.uint8), 'RGBA').transpose(Image.FLIP_TOP_BOTTOM); s = 760 / max(w, h); W, H = round(w * s), round(h * s); Q = Q.resize((W * K, H * K), Image.LANCZOS if s * K < 1 else Image.BICUBIC); dr = ImageDraw.Draw(Q, 'RGBA'); px = s * K / st
     for q in range(0, int(w * st) + 10, 10): u = (np.ceil(x0 / 10) * 10 + q - x0) * px; dr.line([(u, 0), (u, H * K)], fill=(255, 255, 255, 13), width=2)
     for q in range(0, int(h * st) + 10, 10): v = H * K - (q + z0) * px; dr.line([(0, v), (W * K, v)], fill=(255, 255, 255, 13), width=2)

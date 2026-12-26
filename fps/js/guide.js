@@ -11,7 +11,7 @@ export class Guide {
       [`${k('KeyG')} 로 수류탄을 던진다. ${k('Digit3')} 으로 종류를 바꾼다`, s => seen(s, /throw/)], [`${k('KeyV')} 로 칼을 휘두른다`, s => seen(s, /stab/)], [`낮은 엄폐물 앞에서 ${k('Space')} 를 누르면 뛰어넘는다. 한 번 뛰어 본다`, s => { if (p.vt || !p.ground) s.j = 1; return s.j && p.ground && !p.vt; }], [`${k('KeyF')} 로 총을 살펴본다. 떨어진 총 줍기, 폭탄 해체, 분대원 일으키기도 ${k('KeyF')} 다`, s => { if (G.arms.act?.k === 'look') s.f = (s.f || 0) + 1; return s.f > 40; }],
       // 되감기: 적 하나에게 일부러 쓰러지고, 되감긴 뒤 그 적을 먼저 막아 지난 나를 살린다
       [() => `이제 「되감기」다. 앞에 적이 하나 나온다. ${this.fail ? '지난 내가 쓰러졌으니 한 번 더 한다. ' : ''}이번에는 쏘지 말고 그냥 맞는다`, (s, dt) => this.trap(s, dt)],
-      [`10초 전으로 돌아왔다. 푸른 테두리가 방금 전의 나다. 붉은 표시의 적을 먼저 쓰러뜨려 지난 나를 살린다`, s => { s.n0 ??= G.rew.saved; if (G.rew.saved > s.n0) return true; if (!G.rew.loop && G.mode === 'play' && (s.w = (s.w || 0) + 1) > 30) { this.fail = 1; this.tidy(); this.i--; this.s = {}; this.draw(); } return false; }],
+      [`조금 전으로 돌아왔다. 푸른 테두리가 방금 전의 나다. 붉은 표시의 적을 먼저 쓰러뜨려 지난 나를 살린다`, s => { s.n0 ??= G.rew.saved; if (G.rew.saved > s.n0) return true; if (!G.rew.loop && G.mode === 'play' && (s.w = (s.w || 0) + 1) > 30) { this.fail = 1; this.tidy(); this.i--; this.s = {}; this.draw(); } return false; }],
       [`살려 낸 지난 나는 끝까지 함께 싸운다. 죽지 않아도 ${k('KeyZ')} 를 누르고 있으면 되감는다. 한 번 해 본다`, s => { if (s.u === undefined) { s.u = G.rew.used; G.rew.max = G.rew.n = 1; G.rew.hud(); } return G.rew.used > s.u && G.mode === 'play'; }],
     ];
   }

@@ -2,9 +2,12 @@
 import { MAPS, MODES } from './missions.js';
 const $ = id => document.getElementById(id), PLAN = { warehouse: [181, 20, 437, 760, -13.5, 0.5, 16.1702], yard: [851, 20, 697, 760, -44.5, 0.5, 7.8351], village: [20, 820, 760, 760, -40.5, 0.5, 9.3827], metro: [820, 970, 760, 459, -45.5, 0.5, 8.3516] }, FONT = '"IBM Plex Sans KR", sans-serif';
 let IM; const pic = () => (IM ||= new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = 'data/plans.webp'; }));
+const TIP = ['쓰러지면 세상이 10초 전으로 돌아간다. 나를 쏠 적을 먼저 막으면 지난 내가 살아남아 끝까지 함께 싸운다.', 'Z 를 누르고 있으면 죽지 않아도 되감는다. 놓친 적이나 실수한 수류탄이 있을 때 쓴다.', '적도 방금 한 일을 되풀이한다. 어디서 나올지 아는 쪽은 나다.', 'M 을 누르면 작전 지도가 펼쳐진다. 겨누거나 쏘면 저절로 접힌다.', 'Tab 을 누르면 가장 가까운 목표까지 가는 길이 바닥에 깔린다.', '한 적이 쏘며 붙잡는 동안 다른 적이 옆으로 돌아온다. 같은 자리에 오래 있지 마라.', '다섯 명을 쓰러뜨리면 정찰 무인기가, 여덟 명을 쓰러뜨리면 밖에서 박격포가 준비된다.', '중장병은 몸에 맞는 피해를 절반 가까이 막는다. 머리를 노린다.', '벽 모서리에서는 Q 와 E 로 몸만 내밀어 본다.', '분대원이 쓰러지면 곁에서 F 를 눌러 일으킨다.'];
 export class Chart {
   constructor(G) { this.G = G; this.on = false; this.t = 0; this.c = $('mapc'); this.x = this.c.getContext('2d'); }
   toggle() { this.on = !this.on; $('map').hidden = !this.on; if (!this.on) return; this.G.snd.play('cloth', 0.35, 1.3); this.t = 0; const m = this.G.mis; $('mapt').textContent = `${MAPS[m.map].name}, ${MODES[m.mode].name}`; pic().then(i => (this.im = i)); }
+  // 불러오는 화면: 가는 곳의 지도와 도움말 한 줄
+  load(m, tn) { const i = Object.keys(PLAN).indexOf(m.map); $('lmap').style.setProperty('--mx', (i % 2) * 100 + '%'); $('lmap').style.setProperty('--my', (i >> 1) * 100 + '%'); $('lmap').hidden = $('ltip').hidden = false; $('lh').textContent = MAPS[m.map].name; $('lw').textContent = `${MODES[m.mode].name}, ${tn}`; this.tip = ((this.tip ?? Math.floor(Math.random() * TIP.length)) + 1) % TIP.length; const b = document.createElement('b'); b.textContent = '알아 두기'; $('ltip').replaceChildren(b, this.G.kb.tr(TIP[this.tip])); }
   off() { if (this.on) this.toggle(); }
   // 맵 자리 → 그림 자리
   fit(cv, map, pad = 14) { const [ox, oy, w, h, x0, z0, s] = PLAN[map], k = Math.min((cv.width - pad * 2) / w, (cv.height - pad * 2) / h), X = (cv.width - w * k) / 2, Y = (cv.height - h * k) / 2; return { k, X, Y, w, h, ox, oy, s: s * k, at: (x, z) => [X + (x - x0) * s * k, Y + h * k - (z0 - z) * s * k] }; }
