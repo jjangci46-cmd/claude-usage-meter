@@ -128,6 +128,6 @@ def tyreat(): c = Craft(); tyre(c); P = flat(c.P['wheel']); return [p for i, p i
 def build():
     c = Craft(); body(c); stand(c); tyre(c); hmg(c); s = .846 - .10
     for i, (x, z) in enumerate(((s, AX), (-s, AX), (s, -AX), (-s, -AX))): c.at(f'wheel{i}', x, WR, z)
-    c.at('yaw', 0, 1.86, -1.22); c.at('pitch', 0, 0, 0, 'yaw'); c.at('muzzle', 0, .075, 1.25, 'pitch'); c.at('eject', -.06, .02, -.05, 'pitch'); c.at('grip', 0, .07, -.508, 'pitch'); c.at('seatDriver', .37, .82, -.10); c.at('seatPassenger', -.37, .82, -.10); c.at('seatGunner', 0, .722 - 1.86, -.82, 'yaw'); c.at('smoke', 0, 1.0, 1.55); c.at('lampL', .56, .825, 2.25); c.at('lampR', -.56, .825, 2.25); return c
+    c.at('yaw', 0, 1.86, -1.22); c.at('pitch', 0, 0, 0, 'yaw'); c.at('muzzle', 0, .075, 1.25, 'pitch'); c.at('eject', -.06, .02, -.05, 'pitch'); c.at('grip', 0, .07, -.508, 'pitch'); c.at('gripL', .066, .071, -.508, 'pitch'); c.at('gripR', -.066, .071, -.508, 'pitch'); c.at('seatDriver', .37, .82, -.10); c.at('seatPassenger', -.37, .82, -.10); c.at('seatGunner', 0, .722 - 1.86, -.82, 'yaw'); c.at('smoke', 0, 1.0, 1.55); c.at('lampL', .56, .825, 2.25); c.at('lampR', -.56, .825, 2.25); return c
 if __name__ == '__main__':
     c = build(); print(c.tris(), sum(c.tris().values()), flush=True); g = ['body', 'yaw', 'pitch']; c.light({'body': g, 'yaw': g, 'pitch': g}, dict(yaw='yaw', pitch='pitch'), rays=int(os.environ.get('R', 48)), L=dict(body=1.1, yaw=.25, pitch=.3, wheel=.3, glass=9, glass2=9)); c.save(sys.argv[1])

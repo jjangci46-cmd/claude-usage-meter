@@ -52,4 +52,5 @@ patch_ = blur(patch_, 1.2); fade = noise(300, 40, 31)
 r = 1 + big * .060 + mid * .055 + fine * .022 + run * .040 + fade * .035 + patch_ - ln * .62 - rv * .16 - np.clip(blur(ln, 9) * 1.5, 0, .26) - streak * .30 - soot * (.42 + .10 * run) - belly * .14 * (1 + mid * .4) + lt * .95 - dk * .75 + (touch > .05) * .07; r = np.clip(r, .05, 1.9)
 g = .5 + big * .03 + mid * .035 + streak * .10 + soot * .12 - lt * .30 - (touch > .05) * .06 + fine * .015; b = .5 - ln * .38 + blur(rv, .4) * .30 + big * .02 + mid * .012 - dk * .3 + fine * .004
 # 못 줄 사이가 살짝 우는 얇은 판
-b += .055 * blur(np.sin(xx / 58) * np.sin(yy / 44 + big), 3); out = np.dstack((r * .5, g, b)); Image.fromarray((np.clip(out, 0, 1) * 255).astype(np.uint8)).save(sys.argv[1], quality=86, method=6); print(os.path.getsize(sys.argv[1]) // 1024, 'KB')
+b += .055 * blur(np.sin(xx / 58) * np.sin(yy / 44 + big), 3); # 코끝에서는 둘레가 한 점으로 모이므로 무늬를 거둔다
+nose = np.clip((zz - 4.25) / .5, 0, 1); r = r + (1 - r) * nose; b = b + (.5 - b) * nose; out = np.dstack((r * .5, g, b)); Image.fromarray((np.clip(out, 0, 1) * 255).astype(np.uint8)).save(sys.argv[1], quality=86, method=6); print(os.path.getsize(sys.argv[1]) // 1024, 'KB')

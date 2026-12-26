@@ -1,6 +1,7 @@
 // 이야기 모드의 탈것과 장비. 모형은 art/craft/*.py 가 짓고 data/craft/ 에 있다. 실제 상표나 부대 표식은 없고, 무기는 겉모습만 있다
 // 쓰는 법: const h = await heli(G.world); G.scene.add(h); h.position.set(x, y, z); 매 장면 h.update(dt, { rpm: 1 }); 다 쓰면 h.dispose()
 //   모두 T.Group 이고 앞이 +z, 왼쪽이 +x, 위가 +y, 단위는 미터. 이름 있는 마디는 h.muzzle 처럼 바로 꺼낸다(getWorldPosition 으로 읽는다)
+//   ray(점, 방향, 최대) 총알 판정 → { d, n, name } 이나 null.  solids() 는 멈춘 것을 G.world.solids 에 넣을 때.  미리 받아 두기: await preload('heli', 'truck', 'small')
 //   update 가 둘레 빛을 가끔 다시 재므로 서 있어도 불러 준다. 처음 놓은 뒤 h.amb.first = true; h.update(0.01) 하면 그 자리의 빛으로 바로 바뀐다
 // heli(world, { gun: 'R' | 'L' | 'both' | null })  수송 헬기. 원점은 바퀴 밑 땅
 //   update(dt, { rpm: 0~1, lift: 0~1, gun: { fire }, eye: 카메라 자리 })  .gun = 문 옆 회전 기관총  .cabinLight(k, 색) 객실 등
@@ -15,7 +16,7 @@
 // wrist(world?, { strap })  손목 되감기 장치. world 없이 부르면 손과 총을 그리는 장면(view.gun)용. update(dt, { speed, charge, left, flash, glow })
 // rocket(world, { hand })  어깨에 메는 발사기. .loaded = false 면 빈 관. shot() 은 날아갈 로켓탄 하나   마디: muzzle back grip grip2 sight shoulder
 // heliWreck(world)  추락 잔해(움직이지 않는다)   마디: fire0~2 smoke
-import * as T from 'three'; import { patch } from './world.js'; import { LIT, lit, plain } from './lit.js';
+import * as T from 'three'; import { patch } from './world.js'; import { LIT, lit, plain } from './lit.js'; import { Tris } from './solid.js';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt)), TAU = Math.PI * 2;
 const inflate = async b64 => { const r = atob(b64), u = new Uint8Array(r.length); for (let i = 0; i < r.length; i++) u[i] = r.charCodeAt(i); return new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); };
 const FILES = new Map(), SMALL = 'wrist pad drone rocket mortar'.split(' '); let small = null; // 작은 것들은 small.json 하나에 묶여 있다
@@ -31,6 +32,8 @@ function load(name) {
     } return { geo, node: j.node, j };
   })(); FILES.set(name, p); p.catch(() => FILES.delete(name)); return p;
 }
+
+export const preload = (...names) => Promise.all(names.map(n => load(n === 'small' ? 'wrist' : n)));
 
 // 재질. 꼭짓점에 구워 둔 여섯 방향의 트임(ta, tb)에 그 자리의 둘레 빛을 곱한다. 둘레 빛은 물체의 방향으로 돌려서 넘기므로 기울거나 돌아도 맞다
 const PARS = `uniform vec3 uAC[6]; uniform vec4 uCab, uCabC, uBnc, uBncC; uniform float uRef, uK, uBurn, uGlow, uWear, uFine; varying vec3 vCl, vOP, vON, vTa, vTb; varying vec2 vRM; flat varying float vKd; flat varying vec3 vNx, vNy, vNz; vec3 gG = vec3(0.); float gCav = 0.;
@@ -65,7 +68,7 @@ const BAKED = `{ vec3 a = vTa * vTa, b = vTb * vTb; bakedIrr = (uAC[0] * a.x + u
 const SUNIN = n => `uniform vec3 uSl; uniform vec4 uHo[${n}]; uniform vec2 uWx; uniform mat4 uHM; float sunIn(vec3 p){ if (abs(uSl.x) < .02) return 0.; float w = uWx.x * sign(uSl.x), t = (w - p.x) / uSl.x; if (t < 0.) return 1.; vec2 q = (p + uSl * t).zy; float a = 0.; for (int i = 0; i < ${n}; i++) { vec2 d = abs(q - uHo[i].xy) - uHo[i].zw + .10; float s = length(max(d, 0.)) - .10; a = max(a, 1. - smoothstep(-.012, .012, s)); } return a; }\n`;
 // 헬기 겉판 그림: r 색의 밝기(128 이 그대로), g 거칠기, b 높이(판 이음, 못). 좌우가 같은 그림을 쓴다
 // 비에 젖으면 반들거리고 어두워진다(객실 안은 빼고)
-const WET = '\nif (uRain > 0. && !kd(3.) && !kd(7.)) { float wt = uRain * (.40 + .60 * smoothstep(-.2, .6, vON.y)) * mix(.6, 1., fb3(vOP * 5.)); roughnessFactor = mix(roughnessFactor, .20, wt * .70); diffuseColor.rgb *= 1. - .28 * wt; }';
+const WET = '\nif (uRain > 0. && !kd(3.) && !kd(7.)) { float wt = uRain * (.40 + .60 * smoothstep(-.2, .6, vON.y)) * mix(.6, 1., fb3(vOP * 5.)); roughnessFactor = mix(roughnessFactor, .20, wt * .70); diffuseColor.rgb *= 1. - .40 * wt; }';
 const SKINP = 'uniform sampler2D uSkin; varying vec2 vSk; vec3 gSk = vec3(.5);', SKINC = '\nif (kd(8.)) { gSk = texture2D(uSkin, vSk).rgb; float k = gSk.r * 2.; diffuseColor.rgb *= mix(k, 1., uBurn * .7); }', SKINR = '\nif (kd(8.)) roughnessFactor = clamp(roughnessFactor + (gSk.g - .5) * .8, .2, 1.);',
   SKINN = '\nif (kd(8.)) { vec2 t = vec2(textureSize(uSkin, 0)), dx = dFdx(vSk), dy = dFdy(vSk); vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition); float hx = texture2D(uSkin, vSk + dx * .5).b - texture2D(uSkin, vSk - dx * .5).b, hy = texture2D(uSkin, vSk + dy * .5).b - texture2D(uSkin, vSk - dy * .5).b; vec3 r1 = cross(py, normal), r2 = cross(normal, px); float d = dot(px, r1) * faceDirection; vec3 g = sign(d) * (hx * r1 + hy * r2) * .010; normal = normalize(max(abs(d), 1e-9) * normal - g * smoothstep(.02, .004, length(px))); }';
 function skin(u, o = {}) {
@@ -87,6 +90,7 @@ class Amb {
   turn() { const C = this.raw; for (const [o, L, k] of this.L) { o.getWorldQuaternion(q0); for (let i = 0; i < 6; i++) { const n = v0.copy(AX[i]).applyQuaternion(q0), x = n.x * n.x, y = n.y * n.y, z = n.z * n.z, a = C[n.x < 0 ? 1 : 0], b = C[n.y < 0 ? 3 : 2], c = C[n.z < 0 ? 5 : 4]; L[i].setRGB((a.r * x + b.r * y + c.r * z) * k, (a.g * x + b.g * y + c.g * z) * k, (a.b * x + b.b * y + c.b * z) * k); } } }
   tick(dt, p, every = 0.3) { if ((this.t -= dt) <= 0) { this.t = every; this.measure(p); } }
 }
+const M6 = new T.Matrix4(), v2 = V(), tris = g => (g.userData.tris ||= new Tris(g.attributes.position.array, g.index.array));
 class Craft extends T.Group {
   constructor(world, D) { super(); this.world = world; this.D = D; this.amb = new Amb(world); this.mats = []; this.seen = 0; }
   // 이름 있는 마디를 만든다. 부모가 적혀 있으면 그 밑에 단다
@@ -100,6 +104,13 @@ class Craft extends T.Group {
   }
   // 땅에서 떨어진 높이에 맞춰 그늘을 옅게 한다
   near(dt) { if (!this.shadow || (this.nt = (this.nt || 0) - dt) > 0) return; this.nt = 0.1; const p = this.getWorldPosition(v1), N = this.world?.nav, y = N?.ground ? N.ground(p.x, p.z) : 0, h = isFinite(y) ? Math.abs(p.y - y) : 0; this.uG.value = clamp(1 - h / 1.2, 0, 1); this.shadow.visible = this.uG.value > 0.01; }
+  // 총알 판정: 세상의 한 점에서 쏜 선이 이 모형에 맞는가. { d 거리, n 법선, name 덩어리 이름 } 이나 null. 움직이고 있어도 맞다(모양은 처음 한 번만 정리한다)
+  ray(o, d, max = 200, r = {}) {
+    if (this.world?.sunDir === undefined || !this.D) return null; r.d = max; r.name = ''; for (const m of this.hitList()) { M6.copy(m.matrixWorld).invert(); v0.copy(o).applyMatrix4(M6); v1.copy(d).transformDirection(M6); const b = m.geometry.boundingSphere; if (v2.copy(b.center).sub(v0).cross(v1).lengthSq() > b.radius * b.radius) continue; const t = tris(m.geometry), h = t.hit(v0.x, v0.y, v0.z, v1.x, v1.y, v1.z, r.d); if (h < r.d) { r.d = h; r.name = m.name.slice(2); (r.n ||= V()).set(t.nx, t.ny, t.nz).transformDirection(m.matrixWorld); } } return r.name ? r : null;
+  }
+  hitList() { if (!this.hl) { this.hl = []; this.traverse(m => { if (m.isMesh && m.castShadow && !m.isInstancedMesh && m.geometry.attributes.ck) this.hl.push(m); }); } return this.hl.filter(m => m.visible); }
+  // 멈춰 있는 것(잔해, 박격포)을 맵의 물건으로: G.world.solids.push(...g.solids()) 하면 총알과 시야가 막힌다
+  solids(name = 'craft') { this.updateWorldMatrix(true, true); return this.hitList().map((m, i) => { const bb = m.geometry.boundingBox.clone(); return { t: tris(m.geometry), kind: 'prop', name, bb, M: m.matrixWorld.clone(), W: m.matrixWorld.clone().invert(), s: 1, box: bb.clone().applyMatrix4(m.matrixWorld), i, craft: this }; }); }
   burn(k = 1) { this.burnt = k; for (const m of this.mats) if (m.userData.u) m.userData.u.uBurn.value = k; }
   dispose() { this.removeFromParent(); for (const m of this.mats) m.dispose(); for (const g of this.own || []) g.dispose(); }
 }
@@ -135,7 +146,8 @@ const HOLES = [[0.10, 1.7175, 1.06, 0.7525], [1.91, 2.04, 0.45, 0.38], [3.06, 2.
 const bent = (m, k) => { const f = m.onBeforeCompile, u = (m.userData.bend = { value: 0 }); m.onBeforeCompile = s => { f(s); s.uniforms.uBend = u; s.vertexShader = 'uniform float uBend;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.y += uBend * pow(max(position.x - 1., 0.) / 7.2, 2.);'); }; m.customProgramCacheKey = () => k; return m; };
 // 빨리 도는 날개: 날개가 지나간 자리의 흐린 자국. uA 는 날개의 각도, uW 는 한 장면 동안 도는 각
 const DISC = (R0, R1, ch, n, u) => new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, uniforms: u, vertexShader: 'varying vec2 p; varying float vF; uniform float uCone; void main(){ p = position.xz; vec3 q = position; float r = length(p); q.y += uCone * r; vec4 m = modelViewMatrix * vec4(q, 1.); vF = -m.z; gl_Position = projectionMatrix * m; }',
-  fragmentShader: `varying vec2 p; varying float vF; uniform float uA, uW, uK; uniform vec3 uCol; void main(){ float r = length(p), a = atan(-p.y, p.x) - uA, s = 6.28318 / ${n.toFixed(1)}; a = mod(a, s); float w = ${ch.toFixed(3)} / r, d = smoothstep(0., w + .02, a) * (1. - smoothstep(uW, uW + w + .02, a)) * w / max(uW, w), h = ${(ch * n).toFixed(3)} / (6.28318 * r); float al = (d * .75 + h * .40) * smoothstep(${R0.toFixed(2)}, ${(R0 * 1.25).toFixed(2)}, r) * (1. - smoothstep(${(R1 - 0.12).toFixed(2)}, ${R1.toFixed(2)}, r)); vec3 c = uCol * (r > ${(R1 * 0.965).toFixed(2)} ? 1.7 : 1.); gl_FragColor = vec4(c, clamp(al, 0., .85) * uK); }` });
+  fragmentShader: `varying vec2 p; varying float vF; uniform float uA, uW, uK; uniform vec3 uCol; void main(){ float r = length(p), s = 6.28318 / ${n.toFixed(1)}, a = mod(uA - atan(-p.y, p.x) + .5 * s, s) - .5 * s, w = .5 * ${ch.toFixed(3)} / r; // a: 날개에서 뒤로 처진 각
+    float tr = smoothstep(-w - .01, w, a) * (1. - smoothstep(0., uW + w, a - w)) * min(1., 1.6 * w / uW), h = ${(ch * n).toFixed(3)} / (6.28318 * r); float al = (tr * .80 + h * .42) * smoothstep(${R0.toFixed(2)}, ${(R0 * 2.2).toFixed(2)}, r) * (1. - smoothstep(${(R1 - 0.12).toFixed(2)}, ${R1.toFixed(2)}, r)); vec3 c = uCol * (r > ${(R1 * 0.965).toFixed(2)} ? 1.7 : 1.); gl_FragColor = vec4(c, clamp(al, 0., .8) * uK); }` });
 class Heli extends Craft {
   constructor(world, D, tx, guns) {
     super(world, D); this.nodes(); const A = this.amb, day = Math.min(1, (world.ref || 1.8) / 1.8), sl = (this.sl = { value: V(0, 1, 0) }), ho = { uSl: sl, uHo: { value: HOLES.map(h => new T.Vector4(...h)) }, uWx: { value: new T.Vector2(1.15, 0) }, uHM: { value: new T.Matrix4() } }; this.day = day; this.own = []; this.tx = tx; this.rpm = 1; this.ang = 0; this.ta = 0; this.lift = 1;
@@ -147,10 +159,10 @@ class Heli extends Craft {
     const ring = (a, b, s) => new T.RingGeometry(a, b, s, 6).rotateX(-Math.PI / 2), g1 = ring(0.9, 8.18, 72), g2 = ring(0.15, 1.68, 40); this.own.push(g1, g2); this.uD = { uA: { value: 0 }, uW: { value: 0.3 }, uK: { value: 0 }, uCone: { value: 0.05 }, uCol: { value: new T.Color() } }; this.uT = { uA: { value: 0 }, uW: { value: 1.5 }, uK: { value: 0 }, uCone: { value: 0 }, uCol: { value: new T.Color() } }; this.disc = new T.Mesh(g1, DISC(0.95, 8.18, 0.53, 4, this.uD)); this.rotor.parent.add(this.disc); this.disc.position.copy(this.rotor.position); this.disc.renderOrder = 3; this.tdisc = new T.Mesh(g2, DISC(0.2, 1.68, 0.245, 4, this.uT)); this.tdisc.rotation.z = -Math.PI / 2; this.tail.add(this.tdisc); this.tdisc.renderOrder = 3; this.mats.push(this.disc.material, this.tdisc.material); this.guns = guns; for (const [k, g] of Object.entries(guns)) { g.rotation.y = k === 'R' ? -Math.PI / 2 : Math.PI / 2; this['gun' + k].add(g); } this.gun = guns.R || guns.L || null; this.cabinLight(world.night ? 1 : 0); this.ground([[0, 0.3, 0.5, 2.6, 1.5, 0.62], [1.36, 1.5, 0.08, 0.07, 0.26, 0.7], [-1.36, 1.5, 0.08, 0.07, 0.26, 0.7], [0, -8.22, 0.04, 0.05, 0.18, 0.65]]); this.update(0);
   }
   // 객실 등. k 0~1, 색을 바꾸려면 둘째 값에 T.Color (기본은 초록빛)
-  cabinLight(k, col) { this.cab.uCab.value.w = k * (this.world.ref || 1.8) * 0.30; if (col) this.cab.uCabC.value.set(col.r, col.g, col.b, 0); }
+  cabinLight(k, col) { this.cab.uCab.value.w = k * (this.world.ref || 1.8) * 0.50; if (col) this.cab.uCabC.value.set(col.r, col.g, col.b, 0); }
   // s.rpm: 날개 빠르기 0(멈춤)~1(뜰 때). s.lift: 날개가 들어 올리는 힘 0~1(생략하면 빠르기를 따른다)
   update(dt, s = {}) {
-    if (s.rpm !== undefined) this.rpm = s.rpm; const r = this.rpm, w = r * 27; this.lift = damp(this.lift, s.lift ?? r * r, 1.5, dt); this.ang = (this.ang + w * dt) % TAU; this.ta = (this.ta + r * 125 * dt) % TAU; this.rotor.rotation.y = this.ang; const b = clamp((r - 0.22) / 0.35, 0, 1), L = this.lift; this.blades.forEach((g, i) => { g.rotation.z = -0.022 + 0.062 * L + 0.012 * L * Math.sin(this.ang + (i * Math.PI) / 2); }); this.bm.userData.bend.value = -0.42 + 0.62 * L; this.bm.opacity = 1 - 0.55 * b; const c = this.amb.raw, k = 0.028; this.uD.uCol.value.setRGB((c[3].r + c[2].r) * k, (c[3].g + c[2].g) * k, (c[3].b + c[2].b) * k); this.uT.uCol.value.copy(this.uD.uCol.value); this.uD.uA.value = this.ang; this.uD.uW.value = 0.10 + w * 0.0125; this.uD.uK.value = b; this.uD.uCone.value = -0.02 + 0.075 * L; this.disc.visible = b > 0.01; const t = clamp((r - 0.06) / 0.2, 0, 1); this.tr.rotation.x = this.ta; this.tr.visible = t < 0.99; this.tm.opacity = 1 - t; this.uT.uA.value = this.ta * 0.13; this.uT.uK.value = t; this.tdisc.visible = t > 0.01;
+    if (s.rpm !== undefined) this.rpm = s.rpm; const r = this.rpm, w = r * 27; this.lift = damp(this.lift, s.lift ?? r * r, 1.5, dt); this.ang = (this.ang + w * dt) % TAU; this.ta = (this.ta + r * 125 * dt) % TAU; this.rotor.rotation.y = this.ang; const b = clamp((r - 0.22) / 0.35, 0, 1), L = this.lift; this.blades.forEach((g, i) => { g.rotation.z = -0.022 + 0.062 * L + 0.012 * L * Math.sin(this.ang + (i * Math.PI) / 2); }); this.bm.userData.bend.value = -0.42 + 0.62 * L; this.bm.opacity = 1 - 0.55 * b; const c = this.amb.raw, k = 0.028; this.uD.uCol.value.setRGB((c[3].r + c[2].r) * k, (c[3].g + c[2].g) * k, (c[3].b + c[2].b) * k); this.uT.uCol.value.copy(this.uD.uCol.value); this.uD.uA.value = this.ang; this.uD.uW.value = 0.10 + w * 0.018; this.uD.uK.value = b; this.uD.uCone.value = -0.02 + 0.075 * L; this.disc.visible = b > 0.01; const t = clamp((r - 0.06) / 0.2, 0, 1); this.tr.rotation.x = this.ta; this.tr.visible = t < 0.99; this.tm.opacity = 1 - t; this.uT.uA.value = this.ta * 0.13; this.uT.uK.value = t; this.tdisc.visible = t > 0.01;
     this.updateWorldMatrix(true, false); this.getWorldQuaternion(q0).invert(); if (this.world.sunDir) this.sl.value.copy(this.world.sunDir).negate().applyQuaternion(q0); this.bt = (this.bt || 0) - dt; if (this.bt <= 0) { this.bt = 0.5; this.lit = this.world.sunlit?.(v1.set(-1.6 * Math.sign(-this.sl.value.x || 1), 2.0, 0.1).applyMatrix4(this.matrixWorld)) ? 1 : 0; } { const S = this.sl.value, B = this.cab.uBnc.value; B.w = damp(B.w, this.lit * (this.world.sunE || 0) * 0.11 * clamp(Math.abs(S.x) * 1.5, 0, 1) * clamp(S.y * 1.5, 0, 1), 3, dt); B.x = -Math.sign(S.x) * 0.45; } this.amb.tick(dt, v1.set(0, 2.2, 0).applyMatrix4(this.matrixWorld), 0.25); this.amb.turn(); for (const g of Object.values(this.guns)) { g.amb.raw = this.amb.raw; g.amb.t = 9; if (g.hm) { this.updateMatrixWorld(true); g.inside(this); } g.update(dt, s.gun || {}); }
     this.near(dt); if (s.eye) { const d = s.eye.distanceTo(this.position); this.gCab.visible = d < 70; }
   }
@@ -159,7 +171,7 @@ class Heli extends Craft {
 // o.gun: 'R'(기본), 'L', 'both', null
 export async function heli(world, o = {}) { const w = o.gun === undefined ? 'R' : o.gun, K = w === 'both' ? ['R', 'L'] : w ? [w] : [], [D, tx, G] = await Promise.all([load('heli'), pic('data/craft/heli.webp'), load('minigun')]), guns = {}; for (const k of K) guns[k] = new Minigun(world, G, { heli: HOLES, k: 0.8, can: k === 'R' ? [-0.62, -0.483, -0.30] : [0.62, -0.483, -0.30], lo: [-1.0, -0.95], hi: [1.0, 0.42], ...o.mini }); return new Heli(world, D, tx, guns); }
 // 기관총 단 픽업. 원점은 두 축 가운데의 땅, 앞이 +z, 왼쪽(운전석)이 +x
-const DUST = { color: '\n{ float low = smoothstep(1.05, .18, vOP.y + uDy.x), d = fb3(vOP * 3.7 + 5.), e = fb3(vOP * vec3(15., 4., 15.)), top = smoothstep(.55, .95, vON.y); vec3 sand = vec3(.27, .205, .135); float k = clamp(low * (.30 + .75 * d) + top * d * .55 + smoothstep(.52, .78, e) * .25, 0., .88) * uDust * uDy.y * (kd(7.) ? 0. : 1.) * (vRM.x < .13 ? .25 : 1.); diffuseColor.rgb = mix(diffuseColor.rgb, sand * mix(.6, 1.15, d), k * (1. - uBurn)); float ru = smoothstep(.60, .70, fb3(vOP * 8.) * .6 + fb3(vOP * 27.) * .4 + low * .05); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.105, .046, .020) * mix(.6, 1.4, d), ru * .85 * min(1., uDust * uDust * 1.2) * float(vKd < .5) * step(.2, vRM.x) * (1. - uBurn)); }', rough: '\nroughnessFactor = mix(roughnessFactor, .92, clamp(smoothstep(1.05, .18, vOP.y + uDy.x) * .6 + smoothstep(.55, .95, vON.y) * .4, 0., 1.) * uDust);', pars: 'uniform float uDust; uniform vec2 uDy;' };
+const DUST = { color: '\n{ float low = smoothstep(1.05, .18, vOP.y + uDy.x), d = fb3(vOP * 3.7 + 5.), e = fb3(vOP * vec3(15., 4., 15.)), top = smoothstep(.55, .95, vON.y); vec3 sand = vec3(.27, .205, .135); float k = clamp(low * (.30 + .75 * d) + top * d * .55 + smoothstep(.52, .78, e) * .25, 0., .88) * uDust * uDy.y * (1. - uRain * .6) * (kd(7.) ? 0. : 1.) * (vRM.x < .13 ? .25 : 1.); diffuseColor.rgb = mix(diffuseColor.rgb, sand * mix(.6, 1.15, d), k * (1. - uBurn)); float ru = smoothstep(.60, .70, fb3(vOP * 8.) * .6 + fb3(vOP * 27.) * .4 + low * .05); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.105, .046, .020) * mix(.6, 1.4, d), ru * .85 * min(1., uDust * uDust * 1.2) * float(vKd < .5) * step(.2, vRM.x) * (1. - uBurn)); }', rough: '\nroughnessFactor = mix(roughnessFactor, .92, clamp(smoothstep(1.05, .18, vOP.y + uDy.x) * .6 + smoothstep(.55, .95, vON.y) * .4, 0., 1.) * uDust);', pars: 'uniform float uDust; uniform vec2 uDy;' };
 class GunTruck extends Craft {
   constructor(world, D, o) {
     super(world, D); this.nodes(); const A = this.amb, du = { value: o.dust ?? 1 }, s = (n, y = 0, k = 1) => skin({ ...A.add(n), uDust: du, uDy: { value: new T.Vector2(y, k) } }, { ...DUST, key: 'd' }); this.speed = 0; this.steer = 0; this.roll = 0; this.dead = 0; this.lim = [-3.2, 3.2, -0.12, 0.85];
