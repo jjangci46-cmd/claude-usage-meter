@@ -1,5 +1,5 @@
 // 맵에 구워 넣은 것보다 둥글고 촘촘해야 하는 물건: 트레일러 바퀴와 강판 두루마리. 부딪힘은 맵 자료의 'hid' 조각이 맡는다
-import * as T from 'three'; import { patch } from './world.js'; import { AMB } from './man.js'; import { forklift, truck, pickup } from './rigs.js'; import { Tris } from './solid.js'; import { dress } from './dress.js';
+import * as T from 'three'; import { patch } from './world.js'; import { AMB } from './man.js'; import { forklift, truck, pickup } from './rigs.js'; import { Tris } from './solid.js'; import { dress, murals } from './dress.js';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), TAU = Math.PI * 2;
 // 여러 모양을 한 덩어리로 잇는다. [모양, 색, 거칠기, 금속]
 function join(L) {
@@ -71,7 +71,7 @@ export class Parts extends T.Group {
     if (J.box) for (const [x, y, z, r, w, h, d, c] of J.box) put(join([[new T.BoxGeometry(w, h, d), c, 0.62, 0.1]]), M('box', amb(V(x, y + 0.5, z)), { ...dirt, normal: MET }, 1.5), [x, y, z, r]);
     if (world.map === 'metro') put(info(), M('desk', amb(V(0, 5.9, -10.2)), { ...dirt, normal: MET }, 1.5), [0, 4.4, -10.2, 0]);
     if (J.cdoor) this.cdoors(J.cdoor, M); if (J.rigs) this.rigs(J.rigs, M); if (J.crail) this.crails(J.crail, M); if (J.pile) this.piles(J.pile, M); if (J.brick) this.bricks(J.brick, M);
-    if (world.map !== 'village') dress(this, M, amb, join);
+    if (world.map !== 'village') dress(this, M, amb, join); else murals(this, M, amb);
     if (J.ring) this.rings(J.ring, M);
     if (J.win) this.wins(J.win, M);
     if (J.lamp) this.lamps(J.lamp, M);
