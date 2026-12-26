@@ -101,7 +101,7 @@ def lods(me, k_far, k_mini, drop=.02, drop2=.055):
     return o
 
 
-SLIM = dict(yhair=.62, shoes=.55, bare=.9, ydick=.8, yjack=.85, khair=1., faceA=.46, faceB=.46, slit=.55, beard=.42, bala=.55, scarf=.60, gait=.60, helm=.70, ears=.60, phone=.62, pc=.74, mags=.70, magf=.80, rig=.72, holster=.65, beltp=.66, knee=.70, radio=.75, cargo=.74, belt=1., gup=.8, cap=.7, pack=.85, rpack=.8, coat=.85, cape=.8, hood=.8, htorso=.68, pauld=.55, fguard=.55, thighp=.6, shinp=.7, hhelm=.65, visor=.65, gas=.62, mask=.7, nvg=.6, shells=.5, collar=.8, fvis=.8, spec=.8, gogg=.8)
+SLIM = dict(yhair=.62, shoes=.55, bare=.9, ydick=.8, yjack=.85, khair=1., faceA=.46, faceB=.41, faceC=.50, chair=.55, slit=.55, beard=.31, boots=.9, glove=.92, bala=.55, scarf=.55, gait=.60, helm=.70, ears=.55, phone=.62, pc=.74, mags=.70, magf=.80, rig=.72, holster=.65, beltp=.66, knee=.70, radio=.75, cargo=.74, belt=1., gup=.8, cap=.7, pack=.85, rpack=.8, coat=.85, cape=.8, hood=.8, htorso=.68, pauld=.55, fguard=.55, thighp=.6, shinp=.7, hhelm=.65, visor=.65, gas=.62, mask=.7, nvg=.6, shells=.5, collar=.8, fvis=.8, spec=.8, gogg=.8)
 def slim(me):
     """가까운 몸의 부품을 눈에 안 띄게 줄인다. 옷과 군화, 장갑은 그대로"""
     for p, k in SLIM.items():
@@ -144,4 +144,5 @@ if __name__ == '__main__':
     else: z = np.full((2048, 2048, 3), 128, np.uint8); tex.update(gear_n=z, gear_c=z)
     MORE = ['stand', 'armp', 'boots', 'glove']; looks.update({k: [L + [p for p in MORE if p not in L] for L in Ls] for k, Ls in looks.items() if k not in ('yoon', 'keeper')})
     looks['yoon'] = [['ybase', 'faceA', 'yhair', 'glasses', 'ydick', 'ypan', 'yjack', 'badge', 'ybelt', 'shoes', 'bare']]; looks['keeper'] = [['base', 'boots', 'glove', 'faceB', 'khair', 'kcol', 'coat', 'pc', 'belt', 'holster', 'kdev', 'armp']]
+    looks['mate1'] = [[{'faceA': 'faceB'}.get(p, p) for p in L] + ['beard'] * ('beard' not in L) for L in looks['mate1']]; looks['mate2'] = [[p for p in L if p not in ('faceB', 'faceA', 'beard', 'spec', 'pack')] + ['faceC', 'chair'] for L in looks['mate2']]          # 까치: 수염 난 고참 남자. 두루미: 여자 저격수
     looks['vip'] = [L + ['cbelt'] for L in looks['vip'] if 'cbelt' not in L] or looks['vip']; slim(b0); write(ms, looks, M, out, tex); print(round(time.time() - T0), '초')
