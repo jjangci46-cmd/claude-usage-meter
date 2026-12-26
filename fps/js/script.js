@@ -51,7 +51,7 @@ export const LINES = {
   c2_18: ['cra', '우리 위치가 들켰어. 계단으로! 뛰어!', 'They know where we are. Stairs! Run!', 2],
   c2_19: ['mag', '여관으로 모여라. 거기서 버틴다.', 'Everyone to the inn. We make our stand there.', 1],
   // 3장 「쇠비」: 사막 마을, 낮. 여관을 지키며 박격포를 쏜다
-  c3_01: ['mag', '여관 뒷마당에 박격포가 있다. 밸러스트가 친절하게도 포탄까지 남겨 뒀군.', 'There is a mortar behind the inn. Ballast was kind enough to leave us the shells.', 0],
+  c3_01: ['mag', '여관 뒤 옥상에 박격포가 있다. 밸러스트가 친절하게도 포탄까지 남겨 뒀군.', 'There is a mortar behind the inn. Ballast was kind enough to leave us the shells.', 0],
   c3_02: ['cra', '북쪽에서 먼지구름. 차 셋, 사람은 셀 수가 없어.', 'Dust cloud to the north. Three trucks. I stopped counting the men.', 1],
   c3_03: ['mag', '제비, 박격포를 잡아. 두루미가 눈이 되어 줄 거다.', 'Swallow, on the mortar. Crane will be your eyes.', 0],
   c3_04: ['cra', '포탄이 날아가는 데 삼 초 걸려. 있는 곳 말고 갈 곳을 쏴.', 'Three seconds of flight. Do not aim where they are. Aim where they will be.', 1],

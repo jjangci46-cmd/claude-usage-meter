@@ -1,13 +1,13 @@
 // 3장 「쇠비」: 여관을 지키며 박격포를 쏘고, 뚫린 뒤에는 방마다 막는다
-import { Mortar, Truck } from './sets.js';
+import { Mortar, Truck, model } from './sets.js';
 const PI = Math.PI, INN = [-24.6, -53];
 export const C3 = {
   name: '쇠비', place: '카르단, 짐꾼 여관', when: '오전 11시 25분', about: '여관에 갇혔다. 북쪽에서 트럭 셋과 셀 수 없는 사람이 온다. 다행히 놈들은 박격포를 두고 갔다.', map: 'village', time: 'day', kit: ['m4', 'm870', { optic: 'holo', under: 'vert', right: 'light' }, {}], music: 1,
   parts: [
-    { name: '박격포', at: [-25.4, -61.6, -2.0], with: ['mag', 'cra'], async run(t, G) {
-      t.warp(t.mag, -23.6, -60.8, 1.2); t.warp(t.cra, -27, -60.6, 2); await t.black(1, 0); t.black(0, 1); t.card(); t.music('mu_tense', 1); t.pose(t.mag, { aim: G.pl, ready: 0.1 }); await t.say('c3_01'); t.go(() => t.say('c3_02', 'c3_03')); t.goal('박격포를 잡아라', { p: [-26, 0.6, -62.4], n: '박격포' }); await t.use([-26, 0.6, -62.4], '박격포 잡기', 0, { r: 2.4 });
-      t.warp(t.cra, -28.8, -71.4, 1.4); t.pose(t.cra, { yaw: 1.3, ready: 0.7, crouch: 0.8 }); t.warp(t.mag, -26.9, -62.0, 1.2); t.pose(t.mag, { yaw: 1.4, ready: 0.05, crouch: 1 }); G.ghost = true; let hp = 1, over = 0; const L = [], V = []; t.S.heat = 2;
-      const S = await t.play(Mortar, { at: [-26, -62.4], yaw: -1.95, range: 30, max: 72, min: 9, bar: () => hp, hit: (p, n) => { if (n >= 2 && !S.sd) { S.sd = 1; t.go(() => t.say('c3_05')); } } }); G.ghost = true; t.music('mu_fight1', 1); t.goal('여관으로 오는 적을 막아라'); t.go(() => t.say('c3_04'));
+    { name: '박격포', at: [-27.0, -70.6, -2.2], with: ['mag', 'cra'], async run(t, G) {
+      t.warp(t.mag, -25.0, -69.4, 2.6); t.warp(t.cra, -23.2, -71.4, 1.4); t.pose(t.cra, { yaw: 1.3, ready: 0.7, crouch: 0.8 }); await t.black(1, 0); const mt = t.put(await model('mortar', G.world)); mt.position.set(-24.4, G.world.nav.ground(-24.4, -67.6), -67.6); mt.rotation.y = PI - 1.95; mt.update_ = dt => mt.update?.(dt); t.black(0, 1); t.card(); t.music('mu_tense', 1); t.pose(t.mag, { aim: G.pl, ready: 0.1 }); await t.say('c3_01'); t.go(() => t.say('c3_02', 'c3_03')); t.goal('박격포를 잡아라', { p: [-24.4, 4.1, -67.6], n: '박격포' }); await t.use([-24.6, 3.4, -68.0], '박격포 잡기', 0, { r: 2.4 }); t.take(mt);
+      t.warp(t.mag, -23.7, -66.9, -2.2); t.pose(t.mag, { yaw: -2.3, ready: 0.05, crouch: 1 }); G.ghost = true; let hp = 1, over = 0; const L = [], V = []; t.S.heat = 2;
+      const S = await t.play(Mortar, { at: [-24.4, -67.6], yaw: -1.95, range: 30, max: 72, min: 9, bar: () => hp, hit: (p, n) => { if (n >= 2 && !S.sd) { S.sd = 1; t.go(() => t.say('c3_05')); } } }); G.ghost = true; t.music('mu_fight1', 1); t.goal('여관으로 오는 적을 막아라'); t.go(() => t.say('c3_04'));
       const wave = async (E, K, to, gap = 0.7) => { L.push(...await t.from(E, K, gap)); const n = K.length; L.slice(-n).forEach((f, i) => { f.act = { force: 1, fight: 0, to: t.V(to[0] + (i % 3) * 1.6 - 1.6, 0, to[1] + ((i * 7) % 5) - 2), run: 0, keep: 1, wait: 0 }; t.S.acts.push(f); }); };
       t.go(async () => { while (!over) { await t.wait(0.5); let k = 0; for (const f of L) if (!f.dead && Math.hypot(f.m.pos.x + 24.6, f.m.pos.z + 53) < 16) k++; for (const v of V) if (!v.dead && v.brk && v.gun && !v.gun.dead) k += 1.6; hp -= k * 0.0052; if (k > 2 && !S.w1) { S.w1 = 1; t.toast('여관이 맞고 있다'); } if (hp <= 0) { t.fail('여관이 무너졌다', '포탄이 닿는 데 삼 초쯤 걸린다. 달리는 적의 앞을 쏴라.'); return; } } });
       const N = [[-1.5, -77.6], [2.8, -77.6], [1, -75.4]], Ea = [[37, -39.6], [36.4, -37.6]], M = [[14, -40], [16, -37.4]]; await wave(N, ['rifle', 'm4', 'rifle', 'smg', 'rifle', 'm4'], [-13, -70], 0.5); await t.wait(5); V.push(await Truck.make(t, [[1, -79], [1.4, -70], [0.4, -60], [-3.6, -50.5]], { speed: 6, hp: 480 })); await wave(N, ['rifle', 'shot', 'm4', 'rifle'], [-12, -56], 0.6); await t.wait(6);
