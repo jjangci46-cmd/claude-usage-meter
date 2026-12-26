@@ -16,6 +16,7 @@ PC 키보드와 마우스로 하는 FPS. `index.html` 을 웹 서버로 열면 �
 - 지하철역: `metrosigns.py`(지어낸 안내판, 광고, 자판기 그림) → `metrotiles.py`(무늬) → `metroprops.py`(소품) → `metroplant.py`(화분) → `metro.py`(대합실, 승강장, 전동차, 선로, 뒷길) → `stagebake.py` → `stageexport.py 역.blend … metro geo|day|night`. `day` 는 전등 켜짐, `night` 는 정전. 하늘과 해가 없고, 칸마다 보이는 큰 구역만 그린다. 불꽃과 물방울은 `js/metro.js`
 - 사람: `soldier`(몸과 기본 장비) + `outfit`(병종마다 다른 차림. `OUT` 이 부품 묶음) → `soldierexport`, 무늬와 얼굴 살결 `mankit`(MakeHuman CC0), 동작 `mocap`, 장갑 `glove` → `glovebake`
 - 소리: `voices.py 날소리 받는곳`(병사 목소리, Kokoro 와 pyworld 필요) → `sounds.py 받는곳 [이름]`(녹음 자리는 GUNSRC, FXSRC, MXSRC, VOX 환경 변수) → `data/snd.mp3`, `data/snd.json`
+- 이야기 대사: `KM=모형폴더 HEAR=검사도구폴더 lines.py 작업폴더 [이름]` → `js/script.js` 의 표를 읽어 바뀐 줄만 새로 만들고 `data/vo.mp3`, `data/vo.json`(`{이름: [시작, 길이, 초, 지문]}`)으로 잇는다. HEAR 는 없어도 된다. 음악(`mus`)과 이야기 효과음(`fx2`)의 표는 고리 곡이면 넷째 칸이 고리가 시작하는 초다. 내는 쪽은 `js/audio2.js`
 - `range.html`, `bench.html`, `world.html` 은 개발용이라 게임에 넣지 않는다
 
 ## 쓴 자료
@@ -35,4 +36,6 @@ PC 키보드와 마우스로 하는 FPS. `index.html` 을 웹 서버로 열면 �
 - 발소리, 쇳소리, 새, 바람, 비: Kenney, OpenGameArt 작가들 (CC0, npm game-sound-effects 0.2.5), SFX Kit by Wyzowl (CC0, npm @fastmotion/sfx 0.7.0)
 - 이야기 효과음(`data/fx2.mp3`): 위의 총 녹음과 CC0 녹음(OpenGameArt 의 헬기·차 사고·쇠·심장, Kenney 의 충격음, SFX Kit by Wyzowl 의 영화 충격음·기계음)을 뼈대로, 엔진·폭발의 저음·호각·경고음·울림은 계산으로 만들어 겹쳤다
 - 병사 목소리: Kokoro-82M 음성 합성 (모형 Apache-2.0, kokoro-onnx MIT). 합성 목소리 둘씩을 섞어 만든 것으로 실제 사람의 목소리가 아니다. 가공은 WORLD(pyworld, MIT)
+- 이야기 대사(`data/vo.mp3`): 같은 Kokoro-82M (`kokoro-v1.0.onnx`, Apache-2.0). 여덟 사람의 음색은 합성 목소리 둘씩을 섞은 것이고 실제 사람의 목소리가 아니다. 음높이 곡선, 세기, 쉼은 대사마다 직접 고쳤다. 말이 또렷한지는 Whisper small.en(MIT, sherpa-onnx 배포본)에게 받아 적게 해서 확인했다(검사에만 쓰고 배포물에는 없다)
+- 이야기 음악(`data/mus.mp3`): 직접 지은 곡. 악기 소리는 GeneralUser GS 1.471 (S. Christian Collins, License v2.0: 상업 음악에 제한 없이 쓸 수 있음. 만든이는 안에 든 녹음 가운데 일부의 출처를 다 확인하지는 못했다고 밝혀 두었다)를 FluidSynth 로 울렸고, 북 일부는 SFX Kit by Wyzowl(CC0), 나머지 저음·톱니 현·북·잡음·울림은 계산이다. 음원 파일 자체는 담지 않았다
 - 총의 외형은 위키미디어 공용과 미 육군 PEO Soldier 의 공개 사진을 보고 직접 만들었다. 쌍열 산탄총과 레버액션 소총은 스미스소니언 국립미국사박물관 사진(CC0, AF*33182, AF*43502), 대물 저격총·우지·불펍은 Open Images 에 실린 사진(CC BY 2.0: Isbi Armor, Laineema, Peter Stevens, Zachi Evenor)을 보고 만들었다. 사진 자체는 쓰지 않았다. 실제 제조사 표식은 없다. 겉모습만 있고 작동 구조는 없다.
