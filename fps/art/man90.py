@@ -58,13 +58,21 @@ def write(ms, looks, M, out, tex):
     for m in P: print(m, {k: [sum(P[m][3].get(n, (0, 0))[1] for n in l) for l in L] for k, L in looks.items()})
     for n, im in tex.items(): Image.fromarray(im).save(f'{out}/man/{n}.webp', quality=90 if n.endswith('n') else 86, method=4); print(n, os.path.getsize(f'{out}/man/{n}.webp') // 1024, 'KB')
 ORDER = ['base']
+def bykind(L):
+    """종류가 섞인 조각을 가른다(줄일 때 종류가 번지면 엉뚱한 색이 나온다)"""
+    o = []
+    for q in L:
+        kd = q['K'][q['F'][:, 0]]; ks = np.unique(kd)
+        if len(ks) == 1: o.append(q); continue
+        for c in ks: u, i = np.unique(q['F'][kd == c], return_inverse=True); r = {k: v[u] for k, v in q.items() if k != 'F'}; r['F'] = i.reshape(-1, 3); r['K'] = np.full(len(u), c); o.append(r)
+    return o
 def lods(me, k_far, k_mini, drop=.02, drop2=.055):
     """한 조각씩 줄여 먼 몸 둘을 만든다"""
     o = []
     for k, dr in ((k_far, drop), (k_mini, drop2)):
         m = Mesh()
         for p, L in me.P.items():
-            for q in L:
+            for q in bykind(L):
                 e = np.linalg.norm(np.ptp(q['V'], axis=0)); 
                 if e < dr: continue
                 r = max(k, 10 / len(q['F'])); 
@@ -77,14 +85,15 @@ def lods(me, k_far, k_mini, drop=.02, drop2=.055):
     return o
 
 
-SLIM = dict(faceA=.60, faceB=.60, slit=.62, beard=.55, bala=.62, scarf=.72, gait=.72, helm=.80, ears=.72, phone=.72, pc=.85, mags=.82, magf=.90, rig=.82, holster=.80, beltp=.80, knee=.82, radio=.85, cargo=.80, belt=1., gup=.8, cap=.7, pack=.62, rpack=.8, coat=.85, cape=.8, hood=.8, htorso=.75, pauld=.7, fguard=.7, thighp=.7, shinp=.8, hhelm=.7, visor=.7, gas=.75, mask=.8, nvg=.7, shells=.7, collar=.8, fvis=.8, spec=.8, gogg=.8)
+SLIM = dict(faceA=.46, faceB=.46, slit=.55, beard=.42, bala=.55, scarf=.60, gait=.60, helm=.70, ears=.60, phone=.62, pc=.74, mags=.70, magf=.80, rig=.72, holster=.65, beltp=.66, knee=.70, radio=.75, cargo=.74, belt=1., gup=.8, cap=.7, pack=.85, rpack=.8, coat=.85, cape=.8, hood=.8, htorso=.68, pauld=.55, fguard=.55, thighp=.6, shinp=.7, hhelm=.65, visor=.65, gas=.62, mask=.7, nvg=.6, shells=.5, collar=.8, fvis=.8, spec=.8, gogg=.8)
 def slim(me):
     """가까운 몸의 부품을 눈에 안 띄게 줄인다. 옷과 군화, 장갑은 그대로"""
     for p, k in SLIM.items():
+        if p in me.P: me.P[p] = bykind(me.P[p])
         for q in me.P.get(p, []):
             kd = q['K'][q['F'][:, 0]]
             if len(q['F']) < 60 or kd[0] == KIND['ghil']: continue
-            v, t, uv = decim_uv(q['V'], q['F'], q['U'][q['F']], k); t, uvv, sc = split(t, uv); v = v[sc]; i = cKDTree(q['V']).query(v)[1]; n = nrm(v, t); key = np.unique(np.round(np.concatenate([v, q['K'][i][:, None]], 1), 5), axis=0, return_inverse=True)[1].reshape(-1); nn = np.stack([np.bincount(key, n[:, c]) for c in range(3)], 1)[key]; nn /= np.linalg.norm(nn, axis=1, keepdims=True) + 1e-9; o = q['N'][i]; nn = np.where((nn * o).sum(1, keepdims=True) > .6, nn, o); q.update(V=v, F=t, U=uvv, N=nn, W=q['W'][i], K=q['K'][i], X=q['X'][i], L=q['L'][i])
+            v, t, uv = decim_uv(q['V'], q['F'], q['U'][q['F']], k); t, uvv, sc = split(t, uv); v = v[sc]; i = cKDTree(q['V']).query(v)[1]; n = nrm(v, t); key = np.unique(np.round(v, 5), axis=0, return_inverse=True)[1].reshape(-1); nn = np.stack([np.bincount(key, n[:, c]) for c in range(3)], 1)[key]; nn /= np.linalg.norm(nn, axis=1, keepdims=True) + 1e-9; o = q['N'][i]; nn = np.where((nn * o).sum(1, keepdims=True) > .6, nn, o); q.update(V=v, F=t, U=uvv, N=nn, W=q['W'][i], K=q['K'][i], X=q['X'][i], L=q['L'][i])
 if __name__ == '__main__':
     import pickle; cl = pickle.load(open(f'{WD}/cloth.pkl', 'rb')); M = np.load(f'{WD}/cloth_sim.npz')['M']; b0, f0, m0 = (old(m) for m in ('body', 'far', 'mini')); looks = j['looks']; ms = dict(body=b0, far=f0, mini=m0)
     for me, c in zip((b0, f0, m0), cl):                                                                # 윗옷과 바지만 새것으로
@@ -116,4 +125,4 @@ if __name__ == '__main__':
     tex = dict(cloth_n=np.asarray(Image.open(f'{WD}/c0.png')), cloth_c=np.asarray(Image.open(f'{WD}/c1.png')))
     if os.path.exists(f'{WD}/gear.pkl'): import gear90; G = pickle.load(open(f'{WD}/gear.pkl', 'rb')); gear90.dress(ms, looks, G); tex.update(gear_n=np.asarray(Image.open(f'{WD}/g0.png')), gear_c=np.asarray(Image.open(f'{WD}/g1.png')))
     else: z = np.full((2048, 2048, 3), 128, np.uint8); tex.update(gear_n=z, gear_c=z)
-    slim(b0); write(ms, looks, M, out, tex); print(round(time.time() - T0), '초')
+    looks['vip'] = [L + ['cbelt'] for L in looks['vip'] if 'cbelt' not in L] or looks['vip']; slim(b0); write(ms, looks, M, out, tex); print(round(time.time() - T0), '초')

@@ -69,24 +69,28 @@ def panels(d):
     bpy.context.view_layer.objects.active = o; o.select_set(True); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.unwrap(method='ANGLE_BASED', margin=.004); bpy.ops.uv.average_islands_scale(); bpy.ops.uv.pack_islands(rotate=True, margin=.006); bpy.ops.object.mode_set(mode='OBJECT'); u = np.zeros(len(me.loops) * 2); o.data.uv_layers[0].data.foreach_get('uv', u); bpy.data.objects.remove(o); u = u.reshape(-1, 4, 2); print('펼침', u.min((0, 1)).round(3), u.max((0, 1)).round(3), '판', np.bincount(pid)); u[..., 1] = 1 - u[..., 1]; return u, pid
 
 
-def blouse(X, G, M, J, ip, B0):
+def blouse(X, G, M, J, ip, B0, F2):
     """바짓단: 군화 목 위에서 오므려 불룩하게 접힌 모양으로 다듬는다(쉬는 자세에서 고친다)"""
-    from rig import B; k = ip & (B0[:, 0] < .262); V = unpose(X[k], G[k], M); b = B0[k]; s = np.clip((b[:, 0] - .130) / .132, 0, 1); o = np.zeros_like(V); sg = np.sign(b[:, 1]); jf = np.where(sg[:, None] > 0, J[B['footL']], J[B['footR']]); jk = np.where(sg[:, None] > 0, J[B['shinL']], J[B['shinR']]); a = jk + (jf - jk) * ((jk[:, 1] - b[:, 0]) / (jk[:, 1] - jf[:, 1]))[:, None]; th = np.arctan2(b[:, 1] - a[:, 0], b[:, 2] - a[:, 2]); sp = [0, .18, .36, .55, .78, 1.]; r = np.interp(s, sp, [.054, .0585, .066, .0725, .0765, .0765]); y = np.interp(s, sp, [.200, .176, .164, .170, .203, .240]); f = lambda n, p: np.sin(n * th + p + sg * 1.3)
-    r = r + np.sin(np.pi * np.clip(s * 1.1, 0, 1)) * (.0032 * f(7, 0) + .0028 * f(12, 2. + 3 * s) + .0018 * f(19, 1.)); y = y + np.sin(np.pi * np.clip(s, 0, 1)) * (.006 * f(3, 1.) + .004 * f(5, .4)) - .006 * np.cos(th) * (1 - s); c = jf + np.stack([sg * .002, 0 * r, 0 * r + .010], 1); c = c + (a - c) * np.array([1, 0, 1]) * ss(.5, 1., s)[:, None]; T = np.stack([c[:, 0] + np.sin(th) * r, y, c[:, 2] + np.cos(th) * r * 1.06], 1); w = ss(1., .55, s)[:, None]; X = X.copy(); X[k] = pose(V * (1 - w) + T * w, G[k], M); return X
-def lowc(X1, ip2, f1, u1, n1, X, G, Nh, tri_s, tri_p):
+    from rig import B; E = np.concatenate([F2[:, [0, 1]], F2[:, [1, 2]], F2[:, [2, 3]], F2[:, [3, 0]]]); m = ip & (B0[:, 0] < .50); E = E[m[E].all(1)]; cn = np.maximum(np.bincount(E.ravel(), minlength=len(X)), 1).astype(float); wt = ss(.49, .40, B0[:, 0]) * m; X = X.copy()
+    for _ in range(220): S_ = np.stack([np.bincount(E[:, 0], X[E[:, 1], c], len(X)) + np.bincount(E[:, 1], X[E[:, 0], c], len(X)) for c in range(3)], 1) / cn[:, None]; X += (S_ - X) * (wt * .5)[:, None]
+    k = ip & (B0[:, 0] < .395); V = unpose(X[k], G[k], M); b = B0[k]; s = np.clip((b[:, 0] - .130) / .132, 0, 1); o = np.zeros_like(V); sg = np.sign(b[:, 1]); jf = np.where(sg[:, None] > 0, J[B['footL']], J[B['footR']]); jk = np.where(sg[:, None] > 0, J[B['shinL']], J[B['shinR']]); a = jk + (jf - jk) * ((jk[:, 1] - b[:, 0]) / (jk[:, 1] - jf[:, 1]))[:, None]; th = np.arctan2(b[:, 1] - a[:, 0], b[:, 2] - a[:, 2]); sp = [0, .18, .36, .55, .78, 1.]; r = np.interp(s, sp, [.0535, .0585, .0650, .0700, .0710, .0690]); y = np.interp(s, sp, [.198, .176, .160, .157, .170, .188]); f = lambda n, p: np.sin(n * th + p + sg * 1.3)
+    for q in (1, -1):                                                                              # 윗부분은 풀이한 바지통의 높이와 둘레에 맞춰 잇는다
+        jn = (b[:, 0] > .355) & (sg == q); Hm = lambda t: np.stack([np.ones_like(t), np.sin(t), np.cos(t), np.sin(2 * t), np.cos(2 * t)], 1); d = V[jn] - a[jn]; tn = np.arctan2(d[:, 0], d[:, 2]); A_ = Hm(th[jn]); ky = np.linalg.lstsq(np.concatenate([A_, A_ * (b[jn, 0] - .375)[:, None] * 30], 1), V[jn, 1], rcond=None)[0][:5]; cxz = np.stack([V[jn, 0].mean(), V[jn, 2].mean()]); kr = np.linalg.lstsq(Hm(np.arctan2(V[jn, 0] - cxz[0], V[jn, 2] - cxz[1])), np.hypot(V[jn, 0] - cxz[0], V[jn, 2] - cxz[1]), rcond=None)[0]; m_ = (b[:, 0] > .262) & (sg == q); u_ = np.clip((b[m_, 0] - .262) / .113, 0, 1.3); y[m_] = .188 + (Hm(th[m_]) @ ky - .188) * u_; r[m_] = .0690 + (Hm(th[m_]) @ kr - .0690) * np.clip(u_, 0, 1); a[m_, 0] = a[m_, 0] + (cxz[0] - a[m_, 0]) * np.clip(u_, 0, 1); a[m_, 2] = a[m_, 2] + (cxz[1] - a[m_, 2]) * np.clip(u_, 0, 1); print('바짓단 잇는 높이', ky[:3].round(3), '둘레', kr[:3].round(3))
+    r = r + np.sin(np.pi * np.clip(s * 1.1, 0, 1)) * (.0032 * f(7, 0) + .0028 * f(12, 2. + 3 * s) + .0018 * f(19, 1.)); y = y + np.sin(np.pi * np.clip(s, 0, 1)) * (.006 * f(3, 1.) + .004 * f(5, .4)) - .006 * np.cos(th) * (1 - s); c = jf + np.stack([sg * .002, 0 * r, 0 * r + .010], 1); c = c + (a - c) * np.array([1, 0, 1]) * ss(.5, 1., s)[:, None]; T = np.stack([c[:, 0] + np.sin(th) * r, y, c[:, 2] + np.cos(th) * r * 1.06], 1); hw = ss(.390, .362, b[:, 0])[:, None]; X = X.copy(); X[k] = pose(V * (1 - hw) + T * hw, G[k], M); return X
+def lowc(X1, ip2, f1, u1, n1, X, G, Nh, tri_s, tri_p, B0):
     """한 번 나눈 그물에서 옷을 줄인다. 돌려주는 것: 점, 삼각형, uv, 종류(0 윗옷 1 바지), 무게, 법선"""
     ip1 = ip2[:n1]; out = []
     for p, n in ((0, tri_s), (1, tri_p)):
-        k = ip1[f1[:, 0]] == bool(p); f = f1[k]; q, i = np.unique(f, return_inverse=True); v, t, uv = decim_uv(X1[q], i.reshape(-1, 4), u1[k], n / (k.sum() * 2)); t, uvv, src = split(t, uv); out.append((v[src], t, uvv, np.full(len(src), p), v)); print('낮은 옷', p, len(v), len(t))
+        k = (ip1[f1[:, 0]] == bool(p)) & ((B0[f1][:, :, 0].min(1) < 1.004) | (p == 0)); f = f1[k]; q, i = np.unique(f, return_inverse=True); v, t, uv = decim_uv(X1[q], i.reshape(-1, 4), u1[k], n / (k.sum() * 2)); t, uvv, src = split(t, uv); out.append((v[src], t, uvv, np.full(len(src), p), v)); print('낮은 옷', p, len(v), len(t))
     V = np.concatenate([a[0] for a in out]); T = np.concatenate([a[1] + (len(out[0][0]) if i else 0) for i, a in enumerate(out)]); UV = np.concatenate([a[2] for a in out]); K = np.concatenate([a[3] for a in out])
     i = cKDTree(np.concatenate([X, ip2[:, None] * 5.], 1)).query(np.concatenate([V, K[:, None] * 5.], 1))[1]; GL = G[i]; key = np.round(np.concatenate([V, K[:, None]], 1), 6); _, w = np.unique(key, axis=0, return_inverse=True); w = w.reshape(-1); fn = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]); N = np.zeros((w.max() + 1, 3)); [np.add.at(N, w[T[:, c]], fn) for c in range(3)]; N = N[w]; N /= np.linalg.norm(N, axis=1, keepdims=True) + 1e-12
     s = np.sign((N * Nh[i]).sum(1).mean()); assert s > 0; return V, T, UV, K, GL, N
 
 
-def bake(d, u0, pid, tri_s=5600, tri_p=4600, more=((1500, 1300), (330, 300))):
+def bake(d, u0, pid, tri_s=5200, tri_p=4300, more=((1500, 1300), (330, 300))):
     """돌려주는 것: 낮은 옷(dict)과 그림 두 장(법선+가림, 밝기+거칠기+물감)"""
     from rig import B; n0 = len(d['V0']); X = d['X']; G = top4(d['G']); M = d['M']; J = d['J']; F2 = d['F']; f1, n1 = subdiv_f(d['F0'], n0); u1 = subdiv_uv(u0); u2 = subdiv_uv(u1); ip2 = d['ip']; B0 = d['B0']
-    X = blouse(X, G, M, J, ip2, B0)
+    X = blouse(X, G, M, J, ip2, B0, F2)
     E = np.concatenate([F2[:, [0, 1]], F2[:, [1, 2]], F2[:, [2, 3]], F2[:, [3, 0]]]); E = np.unique(np.sort(E, 1), axis=0); cnt = np.bincount(E.ravel(), minlength=len(X)).astype(float)
     def sm(A, it, k=.5):
         for _ in range(it): S_ = np.stack([np.bincount(E[:, 0], A[E[:, 1], c], len(A)) + np.bincount(E[:, 1], A[E[:, 0], c], len(A)) for c in range(A.shape[1])], 1); A = A + (S_ / cnt[:, None] - A) * k
@@ -94,7 +98,7 @@ def bake(d, u0, pid, tri_s=5600, tri_p=4600, more=((1500, 1300), (330, 300))):
     Xs = sm(X, 1, .5); Nh = nrm(Xs, F2); low = sm(Xs, 5); cur = ((Xs - low) * Nh).sum(1) * 1000                     # 볼록(+)과 골(-), mm
     ao = Caster(Xs, F2).ao(Xs, Nh, R=.07, n=48, eps=.0012, pw=.8); ao = .30 + .70 * ss(.12, .95, ao); print('천 가림', ao.mean().round(2), '볼록', np.percentile(cur, [5, 50, 95]).round(2))
     # 낮은 옷: 한 번 나눈 그물에서 줄인다(총 든 자세의 모양을 지킨다)
-    def low_cloth(tri_s, tri_p, it=2): return lowc(sm(X, it, .5)[:n1], ip2, f1, u1, n1, X, G, Nh, tri_s, tri_p)
+    def low_cloth(tri_s, tri_p, it=2): return lowc(sm(X, it, .5)[:n1], ip2, f1, u1, n1, X, G, Nh, tri_s, tri_p, B0)
     V, T, UV, K, GL, N = low_cloth(tri_s, tri_p); lods = [low_cloth(*q, 4) for q in more]
 
     # 굽기: 높은 옷과 낮은 옷을 같은 칸에 펼쳐 법선의 차이를 적는다

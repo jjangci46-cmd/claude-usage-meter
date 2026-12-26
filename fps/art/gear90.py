@@ -8,13 +8,13 @@ D = pi / 180; K = 1.83 / 2.205; WD = os.environ.get('WD', '.')
 MMP = .88
 class Dry:
     """첫 바퀴: 칸의 크기만 모은다"""
-    def rect(s, w, h, at=None): return Pad(Sheet(8, MMP), 0, 0, 8, 8, 0)
+    def rect(s, w, h, at=None, sc=1.): return Pad(Sheet(8, MMP), 0, 0, 8, 8, 0)
 def packing(size, S=2048, pad=5):
     """여러 차례로 놓아 보고 가장 낮게 들어가는 것을 고른다. 안 들어가면 한 픽셀을 조금 키운다"""
     global MMP
     from scipy.ndimage import maximum_filter1d
     for MMP in (.80, .84, .88, .92, .96, 1.):
-        k = 1000 / MMP; R0 = [(int(ceil(h * k)) + 2 * pad, int(ceil(w * k)) + 2 * pad, n) for n, (w, h) in size.items()]; best = None; rs = np.random.RandomState(1)
+        k = 1000 / MMP; R0 = [(int(ceil(h * k / c)) + 2 * pad, int(ceil(w * k / c)) + 2 * pad, n) for n, (w, h, c) in size.items()]; best = None; rs = np.random.RandomState(1)
         for tr in range(60):
             R = sorted(R0, key=[lambda r: -r[0], lambda r: -r[1], lambda r: -r[0] * r[1], lambda r: -r[0] - r[1]][tr] if tr < 4 else lambda r: -r[0] * rs.uniform(.6, 1.4)); sky = np.zeros(S, int); at = {}
             for h, w, n in R:
@@ -24,8 +24,8 @@ def packing(size, S=2048, pad=5):
     raise RuntimeError('그림판이 찼다')
 class Gear:
     def __init__(s, plan=None): s.plan = plan; s.sh = Sheet(2048, MMP) if plan else Dry(); s.P = {}; s.pads = {}; s.size = {}
-    def pad(s, name, w, h, paint=None):
-        if name not in s.pads: s.size[name] = (w, h); p = s.pads[name] = s.sh.rect(w, h, at=s.plan[name] if s.plan else None); paint and s.plan and paint(p)
+    def pad(s, name, w, h, paint=None, sc=1.):
+        if name not in s.pads: s.size[name] = (w, h, sc); p = s.pads[name] = s.sh.rect(w, h, at=s.plan[name] if s.plan else None, sc=sc); paint and s.plan and paint(p)
         return s.pads[name]
     def raw(s, part, q, F):
         u, i = np.unique(F, return_inverse=True); s.P.setdefault(part, []).append({k: (v[u] if k != 'F' else i.reshape(-1, 3)) for k, v in q.items()})
@@ -187,7 +187,7 @@ def build(cl, plan=None):
     def p_webr(p): p.web(-.5, .5, -.0125, .0125, 1., bars=[-.16, .16])
     for y in (YH + .052, YH - .056): f_, c_ = thring(y, .0025, .014); V, F, uv, sz = ring('holster', y, .025, .0028, src=(f_, c_)); add('holster', 'web', V, F, uv, G.pad('ringw', .60, .034, p_webr), near(V, 8)); V, F, uv, sz = pillow(.040, .034, .009, .004, .003, 2, 2); q = np.array([c_[0] + sin(.35) * f_(.35), y, c_[2] + cos(.35) * f_(.35)]); Q = V @ frame_z([sin(.35), 0, cos(.35)]).T + q + [0, 0, .002]; add('holster', 'plastic', Q, F, uv, G.pad('sbuck', *(np.array(sz) + .004), lambda p: p.buckle(0, 0, .040, .036, False)), near(Q, 20, True))
     # 허리띠에서 내려오는 끈
-    q0 = onB(np.array([[0, -.02, .004]]), -88 * D)[0]; q1 = onT(np.array([[0, .090, .012]]), A0, YH)[0]; P_ = np.array([q0 + (q1 - q0) * t + [-.006 * sin(pi * t), 0, 0] for t in np.linspace(0, 1, 6)]); V, F, uv, sz = strip(P_, np.tile([-1., 0, 0], (6, 1)), .038, .003); add('holster', 'web', V, F, uv, G.pad('dropw', *(np.array(sz) + .004), lambda p: p.web(-.019, .019, -.2, .2, 1.2, vert=True, bars=[-.05, .05])), near(V, 20))
+    q0 = onB(np.array([[0, -.02, .004]]), -88 * D)[0]; q1 = onT(np.array([[0, .090, .012]]), A0, YH)[0]; P_ = np.array([q0 + (q1 - q0) * t + [-.002 * sin(pi * t), 0, 0] for t in np.linspace(0, 1, 6)]); V, F, uv, sz = strip(P_, np.tile([-1., 0, 0], (6, 1)), .038, .003); add('holster', 'web', V, F, uv, G.pad('dropw', *(np.array(sz) + .004), lambda p: p.web(-.019, .019, -.2, .2, 1.2, vert=True, bars=[-.05, .05])), near(V, 20))
     # ══ 무릎 보호대
     for c_n, sg in (('L', 1), ('R', -1)):
         kj, fj, tj = J[B['shin' + c_n]], J[B['foot' + c_n]], J[B['thigh' + c_n]]; pl = CV[(CK == 1) & (CV[:, 0] * sg > 0)]; w_ = lambda V: (lambda g: (g.__setitem__((slice(None), B['thigh' + c_n]), ss(-.05, .05, V[:, 1] - kj[1]) * .8 + .1), g.__setitem__((slice(None), B['shin' + c_n]), 1 - (ss(-.05, .05, V[:, 1] - kj[1]) * .8 + .1)), g)[2])(np.zeros((len(V), NK)))
@@ -198,11 +198,11 @@ def build(cl, plan=None):
             p.cloth(.8, .6); p.bind(-.074, .074, -.096, .096, .052, .008, 1.2); m = p.box(-.054, .054, -.072, .074, .038); p.raise_(m, 3.4, tint=1., rough=-.2); p.A *= 1 + .35 * m; g = sum(np.exp(-((p.Y - y - (p.X / .054) ** 2 * .008) / .0022) ** 2) for y in (-.036, -.018, 0, .018, .036)) * p.box(-.042, .042, -.05, .054, .02); p.H -= 1.5 * g; p.A *= 1 - .4 * g; p.A *= 1 + m * (.10 * p.nz(6) + .35 * np.clip(p.nz(1.6) - 1.6, 0, 1)); [p.dome(x, y, .004, 1.2) for x, y in ((-.044, .05), (.044, .05), (-.040, -.05), (.040, -.05))]
         G.add('knee', 'pouch', Q, F, uv, G.pad('knee', *(np.array(sz) + .004), p_knee), w_(Q))
         for y in (kj[1] + .058, kj[1] - .062): f_, c__ = kring(y, .014); V, F, uv, sz = ring('knee', y, .028, .0028, src=(f_, c__), n=18, a0=sg * .12 + .75, a1=sg * .12 + 2 * pi - .75); G.add('knee', 'web', V, F, uv, G.pad('kneew', .42, .037, lambda p: p.web(-.3, .3, -.014, .014, 1.2, bars=[-.15, .15])), near(V, 8))
-    G.J, G.near, G.tw, G.onB, G.zF, G.Ls, G.hb = J, near, tw, onB, zF, Ls, hb; G.ctx = dict(P=P, W=W, TP=TP, CV=CV, CK=CK, add=add, near=near, tw=tw, strapmap=strapmap, blk=blk, SW=SW, FB=FB, reg=reg, onF=onF, topy=topy, slope=slope, SHB=SHB); return G
+    G.J, G.near, G.tw, G.onB, G.zF, G.zB, G.Ls, G.hb = J, near, tw, onB, zF, zB, Ls, hb; G.ctx = dict(P=P, W=W, TP=TP, CV=CV, CK=CK, add=add, near=near, tw=tw, strapmap=strapmap, blk=blk, SW=SW, FB=FB, reg=reg, onF=onF, topy=topy, slope=slope, SHB=SHB); return G
 
 
 def finish(G):
-    S = G.sh; H = gaussian_filter(S.H, .55); gx = -(np.roll(H, -1, 1) - np.roll(H, 1, 1)) / 2 / S.MM; gy = -(np.roll(H, -1, 0) - np.roll(H, 1, 0)) / 2 / S.MM; l = np.hypot(gx, gy); k = 1.5 * np.tanh(l / 1.5) / np.maximum(l, 1e-6); cav = np.clip(1 + (H - gaussian_filter(H, 5)) * .16, .45, 1.15) * np.clip(1 + (H - gaussian_filter(H, 1.6)) * .22, .6, 1.2); e = lambda a: np.clip(a * 255 + .5, 0, 255).astype(np.uint8); return np.dstack([e(.5 + gx * k / 4), e(.5 + gy * k / 4), e(np.clip(cav, 0, 1))]), np.dstack([e(np.clip(S.A * np.maximum(cav, 1), 0, 2) / 2), e(.5 + S.R / 2), e(S.T)])
+    S = G.sh; H = gaussian_filter(S.H, .55); gx = -(np.roll(H, -1, 1) - np.roll(H, 1, 1)) / 2 / S.M; gy = -(np.roll(H, -1, 0) - np.roll(H, 1, 0)) / 2 / S.M; l = np.hypot(gx, gy); k = 1.5 * np.tanh(l / 1.5) / np.maximum(l, 1e-6); cav = np.clip(1 + (H - gaussian_filter(H, 5)) * .16, .45, 1.15) * np.clip(1 + (H - gaussian_filter(H, 1.6)) * .22, .6, 1.2); e = lambda a: np.clip(a * 255 + .5, 0, 255).astype(np.uint8); return np.dstack([e(.5 + gx * k / 4), e(.5 + gy * k / 4), e(np.clip(cav, 0, 1))]), np.dstack([e(np.clip(S.A * np.maximum(cav, 1), 0, 2) / 2), e(.5 + S.R / 2), e(S.T)])
 def dress(ms, looks, G):
     """차림표를 새 부품으로 바꾸고 세 벌의 몸에 넣는다"""
     NEW = {p for p in G if p != 'base'}
