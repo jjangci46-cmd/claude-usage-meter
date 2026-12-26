@@ -1,8 +1,8 @@
 // 장갑 낀 손: 자세 사이를 부드럽게 잇고, 손끝을 총에 붙여 둔다
-import * as T from 'three'; import { tex } from './gun.js'; import { lit, HAND } from './lit.js';
+import * as T from 'three'; import { tex, bmp } from './gun.js'; import { lit, HAND } from './lit.js';
 const at = (B, C, [o, n]) => new C(B, o, n), bin = async b64 => { const r = atob(b64), u = new Uint8Array(r.length); for (let i = 0; i < r.length; i++) u[i] = r.charCodeAt(i); return new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); };
 let D; // 결 무늬 네 장
-export const detail = async () => { if (D) return D; const im = await createImageBitmap(await (await fetch('data/detail.webp')).blob(), { colorSpaceConversion: 'none' }), c = new OffscreenCanvas(512, 2048), x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0); D = new T.DataArrayTexture(new Uint8Array(x.getImageData(0, 0, 512, 2048).data.buffer), 512, 512, 4); D.format = T.RGBAFormat; D.wrapS = D.wrapT = T.RepeatWrapping; D.minFilter = T.LinearMipmapLinearFilter; D.magFilter = T.LinearFilter; D.generateMipmaps = true; D.anisotropy = 8; D.needsUpdate = true; return D; };
+export const detail = async () => { if (D) return D; const im = await bmp(await (await fetch('data/detail.webp')).blob(), { colorSpaceConversion: 'none' }), c = new OffscreenCanvas(512, 2048), x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0); D = new T.DataArrayTexture(new Uint8Array(x.getImageData(0, 0, 512, 2048).data.buffer), 512, 512, 4); D.format = T.RGBAFormat; D.wrapS = D.wrapT = T.RepeatWrapping; D.minFilter = T.LinearMipmapLinearFilter; D.magFilter = T.LinearFilter; D.generateMipmaps = true; D.anisotropy = 8; D.needsUpdate = true; return D; };
 
 // 뼈에 붙는 비율의 합을 정확히 1로 맞춘다. 조금만 어긋나도 원점에서 먼 곳에서는 옷이 찢어진다
 export function whole(a) { a = a.slice(); for (let i = 0; i < a.length; i += 4) { let k = i; for (let j = 1; j < 4; j++) if (a[i + j] > a[k]) k = i + j; a[k] += 255 - (a[i] + a[i + 1] + a[i + 2] + a[i + 3]); } return a; }
