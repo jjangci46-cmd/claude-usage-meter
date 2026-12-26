@@ -85,4 +85,4 @@ def build():
     c.at('yaw', 0, 0, 0); c.at('pitch', 0, PH, 0, 'yaw'); c.at('barrels', 0, Y, D, 'pitch'); c.at('muzzle', 0, Y - .0315, .69 + D, 'pitch'); c.at('eject', -.090, Y - .170, .006 + D, 'pitch'); c.at('chute0', -.140, Y + .036, -.006 + D, 'pitch'); c.at('grip', 0, Y, -.378 + D, 'pitch'); c.at('gripL', .062, Y, -.378 + D, 'pitch'); c.at('gripR', -.062, Y, -.378 + D, 'pitch'); c.at('sight', 0, Y + .150, -.098 + D, 'pitch'); c.at('can', 0, 0, 0); c.at('chute1', 0, .45, -.12, 'can')
     g = ['barrels', 'pitch', 'yaw', 'post']; c.light({k: g for k in g}, dict(barrels='barrels', pitch='pitch', yaw='yaw'), L=.30); return c
 if __name__ == '__main__':
-    c = build(); print(c.tris()); c.save(sys.argv[1])
+    c = build(); print(c.tris()); c.lod(dict(barrels=.22, pitch=.22, yaw=.3)); c.save(sys.argv[1])

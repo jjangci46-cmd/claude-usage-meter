@@ -67,4 +67,4 @@ def build():
         for e in (1, -1): c.at(f'wheel{n}', e * 1.12, WR, z); n += 1
     c.at('yaw', -.05, 2.52, .35); c.at('pitch', 0, 0, 0, 'yaw'); c.at('muzzle', 0, .075, 1.25, 'pitch'); c.at('eject', -.06, .02, -.05, 'pitch'); c.at('ramp', 0, .84, -2.99); c.at('seatDriver', .50, 1.55, 1.40); c.at('exit', 0, 0, -4.2); c.at('smoke', 0, 2.2, 1.6); return c
 if __name__ == '__main__':
-    c = build(); print(c.tris(), sum(c.tris().values()), flush=True); g = ['hull', 'yaw', 'pitch', 'ramp']; c.light({'hull': g[:3], 'yaw': g[:3], 'pitch': g[:3], 'ramp': ['ramp']}, dict(yaw='yaw', pitch='pitch', ramp='ramp'), rays=int(os.environ.get('R', 48)), L=dict(hull=1.2, yaw=.4, pitch=.4, wheel=.4, ramp=.5)); c.save(sys.argv[1])
+    c = build(); print(c.tris(), sum(c.tris().values()), flush=True); g = ['hull', 'yaw', 'pitch', 'ramp']; c.light({'hull': g[:3], 'yaw': g[:3], 'pitch': g[:3], 'ramp': ['ramp']}, dict(yaw='yaw', pitch='pitch', ramp='ramp'), rays=int(os.environ.get('R', 48)), L=dict(hull=1.2, yaw=.4, pitch=.4, wheel=.4, ramp=.5)); c.lod(dict(hull=.24, wheel=.26, pitch=.22, yaw=.3)); c.save(sys.argv[1])
