@@ -64,6 +64,9 @@ class Shape:
         kn = np.array([(h.head[h.bones.index(f'finger{f}-1')] - h.head[s.w]) @ s.A for f in (5, 4, 3, 2)]); hb = back * (1 - sst(W[:, s.F[1]['i'][0]], .35, .75) * 1.); kd = np.interp(k, kn[:, 1], kn[:, 0], left=kn[0, 0] - 5, right=kn[3, 0] - 2); near = (k > -62) & (k < 48)
         xs = d - (kd - 21.5); mb = hb * near * (1 - sst(fing, .55, .9)); lea = np.where(near, lea * (1 - hb) + hb * np.maximum(sst(xs, -.2, .2) * (1 - sst(fing, .3, .7)), lea * 0), lea)
         keep = (T, thr, cav); T, thr, cav = T.copy(), thr.copy(), cav.copy(); seam(xs, 1.); stitch(xs, k, 1.7); stitch(xs, k + 1.5, -1.7); T = keep[0] * (1 - mb) + T * mb; thr = keep[1] * (1 - mb) + thr * mb; cav = keep[2] * (1 - mb) + cav * mb
+        # 엄지 조각: 손목에서 물갈퀴까지 손등을 비스듬히 가르는 이음선. 엄지 쪽은 가죽
+        xt = k - np.interp(d, [-6, 20, 45, 70, 100], [15, 23, 30.5, 36, 42]); mt = back * (1 - sst(fing, .15, .45)) * sst(d, -7, -4) * (1 - sst(W[:, s.F[1]['i'][1]] + W[:, s.F[1]['i'][2]], .25, .55)); lea = np.maximum(lea, mt * sst(xt, -.2, .2) * .96); mt = mt * g_(xt, 6.) ** .15 * (np.abs(xt) < 9)
+        keep = (T, thr, cav); T, thr, cav = T.copy(), thr.copy(), cav.copy(); seam(xt, 1., up=.32); stitch(xt, d, 1.7); stitch(xt, d + 1.5, -1.7); T = keep[0] * (1 - mt) + T * mt; thr = keep[1] * (1 - mt) + thr * mt; cav = keep[2] * (1 - mt) + cav * mt
         dome = np.zeros(n); gp = np.zeros(n); lo = np.full(n, 9.)
         for i, f in enumerate((5, 4, 3, 2)):
             rx, ry = (10.2, 9.6) if f > 2 else (11.0, 10.6); rx, ry = (rx * .86, ry * .84) if f == 5 else (rx, ry); u = np.hypot((d - kn[i, 0] + 1.5) / rx, (k - kn[i, 1]) / ry); lo = np.minimum(lo, u); dome = np.maximum(dome, np.sqrt(np.clip(1 - (u * .82) ** 2, 0, 1)) * (1 - sst(u, .90, 1.02)))
