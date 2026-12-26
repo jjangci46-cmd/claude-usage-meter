@@ -10,7 +10,7 @@ export const C1 = {
       await t.black(1, 0); t.cine(true); t.music('mu_sneak', 2); G.world.sky = 1; const ap = apron(t);
       const h = await Heli.make(t, [{ p: [34, 52, 96], h: PI + 0.3 }, { p: [20, 34, 62], t: 5.5, h: PI + 0.3 }, { p: [6, 17, 32], t: 5.5, h: PI + 0.1 }, { p: [0.5, 0.35, 13], t: 5.5, h: PI }]); ride(t, h, [t.mag, t.cra]);
       t.black(0, 1.6); t.go(async () => { await t.wait(1); await t.say('c1_03'); });
-      await t.cam([{ p: [46, 55, 114], l: [33, 50, 92], f: 48 }, { p: [34, 37, 80], l: [16, 29, 52], t: 5.8, f: 44 }]);
+      await t.cam([{ p: [46, 55, 114], l: [33, 52, 92], f: 50 }, { p: [33, 38, 82], l: [17, 32, 54], t: 5.8, f: 47 }]);
       await h.inside(t, 'cabin', 6.2, () => t.say('c1_04', 0.2, 'c1_05'));
       await t.cam([{ p: [-7, 0.7, 6.5], l: [1, 3.6, 14], f: 58 }, { p: [-5.2, 1.1, 4.4], l: [0.5, 2.0, 13], t: 3.4, f: 54 }]);
       await t.black(1, 0.5); ride(t, null, [t.mag, t.cra]); t.warp(t.mag, -9.0, -3.4, PI); t.warp(t.cra, -5.6, -3.4, PI); G.world.sky = 0; t.take(ap); h.fly([{ p: [0.5, 6, 13], h: PI }, { p: [2, 22, 30], t: 5, h: PI * 0.5 }, { p: [40, 48, 90], t: 9, h: 0.4 }]);
