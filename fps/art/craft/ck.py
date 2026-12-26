@@ -193,14 +193,14 @@ class Craft:
     def tris(s): return {k: sum(len(q['t']) for q in v) for k, v in s.P.items()}
     # 꼭짓점마다 여섯 방향의 빛이 얼마나 들어오는지. 가려진 광선은 맞은 자리의 값 × 색을 되튐으로 받는다
     # group: {덩어리: 함께 가리는 덩어리들}. where: {덩어리: 놓인 자리 마디}
-    def light(s, group=None, where=None, rays=72, bounce=3, eps=.004, L=.14):
+    def light(s, group=None, where=None, rays=72, bounce=3, eps=.004, L=.14, emit=None): # emit: 빛나는 것마다 (점 n×3, 점 하나의 무게). 거기서 오는 빛의 양을 G 에 따로 담는다
         where = where or {}; J = {k: join([dice(p, p.get('L') or (L if not isinstance(L, dict) else L.get(k, .14))) for p in v]) for k, v in s.P.items()}; rng = np.random.default_rng(5); i = np.arange(rays) + .5; z = np.sqrt(1 - i / rays); ph = i * 2.399963; R = np.stack((np.sqrt(i / rays) * np.cos(ph), np.sqrt(i / rays) * np.sin(ph), z), 1); s.J = J; sets = {}
         for k in J: sets.setdefault(tuple(sorted((group or {}).get(k, [k]))), []).append(k)
         for g, ks in sets.items():
             names = list(dict.fromkeys([*ks, *g])); off = {k: s.world(where.get(k, '')) for k in names}; Vb, Tb, o, base = [], [], 0, {}
             for k in names: q = J[k]; Vb.append(q['v'] + off[k]); Tb.append(q['t'] + o); base[k] = o; o += len(q['v'])
             V, T = np.concatenate(Vb), np.concatenate(Tb); N = np.concatenate([J[k]['n'] for k in names]); C = np.concatenate([J[k]['c'] for k in names]) ** 2.2; alb = np.clip(C @ (.3, .6, .1), .02, .7); bvh = BVHTree.FromPolygons([tuple(p) for p in V], [tuple(map(int, t)) for t in T], all_triangles=True)
-            key = np.unique(np.round(np.hstack((V * 2000, N * 20))).astype(np.int64), axis=0, return_index=True, return_inverse=True); ui, inv = key[1], key[2].ravel(); K = len(ui); H = np.full((K, rays), -1, np.int32); bad = np.zeros(K, bool); T0 = np.zeros((K, 6)); rc = bvh.ray_cast
+            key = np.unique(np.round(np.hstack((V * 2000, N * 20))).astype(np.int64), axis=0, return_index=True, return_inverse=True); ui, inv = key[1], key[2].ravel(); K = len(ui); H = np.full((K, rays), -1, np.int32); bad = np.zeros(K, bool); G0 = np.zeros((K, len(emit or ()))); T0 = np.zeros((K, 6)); rc = bvh.ray_cast
             for a, vi in enumerate(ui):
                 n = N[vi]; ax = np.array((0, 1., 0) if abs(n[1]) < .9 else (1., 0, 0)); u = np.cross(ax, n); u /= np.linalg.norm(u); w = np.cross(n, u); t = (vi * 7.13) % TAU; ct, st = math.cos(t), math.sin(t); D = (R[:, :1] * ct - R[:, 1:2] * st) * u + (R[:, :1] * st + R[:, 1:2] * ct) * w + R[:, 2:] * n; p = V[vi] + n * eps; pv = Vector(p); bk = 0; W = np.abs(D) ** 3; W /= W.sum(1, keepdims=True)
                 for r in range(rays):
@@ -209,7 +209,15 @@ class Craft:
                         H[a, r] = h[2]
                         if h[1].dot(Vector(D[r])) > 0: bk += 1
                 bad[a] = bk > rays * .30; f = H[a] == -1; q = W[f]; d = D[f]; T0[a] = np.stack([(q[:, i // 2] * ((d[:, i // 2] > 0) == (i % 2 == 0))).sum() for i in range(6)]) / rays
-            Tc = T0.copy(); hit = H >= 0
+                for e_, (pts, wt) in enumerate(emit or ()):
+                    dv = pts - p; dl = np.linalg.norm(dv, axis=1); co = (dv @ n) / dl; q_ = 0.
+                    for j in np.nonzero(co > 0)[0]:
+                        if rc(pv, Vector(dv[j] / dl[j]), dl[j] - .004)[0] is None: q_ += co[j] / max(dl[j], .03) ** 2
+                    G0[a, e_] = q_ * wt
+            Tc = T0.copy(); hit = H >= 0; Gc = G0.copy()
+            if emit:
+                for b in range(bounce): Fv = Gc[inv][T].mean(1) * alb[T].mean(1)[:, None]; Gc = G0 + (Fv[np.where(hit, H, 0)] * hit[..., None]).sum(1) / rays
+                Gc = Gc[inv]
             for b in range(bounce): Fv = Tc[inv][T].mean(1) * alb[T].mean(1)[:, None]; Tc = T0 + (Fv[np.where(hit, H, 0)] * hit[..., None]).sum(1) / rays
             # 다른 덩어리 속에 묻힌 점은 재지 못한다. 이어진 이웃 가운데 드러난 점의 값을 물려받는다
             Tc = Tc[inv]; ok = ~bad[inv]; E = np.concatenate((T, np.roll(T, -1, 1)), 1).reshape(-1, 2) if 0 else np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]); E = np.concatenate((E, E[:, ::-1])); E = E[(N[E[:, 0]] * N[E[:, 1]]).sum(1) > .3]
@@ -218,7 +226,9 @@ class Craft:
                 e = E[ok[E[:, 1]] & ~ok[E[:, 0]]]
                 if not len(e): break
                 A = np.zeros_like(Tc); w_ = np.zeros(len(Tc)); np.add.at(A, e[:, 0], Tc[e[:, 1]]); np.add.at(w_, e[:, 0], 1); g_ = w_ > 0; Tc[g_] = A[g_] / w_[g_, None]; ok |= g_
-            for k in ks: J[k]['T'] = Tc[base[k]:base[k] + len(J[k]['v'])]
+            for k in ks:
+                J[k]['T'] = Tc[base[k]:base[k] + len(J[k]['v'])]
+                if emit: J[k]['G'] = Gc[base[k]:base[k] + len(J[k]['v'])]
             print('빛', ks, K, '점', flush=True)
     # 멀리서 쓸 성긴 모양(<이름>_lo). 점마다의 색과 빛은 가장 가까운 원래 점에서 옮긴다
     def lod(s, R):
@@ -228,7 +238,7 @@ class Craft:
             F = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]); A = np.linalg.norm(F, axis=1); T, F = T[A > 1e-10], F[A > 1e-10]; F /= np.linalg.norm(F, axis=1, keepdims=True); kd = KDTree(len(q['v'])); [kd.insert(p, i) for i, p in enumerate(q['v'])]; kd.balance(); near = [np.array([n[1] for n in kd.find_n(p, 14)]) for p in V]; idx = np.empty((len(T), 3), int)
             for f, tri in enumerate(T):
                 for j, i in enumerate(tri): c = near[i]; d = np.linalg.norm(q['v'][c] - V[i], axis=1); idx[f, j] = c[np.argmin(d * 3 - (q['n'][c] @ F[f]) * max(.02, d.min() * 2 + .01))]
-            ii = idx.ravel(); n = q['n'][ii].copy(); fn = np.repeat(F, 3, 0); bad = (n * fn).sum(1) < .25; n[bad] = fn[bad]; s.J[k + '_lo'] = dict(v=V[T.ravel()], n=n, t=np.arange(len(ii)).reshape(-1, 3), **{a: q[a][ii] for a in ('c', 'm', 'uv', 'T')}); print('성긴', k, len(q['t']), '→', len(T), flush=True)
+            ii = idx.ravel(); n = q['n'][ii].copy(); fn = np.repeat(F, 3, 0); bad = (n * fn).sum(1) < .25; n[bad] = fn[bad]; s.J[k + '_lo'] = dict(v=V[T.ravel()], n=n, t=np.arange(len(ii)).reshape(-1, 3), **{a: q[a][ii] for a in ('c', 'm', 'uv', 'T', 'G') if a in q}); print('성긴', k, len(q['t']), '→', len(T), flush=True)
     def save(s, path, uvs=1.0, extra=None):
         B, mesh = bytearray(), {}
         def add(a):
@@ -236,12 +246,22 @@ class Craft:
             o = len(B); B.extend(a.tobytes()); return [o, a.size]
         tot = 0
         for k, q in s.J.items():
-            v = q['v']; lo, hi = v.min(0), v.max(0); kk = float(max((hi - lo).max(), 1e-4)); A = np.hstack((np.round((v - lo) / kk * 65535), np.round(q['n'] * 127) + 200, np.round(q['c'] * 255), np.round(np.clip(q['m'], 0, None) * (255, 255, 1)), np.round(np.sqrt(np.clip(q['T'], 0, 1)) * 255), np.round(np.clip(q['uv'], 0, 1) * 65535))).astype(np.int64); U, ix, inv = np.unique(A, axis=0, return_index=True, return_inverse=True); inv = inv.ravel()
+            v = q['v']; lo, hi = v.min(0), v.max(0); kk = float(max((hi - lo).max(), 1e-4)); A = np.hstack((np.round((v - lo) / kk * 65535), np.round(q['n'] * 127) + 200, np.round(q['c'] * 255), np.round(np.clip(q['m'], 0, None) * (255, 255, 1)), np.round(np.sqrt(np.clip(q['T'], 0, 1)) * 255), np.round(np.clip(q['uv'], 0, 1) * 65535), *((np.round(np.sqrt(np.clip(q['G'] / 2, 0, 1)) * 255),) if 'G' in q else ()))).astype(np.int64); U, ix, inv = np.unique(A, axis=0, return_index=True, return_inverse=True); inv = inv.ravel()
             T = inv[q['t']]; T = T[(T[:, 0] != T[:, 1]) & (T[:, 1] != T[:, 2]) & (T[:, 0] != T[:, 2])]; o = np.full(len(U), -1); seen = np.unique(T.ravel(), return_index=True); order = seen[0][np.argsort(seen[1])]; o[order] = np.arange(len(order)); T = o[T]; U = U[order]; n = len(U); tot += len(T); w = 2 if n < 65536 else 4
             n4 = np.zeros((n, 4), np.int8); n4[:, :3] = U[:, 3:6] - 200; col = np.zeros((n, 4), np.uint8); col[:, :3] = U[:, 6:9]; col[:, 3] = U[:, 11]; tt = np.zeros((n, 4), np.uint8), np.zeros((n, 4), np.uint8); tt[0][:, :3] = U[:, 12:15]; tt[1][:, :3] = U[:, 15:18]; tt[0][:, 3] = U[:, 9]; tt[1][:, 3] = U[:, 10]
             mesh[k] = dict(n=n, k=kk, lo=[round(float(x), 5) for x in lo], p=add(U[:, :3].astype(np.uint16)), nn=add(n4), c=add(col), a=add(tt[0]), b=add(tt[1]), ix=add(T.ravel().astype(np.uint16 if w == 2 else np.uint32)), w=w)
+            if 'G' in q: gg = np.zeros((n, 4), np.uint8); gg[:, :U.shape[1] - 20] = U[:, 20:]; mesh[k]['g'] = add(gg)
             if q['uv'].any(): mesh[k]['uv'] = add(U[:, 18:20].astype(np.uint16))
         j = dict(mesh=mesh, node={k: [*[round(x, 4) for x in v], s.par.get(k, '')] for k, v in s.node.items()}, **(extra or {}), gz=base64.b64encode(gzip.compress(bytes(B), 9, mtime=0)).decode()); json.dump(j, open(path, 'w'), separators=(',', ':')); print(path, os.path.getsize(path) // 1024, 'KB', '삼각형', tot, {k: len(q['t']) for k, q in s.J.items()}, flush=True)
+
+FONTS = {}
+def text(t, h, m, at=(0, 0, 0), font=None, lift=.0006, res=2, bold=0, align='CENTER', wide=1): # 글자. xy 평면에 서고 +z 를 본다. h 는 글자 높이(대략)
+    f = font or os.environ.get('KFONT'); ft = FONTS.get(f) or FONTS.setdefault(f, bpy.data.fonts.load(f)); cu = bpy.data.curves.new('t', 'FONT'); cu.body = t; cu.font = ft; cu.size = h * 1.35; cu.align_x = align; cu.align_y = 'CENTER'; cu.resolution_u = res; cu.offset = bold; o = bpy.data.objects.new('t', cu); bpy.context.collection.objects.link(o); bpy.context.view_layer.update(); me = o.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh(); me.calc_loop_triangles(); v = np.empty(len(me.vertices) * 3); me.vertices.foreach_get('co', v); v = v.reshape(-1, 3); i = np.empty(len(me.loop_triangles) * 3, int); me.loop_triangles.foreach_get('vertices', i); i = i.reshape(-1, 3); bpy.data.objects.remove(o); v *= h / np.ptp(v[:, 1]); v[:, 0] *= wide; v[:, 1] -= (v[:, 1].max() + v[:, 1].min()) / 2; v[:, 2] = lift; c = np.cross(v[i[:, 1]] - v[i[:, 0]], v[i[:, 2]] - v[i[:, 0]])[:, 2]; i = np.where((c < 0)[:, None], i[:, ::-1], i); return mv(piece(v, i, m, n=np.tile((0, 0, 1.), (len(v), 1))), *at)
+def wrap(p, R, y=0, a=0): # xy 평면의 조각을 반지름 R 의 원통에 감는다. a: 가운데의 방위(도, 0 이 +z, + 는 +x 쪽)
+    o = []
+    for q in flat([p]): q = dice(q, max(.012, R * .13)) if np.ptp(q['v'][:, 0]) > R * .13 else q; v = q['v']; t = v[:, 0] / R + math.radians(a); r = R + v[:, 2]; n = q['n']; s, c = np.sin(t), np.cos(t); o.append({**q, 'v': np.stack((r * s, v[:, 1] + y, r * c), 1), 'n': np.stack((n[:, 0] * c + n[:, 2] * s, n[:, 1], -n[:, 0] * s + n[:, 2] * c), 1)})
+    return o
+def around(p, a): return rot(flat(p) if isinstance(p, list) else [p], 'y', a) # 도. +z 에서 +x 쪽으로 돈다
 
 # 블렌더로 파내기: 조각들을 합친 덩어리에서 칼 모양들을 차례로 뺀다. 면마다 어디서 온 면인지(재질 번호) 남는다
 def cut(base, cutters, solver='EXACT'):
