@@ -51,8 +51,8 @@ PAIR = [(f, k, f + 1, k, -.6, 1.5, .30) for f in (2, 3, 4) for k in (1, 2)] + [(
 PR = np.array([RAD[f][k] + RAD[g][l] - e for f, k, g, l, e, _, _ in PAIR]); PP, PL = np.array([p[5] for p in PAIR]), np.array([p[6] for p in PAIR]); PI = np.array([(p[0] - 1, p[1], p[2] - 1, p[3]) for p in PAIR]).T
 
 
-def fit(h, F, touch=(2, 3, 4, 5), zones=dict(mid=1.), thumb=None, tips=None, gap=1.0, move=.10, turn=8., pen=1.6, keep=1.2, hold=(), arm=None, still=False, it=60, say=True, curl=None, pins=(), Ft=None, fore=0.):
-    """F 거리판. touch 닿아야 하는 손가락. zones 닿아야 하는 손바닥 자리와 세기. thumb=(자리, 방향, 세기) 엄지 끝마디의 목표. tips={손가락: (자리, 방향, 세기)}. hold 는 그대로 둘 손가락. keep 첫 자세를 지키려는 힘. curl={손가락: 각 셋} 바라는 굽힘. pins=((손바닥 자리 이름, 목표점, 세기),)"""
+def fit(h, F, touch=(2, 3, 4, 5), zones=dict(mid=1.), thumb=None, tips=None, gap=1.0, move=.10, turn=8., pen=1.6, keep=1.2, hold=(), arm=None, still=False, it=60, say=True, curl=None, pins=(), Ft=None, fore=0., low=None):
+    """F 거리판. touch 닿아야 하는 손가락. zones 닿아야 하는 손바닥 자리와 세기. thumb=(자리, 방향, 세기) 엄지 끝마디의 목표. tips={손가락: (자리, 방향, 세기)}. hold 는 그대로 둘 손가락. keep 첫 자세를 지키려는 힘. curl={손가락: 각 셋} 바라는 굽힘. low 는 손목이 이 높이 위로 올라가지 않게(눈앞의 가늠자를 가리지 않는다). pins=((손바닥 자리 이름, 목표점, 세기),)"""
     g = Grip(h); x0 = g.get(); c0 = x0.copy(); b = h.bones.index
     for f, a in (curl or {}).items():
         j = 6 + (f - 2) * 4 if f > 1 else 22; n = len(a); x0[j:j + n] = a; c0[j:j + n] = a
@@ -73,6 +73,7 @@ def fit(h, F, touch=(2, 3, 4, 5), zones=dict(mid=1.), thumb=None, tips=None, gap
         for f, (at, way, w) in tgt.items(): i = g.jt[f][2]; p = M[i][0] @ (h.head[i] * .35 + h.tail[i] * .65) + M[i][1]; v = M[i][0] @ nz(h.tail[i] - h.head[i]); at is not None and r.append((p - at) * .22 * w); r.append((v - nz(np.array(way, float))) * 6. * w)
         for j in range(4): a = x[6 + j * 4:10 + j * 4]; r.append(np.array([(a[2] - (.12 + .52 * a[1])) * 3.2, a[3] * 2.2, max(0, a[1] - 1.5) * 4]))
         r.append(np.diff(x[6:22].reshape(4, 4)[:, 1]) * 1.6 * (1 if len(touch) > 2 else .3)); r.append(np.diff(x[6:22].reshape(4, 4)[:, 0]) * 1.2); dx = (x - c0); r.append(np.concatenate([dx[:3] * move, dx[3:6] * turn, dx[6:22] * keep, dx[22:27] * keep * (1. if 1 in tgt else 2.5)]))
+        if low is not None: r.append(np.array([max(0, (h.Rg @ h.head[b('wrist')] + h.Tg)[2] - low) * .55]))
         if arm is not None: v = h.Rg @ nz(h.head[0] - h.head[b('wrist')]); a = nz(np.array(arm, float)); r.append(np.array([max(0, .80 - v @ a) * 14.]))
         return (V, q0) if full else np.concatenate(r)
     # 레벤버그-마쿼트: 모르는 수가 스물일곱뿐이라 정규식을 바로 푼다
