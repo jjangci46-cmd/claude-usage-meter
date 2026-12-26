@@ -36,14 +36,16 @@ function load(name) {
 export const preload = (...names) => Promise.all(names.map(n => load(n === 'small' ? 'wrist' : n)));
 
 // 재질. 꼭짓점에 구워 둔 여섯 방향의 트임(ta, tb)에 그 자리의 둘레 빛을 곱한다. 둘레 빛은 물체의 방향으로 돌려서 넘기므로 기울거나 돌아도 맞다
-const VARY = 'varying vec3 vOP, vON; varying vec4 vC4, vA4, vB4; flat varying vec3 vNx, vNy;'; // 넘기는 값은 묶어서 적게 쓴다(그래픽카드마다 넘길 수 있는 개수가 다르다)
-const DEF = `#define vCl vC4.rgb
+const VARY = 'varying vec3 vOP, vN3; varying vec4 vC4, vA4, vB4; flat varying vec3 vNx, vNy;'; // 넘기는 값은 묶어서 적게 쓴다(그래픽카드마다 넘길 수 있는 개수가 다르다)
+// 가장자리를 다듬을 때 가는 삼각형 밖까지 늘려 읽은 값이 튀어 밝은 점이 되지 않게 묶어 둔다
+const DEF = `#define vCl clamp(vC4.rgb, 0., 1.)
 #define vKd vC4.a
-#define vTa vA4.xyz
-#define vTb vB4.xyz
-#define vRM vec2(vA4.w, vB4.w)
+#define vTa clamp(vA4.xyz, 0., 1.)
+#define vTb clamp(vB4.xyz, 0., 1.)
+#define vRM clamp(vec2(vA4.w, vB4.w), 0., 1.)
+#define vON clamp(vN3, -1., 1.)
 #define vNz cross(vNx, vNy)
-`, SET = '\nvC4 = vec4(ck.rgb / 255., ck.a); vOP = position; vON = normal; vA4 = ta; vB4 = tb; vNx = normalize(normalMatrix[0]); vNy = normalize(normalMatrix[1]);';
+`, SET = '\nvC4 = vec4(ck.rgb / 255., ck.a); vOP = position; vN3 = normal.xyz; vA4 = ta; vB4 = tb; vNx = normalize(normalMatrix[0]); vNy = normalize(normalMatrix[1]);';
 const PARS = `
 ${DEF}uniform vec3 uAC[6]; uniform vec4 uCab, uCabC, uBnc, uBncC; uniform float uRef, uK, uBurn, uGlow, uWear, uFine; ${VARY} vec3 gG = vec3(0.); float gCav = 0.;
 float hs3(vec3 p){ p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); } float ns3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); return mix(mix(mix(hs3(i), hs3(i + vec3(1,0,0)), f.x), mix(hs3(i + vec3(0,1,0)), hs3(i + vec3(1,1,0)), f.x), f.y), mix(mix(hs3(i + vec3(0,0,1)), hs3(i + vec3(1,0,1)), f.x), mix(hs3(i + vec3(0,1,1)), hs3(i + 1.), f.x), f.y), f.z); } float fb3(vec3 p){ return ns3(p) * .55 + ns3(p * 2.13 + 7.) * .29 + ns3(p * 4.4 + 3.) * .16; }
@@ -84,7 +86,7 @@ const SKINP = 'uniform sampler2D uSkin; varying vec2 vSk; vec3 gSk = vec3(.5);',
 const SCR = (n, k, few = 0.72, w = 0.10, mask = 0) => ({ pars: 'float scr(vec2 p, float a, float n){ vec2 q = mat2(cos(a), -sin(a), sin(a), cos(a)) * p * n; vec2 i = floor(q * vec2(1., 9.)), f = fract(q * vec2(1., 9.)); float h = h21(i + a * 17.); float y = .5 + (h - .5) * .7 + (f.x - .5) * (h21(i + 3.1) - .5) * .8; return step(FEW, h) * smoothstep(WID, .0, abs(f.y - y)) * smoothstep(0., .25, f.x) * smoothstep(1., .6, f.x); }\n'.replace('FEW', few.toFixed(2)).replace('WID', w.toFixed(3)), color: `\nif (vKd < 1.5 || kd(6.)) { vec2 p = abs(vON.y) > .6 ? vOP.xz : abs(vON.x) > .6 ? vOP.zy : vOP.xy; float s = max(scr(p, .5, ${n.toFixed(1)}), max(scr(p, 1.9, ${(n * 1.47).toFixed(1)}), scr(p, 2.7, ${(n * 0.74).toFixed(1)})))${mask ? ` * smoothstep(.47, .66, fb3(vOP * ${mask.toFixed(1)}))` : ''}; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.42, .42, .41), s * ${k.toFixed(2)}); gCav = max(gCav, s * ${(k / 0.75).toFixed(2)}); float sm = fb3(vOP * ${(n * 2.7).toFixed(1)}), du = fb3(vOP * ${(n * 1.3).toFixed(1)} + 9.); diffuseColor.rgb *= mix(.72, 1.06, sm); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.10, .085, .065), smoothstep(.45, .8, du) * (.10 + .22 * max(vON.y, 0.)) * ${n < 40 ? '1.' : '.3'}); }`, rough: `\nif (kd(6.)) roughnessFactor = clamp(roughnessFactor + (fb3(vOP * ${(n * 2.7).toFixed(1)}) - .5) * .42, .16, 1.);` });
 function skin(u, o = {}) {
   const U = { uK: { value: 1 }, uBurn: { value: 0 }, uGlow: { value: 1 }, uWear: { value: 1 }, uFine: { value: o.fine || 1 }, uCab: { value: new T.Vector4() }, uCabC: { value: new T.Vector4() }, uBnc: { value: new T.Vector4() }, uBncC: { value: new T.Vector4() }, ...u }, m = new T.MeshStandardMaterial({ roughness: 1, metalness: 1, side: o.side ?? T.FrontSide }); if (o.map) { m.userData.maps = 1; }
-  patch(m, { key: 'craft' + (o.holes || '') + (o.map ? 'm' : '') + (o.key || ''), uniforms: U, vPars: 'attribute vec4 ck, ta, tb; ' + VARY + (o.map ? 'varying vec2 vSk;' : ''), vMain: SET + '\n#ifdef USE_INSTANCING\n{ vec3 nn = normalize(mat3(instanceMatrix) * normal), s = nn * nn * .8; vON = nn; vA4.xyz = sqrt(vec3(max(nn.x, 0.) > 0. ? s.x : 0., nn.x < 0. ? s.x : 0., nn.y > 0. ? s.y : 0.)); vB4.xyz = sqrt(vec3(nn.y < 0. ? s.y : 0., nn.z > 0. ? s.z : 0., nn.z < 0. ? s.z : 0.)); }\n#endif\n' + (o.map ? ' vSk = uv;' : ''),
+  patch(m, { key: 'craft' + (o.holes || '') + (o.map ? 'm' : '') + (o.key || ''), uniforms: U, vPars: 'attribute vec4 ck, ta, tb; ' + VARY + (o.map ? 'varying vec2 vSk;' : ''), vMain: SET + '\n#ifdef USE_INSTANCING\n{ vec3 nn = normalize(mat3(instanceMatrix) * normal), s = nn * nn * .8; vN3 = nn; vA4.xyz = sqrt(vec3(max(nn.x, 0.) > 0. ? s.x : 0., nn.x < 0. ? s.x : 0., nn.y > 0. ? s.y : 0.)); vB4.xyz = sqrt(vec3(nn.y < 0. ? s.y : 0., nn.z > 0. ? s.z : 0., nn.z < 0. ? s.z : 0.)); }\n#endif\n' + (o.map ? ' vSk = uv;' : ''),
     pars: PARS + (o.map ? SKINP : '') + (o.holes ? SUNIN(o.holes) : '') + (o.pars || ''), color: COLOR + (o.map ? SKINC : '') + (o.color || ''), rough: ROUGH + (o.map ? SKINR : '') + (o.rough || '') + (o.holes ? '' : WET), normal: BUMP + (o.map ? SKINN : '') + (o.normal || ''), baked: BAKED, heat: o.heat,
     more: o.holes ? s => { const k = '#if UNROLLED_LOOP_INDEX == 0 && NUM_DIR_LIGHT_SHADOWS > 1'; if (!s.fragmentShader.includes(k)) throw Error('셰이더에서 못 찾음: 해'); s.fragmentShader = s.fragmentShader.replace(k, 'directLight.color *= sunIn((uHM * vec4(vOP, 1.)).xyz);\n\t\t' + k); } : null }); m.userData.u = U; return m;
 }
