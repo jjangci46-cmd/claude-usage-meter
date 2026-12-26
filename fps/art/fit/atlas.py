@@ -41,6 +41,10 @@ def metalp(s=384, th=.80):
     im = im.filter(ImageFilter.GaussianBlur(.5)); o = np.asarray(im).astype(np.float32)[..., None].repeat(3, 2); q = noise(s, s, 14, 4, 9); ch = np.clip((q - th) * 26, 0, 1)[..., None]; ed = np.clip((q - th + .025) * 26, 0, 1)[..., None]; o = o * (1 - ed * .28); o = o * (1 - ch) + np.array([92, 58, 38.]) * (0.7 + .6 * m[..., None]) * ch; return Image.fromarray(np.clip(o, 0, 255).astype(np.uint8)), 1 - ch[..., 0], .46 + .10 * n + .30 * ch[..., 0]
 m, h, r_ = metalp(384, .93); put('metal', m, 1.1, h, 3., r_); m, h, r_ = metalp(256, .84); put('metalw', m, .9, h, 3., r_)
 put('rust', tx('rusty_metal_02', 256), .8, k=3.4, ro=.62); put('galv', neutral(tx('corrugated_iron', 256, crop=.16), .62, .8), .5, k=.8, ro=.5)
+def spir():
+    """나선으로 말아 만든 바람 통로: 한 칸이 둘레 한 바퀴와 길이 1.2m"""
+    w, h = 128, 252; u, v = np.meshgrid(np.arange(w) / w, np.arange(h) / h); q = (v * 9 + u) % 1; d = np.abs(q - .5) * h / 9; e = np.clip(1.6 - np.abs(d - 0) * .55, 0, 1); im = np.asarray(neutral(tx('corrugated_iron', 256, crop=.16), .60, .8).resize((w, h))).astype(np.float32); st = noise(w, h, 5, 4, 77)[..., None]; im = im * (1 - .30 * np.clip(np.abs(d - 3.2) < 1.2, 0, 1)[..., None]) * (.86 + .22 * st); return Image.fromarray(np.clip(im, 0, 255).astype(np.uint8)), e
+m, h = spir(); put('spir', m, 1., h, 2.2, .5)
 put('linen', neutral(tx('rough_linen', 256, crop=.42), .62, 1.1), .40, k=5., ro=.62); put('sack', neutral(tx('hessian_230', 256, crop=.6), .56, 1.05, .4), .36, k=6., ro=.62)
 def tiled(im, n): a = np.asarray(im.resize((im.width // n, im.height // n), Image.LANCZOS)); return Image.fromarray(np.tile(a, (n, n, 1)))
 put('burlap', neutral(tiled(tx('hessian_230', 255), 3), .58, 1.0, .4), 1.1, k=4., ro=.62); put('vinyl', neutral(tx('fabric_leather_02', 256, crop=.7), .60, .8), .7, k=1.6, ro=.44)

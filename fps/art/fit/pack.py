@@ -16,7 +16,7 @@ j['p'] = put(X); j['nr'] = put(N); j['uv'] = put(np.round(np.clip(d['U'], 0, 1) 
 dc = f'{W}/{name}_dec.npz'                                                                          # 벽과 바닥에 붙은 얼룩, 금, 벗겨진 자리
 if os.path.exists(dc):
     q = np.load(dc); D = {'chunk': json.loads(str(q['chunk'])), 'n': len(q['P'])}; lo = q['P'].min(0); k = float((q['P'].max(0) - lo).max()); D['lo'], D['k'] = lo.round(4).tolist(), k; D['p'] = put(q['P'].astype(np.float32)); D['nr'] = put(np.column_stack([np.round(q['N'] * 127), np.zeros(len(q['N']))]).astype(np.int8)); D['uv'] = put(np.round(np.clip(q['U'], 0, 1) * 65535).astype(np.uint16)); D['u2'] = put(np.round(np.clip(q['V'], 0, 1) * 65535).astype(np.uint16)); D['c'] = put(np.round(np.clip(q['C'], 0, 1) * 255).astype(np.uint8)); D['ix'] = put(q['I'].astype(np.uint32)); j['dec'] = D
-j['gz'] = base64.b64encode(gzip.compress(b''.join(A), 9)).decode(); f = D_ = f'{ROOT}/data/map/{name}_fit.json'; json.dump(j, open(f, 'w'), separators=(',', ':')); print(name, '세간', os.path.getsize(f), '바이트, 점', len(P))
+j['gz'] = base64.b64encode(gzip.compress(b''.join(A), 9)).decode(); f = D_ = f'{ROOT}/data/map/{name}_fit.json'; open(f + '.tmp', 'w').write(json.dumps(j, separators=(',', ':'))); os.replace(f + '.tmp', f); print(name, '세간', os.path.getsize(f), '바이트, 점', len(P))
 # 걷는 자리
 os.makedirs(W + '/orig', exist_ok=True); o = f'{W}/orig/{name}.npz'; m = Map(name)
 if not os.path.exists(o): np.savez_compressed(o, d=m.nd, t=m.nt)

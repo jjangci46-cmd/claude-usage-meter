@@ -37,16 +37,18 @@ def put(b, m):
     b.tag = 'machine'; UP(); toolboard(b, -28.2, 1.5, -15.78, 0, 1.6, .8); workbench(b, -31.2, -15.42, 0, 1.6, .55, 5); hang(b, 'cal', .34, -30.0, 1.55, -15.785, 0); stool(b, -31.0, -14.7); ph(b, 'wooden_broom', -24.35, 0, -8.6, -90, r=rot(-90) @ rot(0, -7)); mopbucket_(b, -24.75, -7.6); [carton(b, -25.6 - i * .5, 0, -7.4, 6 * i, sd=i, op=i == 1) for i in range(2)]; ph(b, 'WetFloorSign_01', -26.5, 0, -10.0, 60); b.pop()
     b.tag = 'wcor'; UP(); [locker(b, -38.72, -20.4 + i * .97 - 1.0, 90, 3, ['#7f8f94', '#8a9a8e'][i % 2], op=1 if i else -1) for i in range(2)]; bench(b, -36.42 - .0, -15.4 - .9, -90, 1.4) if False else None; bin5(b, -38.7, -17.6, 90, '#2f4a66'); bin5(b, -38.7, -17.2, 90, '#7a5a24'); hang(b, 'post2', .42, -38.985, 1.55, -16.4, 90); hang(b, 'news', .32, -38.985, 1.5, -15.7, 90, tl=2); mopbucket_(b, -38.6, -11.2); ph(b, 'wooden_broom', -38.85, 0, -10.6, 90, r=rot(90) @ rot(0, -7)); b.pop()
     # ---- 탈의실 ----
-    b.tag = 'lock'; UP(); bench(b, 29.0, -9.25, 0, 1.8); bench(b, 30.2, -13.1, 0, 1.8) if False else None; pegs(b, 32.985, 1.65, -9.2, -90, 1.2, ('#3a4a5c', '#c06a1c', None, '#4a4a40'), 5); [boot(b, 28.4 + .12 * i, .0, -9.05 + .0, 170 + 9 * i, '#2a211a') for i in range(2)]; [shoes(b, 29.9 + .5 * i, -8.95, 200 + 30 * i, ['#26211c', '#3a4a5c'][i]) for i in range(2)]; b.push(29.35, .445, -9.25, 0); b.add(sheet(lambda u, v: ((u - .5) * .5, .012 + .05 * abs(sin(u * 5 + v * 7)) * (1 - v), (v - .5) * .34 + .06 * v * v), 12, 10), '#8a9aa0', .95, cell='linen'); clothhat(b, -.55, 0, 0, '#d8d4c8', 40); b.pop(); bin5(b, 24.55, -8.5 + .0, 90) if False else None; mirror(b, 32.985, 1.5, -13.6, -90); hang(b, 'post0', .46, 24.22, 1.55, -13.2, 90); trash(b, 32.6, -10.3, 6); ph(b, 'dirty_football', 25.9, .11, -10.4, 40); b.pop()
+    b.tag = 'lock'; UP(); bench(b, 29.0, -9.25, 0, 1.8); bench(b, 30.2, -13.1, 0, 1.8) if False else None; pegs(b, 32.985, 1.65, -9.2, -90, 1.2, ('#3a4a5c', '#c06a1c', None, '#4a4a40'), 5); [boot(b, 28.4 + .12 * i, .0, -9.05 + .0, 170 + 9 * i, '#2a211a') for i in range(2)]; [shoes(b, 29.9 + .5 * i, -8.95, 200 + 30 * i, ['#26211c', '#3a4a5c'][i]) for i in range(2)]; b.push(29.35, .445, -9.25, 0); b.add(sheet(lambda u, v: ((u - .5) * .5, .012 + .05 * abs(sin(u * 5 + v * 7)) * (1 - v), (v - .5) * .34 + .06 * v * v), 12, 10), '#8a9aa0', .95, cell='linen'); clothhat(b, -.55, 0, 0, '#d8d4c8', 40); b.pop(); bin5(b, 24.55, -8.5 + .0, 90) if False else None; mirror(b, 32.985, 1.5, -13.6, -90); hang(b, 'post0', .46, 24.22, 1.55, -13.2, 90); trash(b, 32.6, -10.3, 6); ph(b, 'dirty_football', 25.9, 0, -10.4, 40); b.pop()
     # ---- 화장실 ----
     b.tag = 'wc'; UP(); mopbucket_(b, 32.6, -17.9 + 1.6); ph(b, 'WetFloorSign_01', 27.6, 0, -17.8, -20); [ph(b, 'multi_cleaner_bottle', 29.4 + .13 * i, 0, -15.55, 30 * i) for i in range(2)]; ph(b, 'multi_cleaner_5_litre', 29.75, 0, -15.5, 12); paperbin(b, 25.35, -15.6); paperbin(b, 25.35, -25.6); b.pop()
     # ---- 공조실 ----
     b.tag = 'vent'; UP(); toolboard(b, 33.225, 1.5, -21.2, 90, 1.5, .8); workbench(b, 33.62, -19.4, 90, 1.7, .6, 11); [carton(b, 33.6, 0, -25.3 + i * .5, 90, sd=i + 3) for i in range(2)]; stepladder(b, 43.3, -23.6, -80); [filt(b, 43.75, .0, -13.2 - .12 * i) for i in range(5)]; b.pop()
+    ahu(b, 35.1, 37.3, -22.7, -18.5, 4.55, 6.46, 'ewsn', 1); ahu(b, 40.5, 42.7, -16.7, -11.7, 4.55, 6.46, 'ewn' + 's', 4)
+    ducts(b)
     # ---- 전기실, 뒷길 ----
     b.tag = 'elec'; table(b, -31.75, -52.9, -90, 1.2, .6); b.push(-31.75, .742, -52.9, -90); phone(b, -.35, -.1, 10); b.add(flat(.30, .42, .05, .004, .02, 3), cell='doc0', full=True, ro=.85); mug(b, .35, .05, '#c9b27a'); desk_lamp(b, .45, -.2, -20); b.pop(); foldchair(b, -32.35, -52.85, 80); hang(b, 'post1', .7, -31.215, 1.5, -52.6, -90); rubbermat(b, -36.4, -50.35, 0, 4.4, .8); [clothhat(b, -31.45, 1.1 if False else .0, -51.9, '#c9a020')] if False else None; ph(b, 'WetFloorSign_01', -38.9, 0, -50.2, 70) if False else None
     b.tag = 'svc'; [cablereel(b, x, -51.35, r) for x, r in ((-19.0 + 2.2, .42), (12.4, .36))]; [paintcan(b, 5.6 + .2 * i, 0, -51.6, ['#6d7377', '#8a6a24', '#5a2420'][i]) for i in range(3)]; stepladder(b, 1.6, -51.45, 90); [carton(b, -9.4 + .5 * i, 0, -51.45, 8 * i, sd=i + 20, op=i == 0) for i in range(2)]; mopbucket_(b, 27.9, -51.4)
     # ---- 펌프실 ----
-    b.tag = 'pump'; b.cut = [dict(lo=[31.5, .15, -53.97], hi=[36.4, 2.66, -52.05], mat=['sdoor', 'pipered', 'dsteel', 'pipe'])]
+    b.tag = 'pump'; b.cut = getattr(b, 'cut', []) + [dict(lo=[31.5, .15, -53.97], hi=[36.4, 2.66, -52.05], mat=['sdoor', 'pipered', 'dsteel', 'pipe'])]
     pump(b, 32.45, -52.72); pump(b, 35.2, -52.72, k=1)
     for y, r, c in ((2.36, .085, '#a8231a'),): b.add(tube([(30.0, y, -53.62), (38.6, y, -53.62)], r, 20), c, .38, .1); [flange(b, q, y, -53.62, .14, 'x') for q in (31.2, 34.0, 36.9)]; [b.add(tube([(q, 2.88, -53.62 - .11), (q, y - .10, -53.62 - .11), (q, y - .11, -53.62), (q, y - .10, -53.62 + .11), (q, 2.88, -53.62 + .11)], .008, 6), ST, .4, .7) for q in (30.4, 32.0, 34.6, 37.6)]
     b.add(tube([(38.0, 2.36, -53.62), (38.25, 2.36, -53.6), (38.42, 2.30, -53.55), (38.5, 2.15, -53.5), (38.5, 1.7, -53.5)], .06, 16, 14), '#a8231a', .38, .1) if False else None
@@ -56,6 +58,13 @@ def put(b, m):
     b.tag = 'wait'; b.push(0, 1.1, 0); hang(b, 'cal', .36, 12.385, 1.55, -30.4, -90, curl=.02); hang(b, 'post2', .42, 4.415, 1.55, -32.2, 90); trash(b, 12.05, -33.4, 4); b.pop()
     b.tag = 'shop'; UP(); [carton(b, 2.9, .33 * i, -2.0, 4 + 6 * i, sd=i + 30, lab='coffee') for i in range(2)]; b.pop()
     rounds(b, m)
+def ducts(b):
+    """네모난 바람 통로를 걷어 내고 둥근 통로를 단다. 공조실 두 줄, 맞이방 천장 위 세 줄(뜯긴 천장으로 보인다)"""
+    b.tag = 'duct'; D = ['duct']; b.cut = getattr(b, 'cut', []) + [dict(lo=[33.7, 6.8, -25.3], hi=[42.1, 7.6, -10.7], mat=D), dict(lo=[-24, 7.6, -23.4], hi=[24, 8.2, -10.3], mat=D), dict(lo=[9.1, 5.7, -19.3], hi=[13.95, 7.72, -16.1], mat=D), dict(lo=[35.4, 6.4, -21.4], hi=[37., 6.95, -19.8], mat=D), dict(lo=[40.8, 6.4, -15.], hi=[42.4, 6.95, -13.4], mat=D)]
+    rduct(b, [(36.2, 7.20, -20.9), (36.2, 7.20, -11.2), (40.7, 7.20, -11.2)], .27, hang=7.9); rduct(b, [(33.8, 7.20, -24.8), (41.6, 7.20, -24.8), (41.6, 7.20, -13.8)], .30, hang=7.9)
+    for x, z, y in ((36.2, -20.6, 6.95), (41.6, -14.2, 6.92)): b.add(lathe([(.46, 6.44 - y), (.46, 6.52 - y), (.24, 6.80 - y), (.24, 7.0 - y)], 24).mv(x, y, z), '#8f9698', .45, .5, cell='galv'); b.add(lathe([(.50, 6.44 - y), (.50, 6.475 - y), (.44, 6.475 - y)], 24).mv(x, y, z), '#6f7779', .45, .5)
+    for z in (-22.9, -10.8): rduct(b, [(-23.9, 7.90, z), (23.9, 7.90, z)], .17, seg=2.4, n=16)
+    rduct(b, [(-23.9, 7.90, -17.6), (9.3, 7.90, -17.6)], .17, seg=2.4, n=16); rduct(b, [(13.9, 7.90, -17.6), (23.9, 7.90, -17.6)], .17, seg=2.4, n=16); rduct(b, [(9.9, 7.52, -17.75), (12.6, 6.02, -17.45)], .17, seg=1.6, n=18)
 def rounds(b, m): b.extra = dict(getattr(b, 'extra', {}))
 def keybox_(b, *a): import put_yard; put_yard.keybox(b, *a)
 def mopbucket_(b, x, z): import put_yard; put_yard.mopbucket(b, x, z)
@@ -76,3 +85,17 @@ def bucketmetal(b, x, z): b.add(lathe([(0, .012), (.10, .012), (.105, .02), (.14
 def ctrl(b, x, y, z, a):
     """펌프 조작반"""
     with b.push(x, y - .4, z, a): b.add(box(.7, 1.0, .24, .008, 0, .5, .12), '#a9aea8', .42, .2, cell='metal'); b.add(box(.66, .96, .012, .004, 0, .5, .246), '#b3b8b2', .4, .2, cell='metal'); [gaugeon(b, -.18 + .18 * i, .84, .262, 0, 1) for i in range(3)]; [[(b.add(cyl(.016, .014, 14, b=.003, ax='z').mv(-.2 + .2 * i, .62 - .13 * j, .252), [['#1f7a3c', '#a3180e', '#c99a1c'], ['#a3180e', '#1f7a3c', '#1c1c1e']][j % 2][i], .25)) for i in range(3)] for j in range(3)]; b.add(quad(.20, .13, .14, .16, .2535), '#ffffff', .4, cell='bio', full=True); b.add(box(.02, .10, .02, .004, .29, .5, .26), ST, .3, .8); b.add(tube([(0, 1.0, .1), (0, 2.2, .1)], .02, 8), '#8f938f', .5, .6); b.solid(.7, 1.0, .25, 0, 0, .12, 'steel', False)
+def ahu(b, x0, x1, z0, z1, y0, y1, sides='ewsn', sd=0):
+    """공조기 상자의 겉: 모서리 틀, 판 이음, 점검문과 손잡이, 압력계, 이름표"""
+    r = np.random.RandomState(sd); c = '#8b9294'; e_ = .045
+    for (x, z) in ((x0, z0), (x0, z1), (x1, z0), (x1, z1)): b.add(box(e_ * 1.6, y1 - y0, e_ * 1.6, .008, x, (y0 + y1) / 2, z), '#6f7779', .45, .5, cell='galv')
+    for y in (y0 + .02, y1 - .02): [b.add(box(x1 - x0, e_ * 1.3, e_ * 1.3, .008, (x0 + x1) / 2, y, z), '#6f7779', .45, .5, cell='galv') for z in (z0, z1)]; [b.add(box(e_ * 1.3, e_ * 1.3, z1 - z0, .008, x, y, (z0 + z1) / 2), '#6f7779', .45, .5, cell='galv') for x in (x0, x1)]
+    for s, (cx, cz, w, a) in dict(e=(x1, (z0 + z1) / 2, z1 - z0, 90), w=(x0, (z0 + z1) / 2, z1 - z0, -90), s=((x0 + x1) / 2, z1, x1 - x0, 0), n=((x0 + x1) / 2, z0, x1 - x0, 180)).items():
+        if s not in sides: continue
+        n = max(1, round(w / 1.1)); pw = w / n
+        with b.push(cx, 0, cz, a):
+            for i in range(n):
+                x = -w / 2 + (i + .5) * pw; i and b.add(box(.035, y1 - y0 - .08, .018, .003, x - pw / 2, (y0 + y1) / 2, .006), '#7a8284', .45, .5, cell='galv'); dr = r.rand() < .6 and pw > .8; h = min(1.5, y1 - y0 - .3)
+                if dr:
+                    b.add(box(pw - .16, h, .030, .008, x, y0 + .12 + h / 2, .010), c, .42, .35, cell='metalw'); b.add(box(pw - .13, h + .03, .012, .003, x, y0 + .12 + h / 2, .004), '#1b1d1e', .8); [(b.add(box(.05, .11, .02, .005, x + (pw / 2 - .13), y0 + .12 + h * q, .034), '#2a2c2d', .45), b.add(cyl(.014, .05, 10, ax='z').mv(x + (pw / 2 - .13), y0 + .12 + h * q, .03), ST, .3, .8), b.add(box(.13, .026, .016, .005, x + (pw / 2 - .17), y0 + .12 + h * q, .078), ST, .3, .8)) for q in (.25, .75)]; [b.add(cyl(.012, .11, 9, x=x - (pw / 2 - .085), y=y0 + .07 + h * q, z=.03), '#4a4e50', .4, .7) for q in (.18, .82)]; b.add(quad(.16, .10, x - .05, y0 + h * .78, .0262), '#ffffff', .4, cell='bio', full=True) if i % 2 else gaugeon(b, x - .05, y0 + h * .74, .040, 0, i % 2)
+                else: b.add(quad(.11, .16, x, y0 + (y1 - y0) * .72, .006), '#ffffff', .6, cell=f'doc{(i * 3 + sd) % 8}', full=True); [b.add(cyl(.007, .006, 6, ax='z').mv(x + u * (pw / 2 - .05), y0 + v, 0), '#4a4e50', .4, .7) for u in (-1, 1) for v in np.arange(.15, y1 - y0 - .1, .35)]

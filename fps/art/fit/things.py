@@ -261,7 +261,7 @@ def tirepile(b, x=0, z=0, n=4, sd=0, r=.31):
     for i in range(n): q = np.random.RandomState(sd + i); tyre(b, x + q.uniform(-.03, .03), y, z + q.uniform(-.03, .03), r); y += .185
     b.push(x, 0, z).solid(2 * r * .92, y, 2 * r * .92, mat='rubber').shade(1.7 * r, 1.7 * r, m=.2).pop()
 def tyre(b, x, y, z, r=.31, w=.185, R=None):
-    L = [(r * .60, .012), (r * .86, 0), (r * .96, .012), (r, .036)]; L = L + [(r, w * .32), (r * .975, w * .35), (r, w * .38), (r, w * .62), (r * .975, w * .65), (r, w * .68)] + [(q, w - h) for q, h in L[::-1]] + [(r * .72, w * .5), (r * .60, .012)]; m = thin(lathe(L, 18), .0045); m = m if R is None else m.mv(r=R); b.add(m.mv(x, y, z), '#1d1d1e', .85, cell='conc')
+    L = [(r * .60, .012), (r * .86, 0), (r * .96, .012), (r, .036)]; L = L + [(r, w * .47), (r * .97, w * .5), (r, w * .53)] + [(q, w - h) for q, h in L[::-1]] + [(r * .60, .012)]; m = thin(lathe(L, 18), .0045); m = m if R is None else m.mv(r=R); b.add(m.mv(x, y, z), '#1d1d1e', .85, cell='conc')
 def jackstand(b, x, z): b.add(cyl(.02, .30, 10, y=.05, x=x, z=z), '#8a2a1e', .45, .3); [b.add(tube([(x, .22, z), (x + .13 * cos(t), .01, z + .13 * sin(t))], .010, 6), '#8a2a1e', .45, .3) for t in (.8, 2.4, 3.9, 5.5)]; b.add(box(.08, .02, .04, .004, x, .355, z), '#8a2a1e', .45, .3)
 def worklight(b, x=0, z=0, a=0):
     with b.push(x, 0, z, a): [b.add(tube([(0, .9, 0), (.32 * cos(t), .01, .32 * sin(t))], .011, 7), '#c9a21c', .4, .3) for t in (.5, 2.6, 4.7)]; b.add(cyl(.013, .62, 9, y=.85), '#2b2d2e', .4, .5); b.add(box(.52, .03, .03, .004, 0, 1.46, 0), '#c9a21c', .4, .3); [(b.add(box(.20, .15, .07, .008, e * .15, 1.38, .03).mv(), '#2b2d2e', .5), b.add(quad(.17, .12, e * .15, 1.38, .0665), '#ffffff', .12, cell='hdl', full=True)) for e in (-1, 1)]; b.solid(.1, 1.5, .1, mat='steel', walk=False)
@@ -398,7 +398,7 @@ def acunit(b, x=0, y=0, z=0, a=0, n=1, c='#c4c4bc'):
     with b.push(x, y, z, a):
         w, h, d = .86, .64 * n + .02, .32; b.add(box(w, h, d, .012, 0, .12 + h / 2, 0), c, .42, .1, cell='metalw'); [b.add(box(.06, .12, d + .1, .006, e * .30, .06, 0), '#6a6c6a', .6, .4, cell='metalw') for e in (-1, 1)]
         for k in range(n):
-            cy = .12 + .33 + k * .64; b.add(cyl(.245, .004, 30, ax='z').mv(-.12, cy, d / 2), '#101112', .8); [b.add(tube([(-.12 + r * cos(t), cy + r * sin(t), d / 2 + .014 - .0 * r) for t in np.linspace(0, TAU, 19)[:-1]], .0032, 3, closed=True), c, .45, .3) for r in (.07, .13, .19, .245)]; [b.add(tube([(-.12, cy, d / 2 + .016), (-.12 + .248 * cos(t), cy + .248 * sin(t), d / 2 + .012)], .0032, 3, cap=False), c, .45, .3) for t in np.linspace(0, TAU, 9)[:-1]]
+            cy = .12 + .33 + k * .64; b.add(cyl(.245, .004, 30, ax='z').mv(-.12, cy, d / 2), '#101112', .8); [b.add(tube([(-.12 + r * cos(t), cy + r * sin(t), d / 2 + .014 - .0 * r) for t in np.linspace(0, TAU, 15)[:-1]], .0032, 3, closed=True), c, .45, .3) for r in (.08, .165, .245)]; [b.add(tube([(-.12, cy, d / 2 + .016), (-.12 + .248 * cos(t), cy + .248 * sin(t), d / 2 + .012)], .0032, 3, cap=False), c, .45, .3) for t in np.linspace(0, TAU, 9)[:-1]]
             for i in range(3): b.add(sheet(lambda u, v, i=i: (-.12 + (.04 + .19 * v) * cos(i * 2.09 + (u - .5) * 1.1), cy + (.04 + .19 * v) * sin(i * 2.09 + (u - .5) * 1.1), d / 2 + .004 + (u - .5) * .01), 4, 2, two=False), '#3a3d3e', .5)
             [b.add(box(.10, .005, .006, .001, .32, cy - .22 + i * .05, d / 2 + .002), '#5a5d5c', .5) for i in range(9)]
         b.add(tube([(.43, .30, -.05), (.50, .30, -.05), (.52, .22, -.06), (.52, .04, -.10), (.52, .02, -.5)], .020, 6, 10), '#c9c6b8', .7); b.add(tube([(.43, .24, -.02), (.47, .22, -.02), (.48, .03, -.04), (.60, .015, -.5)], .008, 5, 9), '#2a2b2c', .6); b.solid(w, h + .12, d, mat='steel').shade(w, d, m=.3)
@@ -482,3 +482,20 @@ def dumpster(b, x, z, a=0, c='#3a5a78', y=0):
         sec = [(-.62, .16), (.55, .16), (.72, 1.02), (.72, 1.10), (-.66, 1.22), (-.66, 1.14)]; b.add(extrude(sec, 1.70, .012).mv(r=rot(-90)), c, .5, .2, cell='metalw'); [b.add(box(.05, .90, 1.36, .006, u, .62, .02), c, .5, .2, cell='metalw') for u in (-.80, -.27, .27, .80)]; b.add(box(.84, .035, 1.46, .012, -.43, 1.19, .02).mv(r=rot(0, 0)), '#1f2224', .6); b.add(box(.84, .035, 1.46, .012, 0, 0, .73).mv(r=rot(0, -68)).mv(.43, 1.20, -.70), '#1f2224', .6); [b.add(cyl(.075, .04, 14, b=.008, ax='x').mv(e * .70 - .02, .075, f * .50), '#19191a', .7) for e in (-1, 1) for f in (-1, 1)]; [b.add(pillow(.55, .34, .45, .4, 8, 7).mv(.42 + .1 * i, 1.0, .1 - .3 * i, rot(40 * i)), '#1a1b1d', .35) for i in range(2)]; b.solid(1.7, 1.2, 1.38, mat='steel').shade(1.7, 1.3, m=.35, k=.8)
 def trashpile(b, x, z, a=0, n=5, sd=0, y=0):
     with b.push(x, y, z, a): r = np.random.RandomState(sd); [b.add(pillow(.52, .40, .44, .42, 9, 8).mv(r.uniform(-.5, .5), .0 if i < 3 else .28, r.uniform(-.25, .25), rot(r.uniform(0, 360))), ['#1b1c1e', '#c9c6ba', '#1b1c1e', '#2c4a66'][r.randint(4)], .4) for i in range(n)]; [carton(b, .75 + .1 * i, .3 * i, .0, 20 * i, .40, .28, .30, sd=i) for i in range(2)]; b.solid(1.3, .5, .8, mat='rubber').shade(1.2, .7, m=.2)
+def rduct(b, pts, r, c='#9aa1a3', hang=None, seg=1.2, n=22, ends=(1, 1)):
+    """둥근 나선 바람 통로. pts 는 꺾이는 점들, hang 은 매단 천장 높이. 1.2m 마다 이음 고리가 있다"""
+    Q = [A(*p) for p in pts]; R = r * 1.5; t = np.linspace(0, TAU, n + 1)
+    def tub(p, q, cell='spir'):
+        d = q - p; L = np.linalg.norm(d); d = d / L; up = A(0, 1, 0) if abs(d[1]) < .9 else A(1, 0, 0); u = np.cross(up, d); u /= np.linalg.norm(u); v = np.cross(d, u); N = [u * cos(a) + v * sin(a) for a in t]; P = [p + k * r for k in N] + [q + k * r for k in N]; T = [(a / TAU, 0) for a in t] + [(a / TAU, L / 1.2) for a in t]; w = n + 1; return Mesh(P, N + N, T, [z for j in range(n) for z in ((j, j + 1, j + w + 1), (j, j + w + 1, j + w))])
+    def ring(p, d, k=.013, w=.035):
+        d = d / np.linalg.norm(d); up = A(0, 1, 0) if abs(d[1]) < .9 else A(1, 0, 0); u = np.cross(up, d); u /= np.linalg.norm(u); v = np.cross(d, u); m = lathe([(r - .004, -w / 2), (r + k, -w / 2), (r + k, w / 2), (r - .004, w / 2)], n); b.add(m.mv(*p, np.stack([u, d, np.cross(u, d)], 1)), c, .42, .55, cell='flat')
+    m = len(Q); cut = [0] + [R] * (m - 2) + [0]
+    for i in range(m - 1):
+        d = Q[i + 1] - Q[i]; L = np.linalg.norm(d); d = d / L; p, L2 = Q[i] + d * cut[i], L - cut[i] - cut[i + 1]; k = max(1, round(L2 / seg)); [b.add(tub(p + d * L2 * j / k, p + d * L2 * (j + 1) / k), c, .42, .55, cell='spir', full=True) for j in range(k)]; [ring(p + d * L2 * j / k, d) for j in range(k + 1)]
+        if hang is not None and abs(d[1]) < .3:
+            for j in range(0, k, 2):
+                e = p + d * L2 * (j + .5) / k; s_ = np.cross(d, [0, 1, 0]); s_ /= np.linalg.norm(s_); y = hang - e[1]; b.add(tube([e + s_ * (r + .012) * cos(a) + A(0, 1, 0) * (r + .012) * sin(a) for a in np.linspace(pi, TAU, 13)], .010, 4), '#6f7779', .5, .6); [b.add(tube([e + s_ * g * (r + .012), e + s_ * g * (r + .012) + A(0, y, 0)], .006, 5, cap=False), '#6f7779', .5, .6) for g in (-1, 1)]
+        if i < m - 2:                                                                                 # 다섯 마디로 꺾인다
+            d2 = Q[i + 2] - Q[i + 1]; d2 = d2 / np.linalg.norm(d2); o = Q[i + 1] - d * R + d2 * R; W = [o - d2 * R * cos(a) + d * R * sin(a) for a in np.linspace(0, pi / 2, 7)]; b.add(tube(W, r, n, cap=False), c, .42, .55, cell='galv'); [ring(W[j], W[j + 1] - W[j - 1], .006, .014) for j in range(1, 6)]
+    for i, e in ((0, ends[0]), (-1, ends[1])):
+        if e: d = Q[1] - Q[0] if i == 0 else Q[-2] - Q[-1]; d = d / np.linalg.norm(d); b.add(tube([Q[i], Q[i] + d * .004], r, n), '#5a6062', .5, .5)

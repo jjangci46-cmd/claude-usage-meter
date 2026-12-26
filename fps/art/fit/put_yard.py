@@ -6,7 +6,7 @@ def desk_at(b, i): M = b.map.ats('metal_office_desk')[i]; return M[0, 3], M[2, 3
 def put(b, m):
     D = lambda i, **k: (lambda q: deskset(b, x=q[0], z=q[1], a=q[2], **k))(desk_at(b, i))
     # ---- 사무동 문틀, 문패, 창 ----
-    b.err = .0026; b.tag = 'frames'
+    b.err = .0034; b.tag = 'frames'
     for x, z, a, n, hg in ((34.8, -31.325, 90, None, 1), (29.1, -30.195, 90, 7, -1), (18.125, -25.2, 0, 4, -1), (24.125, -25.2, 0, 3, 1), (30.825, -25.2, 0, 5, 1), (19.725, -22.8, 0, 0, -1), (24.325, -22.8, 0, 1, 1), (31.625, -22.8, 0, 2, -1), (37.025, -22.8, 0, 6, 1), (21.6, -18.525, 90, None, 1), (26.9, -18.125, 90, None, 1), (34.4, -15.525, 90, None, 1)):
         with b.push(x, 0, z, a): doorframe(b, 1.05, 2.12, .15, TR, hinge=hg, stop=False, jt=.012)
         if n is not None:                                                                            # 문패는 복도 쪽 벽에
@@ -50,14 +50,14 @@ def put(b, m):
     [wiremold(b.push(x, 0, z, a), [(-L / 2, 2.55, 0), (L / 2, 2.55, 0)]) and None or b.pop() for x, z, a, L in ()]
     b.tag = 'guard'; guard(b)
     b.tag = 'hall_of'; hallroom(b)
-    b.err = .0040; b.tag = 'garage'; garage(b)
+    b.err = .0050; b.tag = 'garage'; garage(b)
     b.tag = 'hall'; hallstuff(b)
-    b.err = .010; b.tag = 'roof'; roofs(b)
-    b.err = .0040
-    b.err = .0045; b.tag = 'gate'; gate(b); cars.yard(b, m)
+    b.err = .013; b.tag = 'roof'; roofs(b)
+    b.err = .0050
+    b.err = .0052; b.tag = 'gate'; gate(b); cars.yard(b, m)
 def gate(b):
     """정문 밖 길가"""
-    convex(b, -8.7, .6, 60); clothesbin(b, -13.6, .95, 0); trashpile(b, -15.4, 1.0, 6, 6, 2); [cone(b, x, z, 20 * i) for i, (x, z) in enumerate(((6.9, 2.4), (7.3, 3.4), (7.1, 4.6)))]; cone(b, 8.2, 5.4, 130, fallen=True); dumpster(b, 11.4, 1.35, 0); bicycle(b, 9.0, .6, 88); [pallet(b, 13.7, .145 * i, 1.4, 5 * i) for i in range(3)]; carton(b, 12.7, 0, .8, 12, op=True, sd=90)
+    convex(b, -8.7, .6, 60); clothesbin(b, -13.6, .95, 0); trashpile(b, -15.4, 1.0, 6, 6, 2); [cone(b, x, z, 20 * i) for i, (x, z) in enumerate(((6.9, 2.4), (7.3, 3.4), (7.1, 4.6)))]; cone(b, 8.2, 5.4, -40, fallen=True); dumpster(b, 11.4, 1.35, 0); bicycle(b, 9.0, .6, 88); [pallet(b, 13.7, .145 * i, 1.4, 5 * i) for i in range(3)]; carton(b, 12.7, 0, .8, 12, op=True, sd=90)
 def lowtray(b, x, z): b.add(lathe([(0, .004), (.045, .004), (.055, .022), (.060, .024), (.056, .016), (0, .010)], 20).mv(x, 0, z), '#8a9aa0', .15); [b.add(cyl(.004, .03, 6).mv(r=rot(i * 70, 80)).mv(x + .015 * i - .02, .014, z), '#d8d0c0', .9) for i in range(3)]
 def shoesafe(b, x, z, a): [boot(b.push(x, .008, z, a), e * .06, 0, 0, 4 * e, '#3a2a1c') or b.pop() for e in (-1, 1)]
 def umbrella(b, x, z):

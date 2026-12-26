@@ -131,6 +131,11 @@ def pillow(w, h, d, e=.45, nu=10, nv=8, puff=1.):
         def f(u, v, s=s): x, z = u * 2 - 1, 1 - v * 2; k = (max(0, 1 - abs(x) ** 3) * max(0, 1 - abs(z) ** 3)) ** e; q = 1 - .06 * (1 - abs(x) ** 2) * abs(z) - .0; return x * w / 2 * (1 - .05 * z * z), s * h / 2 * k * puff + h / 2, z * d / 2 * (1 - .05 * x * x)
         m = sheet(f, nu, nv, two=False); m = Mesh(m.P, m.N, m.T, m.I) if s > 0 else Mesh(m.P, -m.N, m.T, m.I[:, ::-1]); L.append(m)
     return cat(L)
+def slab(w, t, d, r=.05):
+    """개어 놓은 천: 네 귀가 둥글고 가장자리가 반원으로 접힌 납작한 판"""
+    e = t * .42; X, Z_ = w / 2 - e - r, d / 2 - e - r; O = [(sx * X + r * cos(radians(a)), sz * Z_ + r * sin(radians(a)), cos(radians(a)), sin(radians(a))) for sx, sz, a0 in ((1, 1, 0), (-1, 1, 90), (-1, -1, 180), (1, -1, 270)) for a in (a0, a0 + 45, a0 + 90)]; n = len(O); P, T = [], []
+    for a in (-75, -25, 25, 70): c, q = e * cos(radians(a)), t / 2 * (1 + sin(radians(a))); P += [(x + u * c, q, z + v * c) for x, z, u, v in O]; T += [(.5 + (x + u * (c + max(0, -a) * .0006)) / w * .94, .5 - (z + v * (c + (e * 1.4 if a < 0 else 0))) / d * .80) for x, z, u, v in O]
+    P.append((0, t * 1.0, 0)); T.append((.5, .5)); I = [q for k in range(3) for j in range(n) for a, b in [(k * n + j, k * n + (j + 1) % n)] for q in ((a, b + n, b), (a, a + n, b + n))] + [(3 * n + j, 4 * n, 3 * n + (j + 1) % n) for j in range(n)]; return smooth(P, I, T, 80)
 def thin(m, e):
     """겉모양이 e(m) 넘게 달라지지 않는 만큼 삼각형을 줄인다. 점은 있던 것 가운데 고르므로 법선과 무늬 자리는 그대로다"""
     import meshoptimizer as mo; P = m.P.astype(np.float32).copy(order='C'); ix = m.I.astype(np.uint32).reshape(-1).copy(); ext = float((P.max(0) - P.min(0)).max()) or 1.; dst = np.zeros_like(ix); n = int(mo.simplify(dst, ix, P, target_index_count=36, target_error=float(e / ext)))

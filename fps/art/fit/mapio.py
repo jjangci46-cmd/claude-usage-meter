@@ -35,7 +35,7 @@ class Map:
     def write(s, blobs={}, raw=None):
         """blobs: {(시작, 개수): 배열} 을 제자리에 다시 쓴다"""
         for q, arr in blobs.items(): bb = arr.tobytes(); s.b[q[0]:q[0] + len(bb)] = bb
-        s.j['gz'] = base64.b64encode(gzip.compress(bytes(s.b), 9)).decode(); json.dump(s.j, open(D + s.n + '.json', 'w'), separators=(',', ':')); print('씀', s.n, os.path.getsize(D + s.n + '.json'))
+        s.j['gz'] = base64.b64encode(gzip.compress(bytes(s.b), 9)).decode(); open(D + s.n + '.json.tmp', 'w').write(json.dumps(s.j, separators=(',', ':'))); os.replace(D + s.n + '.json.tmp', D + s.n + '.json'); print('씀', s.n, os.path.getsize(D + s.n + '.json'))
 class Rays:
     """embree 광선"""
     def __init__(s, V, F):
