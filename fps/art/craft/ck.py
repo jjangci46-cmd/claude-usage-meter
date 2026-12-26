@@ -64,9 +64,9 @@ def box(w, h, d, at=(0, 0, 0), m=None, r=.008):
             for z in (-1, 1): q = {0: x, 1: y, 2: z}; tri(g(0, x, q), g(1, y, q), g(2, z, q))
     return piece(V + np.array(at), T, m, n=N)
 def bar(a, b, w, h, m, r=.004): M, l = seg(a, b); return xf(box(w, h, l, m=m, r=r), M)
-def lathe(P, m, sg=24, ax='z', at=(0, 0, 0), deg=38, arc=TAU, a0=0): # P: (반지름, 축 자리) 줄
+def lathe(P, m, sg=24, ax='z', at=(0, 0, 0), deg=38, arc=TAU, a0=0, keep=0): # P: (반지름, 축 자리) 줄. keep 이면 적은 차례 그대로(바깥→안 이면 축 쪽을 본다)
     P = np.array(P, float); n = len(P); full = abs(arc - TAU) < 1e-6; k = sg if full else sg + 1; V = []
-    if (np.diff(P[:, 1]) * (P[1:, 0] + P[:-1, 0])).sum() < 0: P = P[::-1]
+    if not keep and (np.diff(P[:, 1]) * (P[1:, 0] + P[:-1, 0])).sum() < 0: P = P[::-1]
     for i in range(k): a = a0 + arc * i / sg; V += [(r * math.cos(a), r * math.sin(a), z) for r, z in P]
     T = []
     for i in range(sg):

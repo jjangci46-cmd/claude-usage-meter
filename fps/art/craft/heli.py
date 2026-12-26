@@ -2,7 +2,7 @@
 from ck import *
 TINY[0] = .024
 BODY = '#3c3e35'; P0 = mat(BODY, .72, .05, PAINT); SK = mat(BODY, .72, .05, SKIN); DK = mat('#2b2d28', .7, .1, PAINT); BK = mat('#141516', .7, 0, RUB); BL = mat('#26272a', .62, .1, PAINT); AL = mat('#8f9396', .38, .9, METAL); ST = mat('#55585b', .45, .85, METAL); CH = mat('#c4c8cc', .16, 1, METAL); TI = mat('#4a4640', .5, .8, METAL); RB = mat('#111213', .85, 0, RUB)
-INN = '#7f8580'; I0 = mat(INN, .58, .05, PAINT); I1 = mat('#6c726e', .6, .05, PAINT); QL = mat('#6f746c', .92, 0, QUILT); FL = mat('#5a5f60', .85, .1, GRIT); CL = mat('#666b69', .92, 0, CLOTH); WB = mat('#8a8054', .9, 0, CLOTH); BKW = mat('#1b1c1d', .9, 0, CLOTH); IA = mat('#a2a6a8', .36, .85, METAL); PN = mat('#1f2123', .55, .1, PAINT); LM = FOAM
+INN = '#979c95'; I0 = mat(INN, .58, .05, PAINT); I1 = mat('#858a84', .6, .05, PAINT); QL = mat('#8b8f84', .92, 0, QUILT); FL = mat('#5a5f60', .85, .1, GRIT); CL = mat('#737876', .92, 0, CLOTH); WB = mat('#8a8054', .9, 0, CLOTH); BKW = mat('#1b1c1d', .9, 0, CLOTH); IA = mat('#a2a6a8', .36, .85, METAL); PN = mat('#1f2123', .55, .1, PAINT); LM = FOAM
 def pch(X, Y): # 넘치지 않는 부드러운 잇기
     X, Y = np.array(X, float), np.array(Y, float); o = np.argsort(X); X, Y = X[o], Y[o]; h = np.diff(X); d = np.diff(Y) / h; m = np.zeros(len(X)); w1, w2 = 2 * h[1:] + h[:-1], h[1:] + 2 * h[:-1]; s = d[:-1] * d[1:] > 0; m[1:-1][s] = (w1 + w2)[s] / (w1[s] / d[:-1][s] + w2[s] / d[1:][s]); m[0], m[-1] = d[0], d[-1]
     def f(x): i = np.clip(np.searchsorted(X, x) - 1, 0, len(h) - 1); t = (x - X[i]) / h[i]; return (1 + 2 * t) * (1 - t) ** 2 * Y[i] + t * (1 - t) ** 2 * h[i] * m[i] + t * t * (3 - 2 * t) * Y[i + 1] + t * t * (t - 1) * h[i] * m[i + 1]
@@ -122,9 +122,7 @@ def outside(c):
     c.put('hull', P)
 def wheel(x, y, z, r, w, e, s=0):
     h = w / 2; t = lathe([(r * .55, -h * .72), (r * .60, -h * .92), (r * .74, -h), (r * .88, -h * .92), (r * .97, -h * .62), (r * .985, -h * .40), (r * .965, -h * .38), (r * .965, -h * .32), (r * .995, -h * .30), (r, -h * .06), (r * .975, -h * .05), (r * .975, h * .05), (r, h * .06), (r * .995, h * .30), (r * .965, h * .32), (r * .965, h * .38), (r * .985, h * .40), (r * .97, h * .62), (r * .88, h * .92), (r * .74, h), (r * .60, h * .92), (r * .55, h * .72)], RB, 20 if s else 30, 'x', (x, y, z), 40); o = [t]
-    for q in (-1, 1): o += [lathe([(0, q * h * .52), (r * .16, q * h * .52), (r * .20, q * h * .34), (r * .40, q * h * .30), (r * .50, q * h * .66), (r * .57, q * h * .74), (r * .58, q * h * .60)], P0, 16 if s else 24, 'x', (x, y, z), 40)] + ([] if s else [bolt((x + q * h * .32, y + r * .30 * math.cos(a), z + r * .30 * math.sin(a)), (q, 0, 0), ST, .011, .010) for a in np.linspace(0, TAU, 8, endpoint=False)])
-    for q in o[1:]:
-        if 'v' in q and len(q['v']) and False: pass
+    for q in (-1, 1): L = [(r * .57, q * h * .74), (r * .50, q * h * .66), (r * .40, q * h * .30), (r * .20, q * h * .34), (r * .16, q * h * .52), (0, q * h * .52)]; o += [lathe(L if q > 0 else L[::-1], P0, 16 if s else 24, 'x', (x, y, z), 40, keep=1)] + ([] if s else [bolt((x + q * h * .32, y + r * .30 * math.cos(a), z + r * .30 * math.sin(a)), (q, 0, 0), ST, .011, .010) for a in np.linspace(0, TAU, 8, endpoint=False)])
     return o
 def rotor(c): # 돌개 머리. 원점은 축 위 (0, 3.98, .05)
     P = [lathe([(.17, -.72), (.15, -.60), (.115, -.50), (.115, -.16), (.16, -.12), (.17, -.07)], CH, 24, 'y'), lathe([(0, .16), (.06, .155), (.10, .12), (.20, .10), (.23, .07), (.23, -.06), (.20, -.09), (.1, -.10)], TI, 24, 'y', deg=35), lathe([(.20, -.33), (.27, -.32), (.29, -.29), (.29, -.25), (.26, -.22), (.17, -.21)], TI, 28, 'y', deg=35), lathe([(.19, -.42), (.25, -.41), (.27, -.38), (.26, -.345), (.18, -.34)], DK, 28, 'y', deg=35), torus(.075, .016, (0, .17, 0), DK, 'y', 16, 6)]
@@ -244,7 +242,7 @@ def cockpit(c):
     P += [box(.30, .40, .95, (0, fl + .20, 2.98), PN, .02), box(.28, .012, .90, (0, fl + .405, 2.98), mat('#121314', .5, .1, PAINT), .004)]; rng = np.random.default_rng(3)
     for i in range(6):
         for j in range(3):
-            if (i + j) % 3 == 0: P += [box(.082, .006, .05, (-.092 + j * .092, fl + .413, 2.62 + i * .145), mat('#58e08a' if (i * j) % 2 else '#e0a03a', .030, 0, GLOW), .002)]
+            if (i + j) % 3 == 0: P += [box(.066, .006, .022, (-.092 + j * .092, fl + .413, 2.62 + i * .145), mat('#58e08a' if (i * j) % 2 else '#b06a24', .016, 0, GLOW), .002)]
             else: P += [*[cyl(.009, .018, (-.115 + j * .092 + a * .024, fl + .418, 2.60 + i * .145 + b * .03), BK if (a + b) % 2 else ST, 'y', 6) for a in range(3) for b in range(2)]]
     hood = [(3.30, 1.78), (3.42, 1.83), (3.80, 1.80), (3.84, 1.70), (3.62, 1.68), (3.40, 1.70)]; P += [prism(rnd(hood, .03), 1.62, mat('#17181a', .95, 0, LM), .02, ax='x'), xf(box(1.56, .54, .05, m=PN, r=.01), np.array(Matrix.Translation((0, 1.46, 3.50)) @ Matrix.Rotation(-.12, 4, 'X')))]
     pm = np.array(Matrix.Translation((0, 1.46, 3.50)) @ Matrix.Rotation(-.12, 4, 'X')); g = lambda q: P.append(xf(q, pm)); zf = -.028
@@ -259,7 +257,7 @@ def cockpit(c):
     P += [box(.44, .11, .62, (0, 2.40, 2.92), PN, .02)]
     for i in range(5):
         for j in range(6): P.append(cyl(.006, .024, (-.17 + j * .068, 2.335, 2.70 + i * .11), ST if (i + j) % 4 else mat('#c02818', .5, 0, RUB), 'y', 6)); 
-        P.append(box(.38, .003, .012, (0, 2.343, 2.74 + i * .11), mat('#6ce09a', .02, 0, GLOW), .0005))
+        P.append(box(.38, .003, .012, (0, 2.343, 2.74 + i * .11), mat('#6ce09a', .007, 0, GLOW), .0005))
     c.put('cabin', P)
 def pilot(x, z): # 앉은 조종사: 뒤에서 보이는 것은 헬멧, 어깨, 팔
     S = mat('#5b5f48', .92, 0, CLOTH); H = mat('#565a4a', .45, 0, PAINT); V_ = mat('#3c4030', .92, 0, CLOTH); P = []; y = 1.40
