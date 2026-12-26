@@ -285,7 +285,7 @@ def rugon(b, x=0, z=0, a=0, w=1.3, k=1, y=.0, d=None):
     with b.push(x, y, z, a):
         def f(u, v): q = .006 + .0025 * sin(u * 11 + v * 7) + .010 * max(0, abs(u - .5) * 2 - .90) * 10 * max(0, sin(v * 9 + 1)) * .35; return (u - .5) * w, q, (v - .5) * d
         g = sheet(f, 14, 20, two=False); g = Mesh(g.P, np.abs(g.N) * A(0, 1, 0) + g.N * A(1, 0, 1), g.T, g.I[:, ::-1]); b.add(g, '#ffffff', .97, cell=f'rug{k}', full=True)
-        for s in (-1, 1): [b.add(tube([(xx, .007, s * d / 2), (xx + .004 * sin(xx * 90), .004, s * (d / 2 + .05))], .0022, 3, cap=False), '#d2c4a2', .95) for xx in np.arange(-w / 2 + .01, w / 2, .022)]
+        for s in (-1, 1): [b.add(tube([(xx, .007, s * d / 2), (xx + .004 * sin(xx * 90), .004, s * (d / 2 + .05))], .0030, 3, cap=False), '#d2c4a2', .95) for xx in np.arange(-w / 2 + .012, w / 2, .040)]
 def matfloor(b, x=0, z=0, a=0, w=1.8, d=2.6):
     with b.push(x, 0, z, a):
         for i in range(ceil(d / .58)): s = -d / 2 + (i + .5) * d / ceil(d / .58); [b.add(flat(w / 3 - .002, d / ceil(d / .58) - .002, (j - 1) * w / 3, .005, s), '#ffffff', .9, cell='mat', full=True) for j in range(3)]
@@ -376,9 +376,9 @@ def watertank(b, x=0, y=0, z=0, r=.62, h=1.25, c='#2a5f94', stand=.35, sd=0):
     """둥근 물탱크: 가로 주름, 뚜껑, 배관"""
     with b.push(x, y, z):
         if stand: [b.add(box(.14, stand, .14, .008, r * .72 * cos(t), stand / 2, r * .72 * sin(t)), '#8d8b84', .95, cell='conc') for t in (.785, 2.356, 3.927, 5.498)]; [b.add(box(r * 2.05, .05, .07, .005, 0, stand + .025, e * r * .55), '#5a5c5a', .5, .5, cell='metalw') for e in (-1, 1)]
-        y0 = stand + (.05 if stand else 0); L = [(0, 0), (r * .96, 0), (r, .04)]; n = 6
-        for i in range(n): a0 = .06 + i * (h - .20) / n; s = (h - .20) / n; L += [(r, a0 + s * .15), (r * 1.018, a0 + s * .3), (r * 1.018, a0 + s * .6), (r, a0 + s * .75)]
-        L += [(r, h - .13), (r * .93, h - .06), (r * .50, h), (r * .32, h + .01), (r * .32, h + .06), (r * .30, h + .075), (0, h + .085)]; b.add(lathe(L, 28).mv(0, y0, 0), c, .42, cell='flat'); b.add(tube([(r * 1.0, y0 + .12, 0), (r + .16, y0 + .12, 0), (r + .20, y0 + .08, 0), (r + .20, .06, 0), (r + .26, .03, 0), (r + .9, .03, .1)], .021, 7, 16), '#a9aba6', .45, .5); b.add(cyl(.035, .05, 10, ax='x').mv(r + .05, y0 + .12, 0), '#a5281e', .5); b.solid(r * 2, h + y0, r * 2, mat='rubber').shade(r * 1.7, r * 1.7, m=.4, k=.7)
+        y0 = stand + (.05 if stand else 0); L = [(r * .96, 0), (r, .04)]; n = 5
+        for i in range(n): a0 = .06 + i * (h - .20) / n; s = (h - .20) / n; L += [(r, a0 + s * .18), (r * 1.022, a0 + s * .45), (r, a0 + s * .75)]
+        L += [(r, h - .13), (r * .93, h - .06), (r * .50, h), (r * .32, h + .01), (r * .32, h + .06), (0, h + .08)]; b.add(lathe(L, 26).mv(0, y0, 0), c, .42, cell='flat'); b.add(tube([(r * 1.0, y0 + .12, 0), (r + .16, y0 + .12, 0), (r + .20, y0 + .08, 0), (r + .20, .06, 0), (r + .26, .03, 0), (r + .9, .03, .1)], .021, 7, 16), '#a9aba6', .45, .5); b.add(cyl(.035, .05, 10, ax='x').mv(r + .05, y0 + .12, 0), '#a5281e', .5); b.solid(r * 2, h + y0, r * 2, mat='rubber').shade(r * 1.7, r * 1.7, m=.4, k=.7)
 def turbine(b, x=0, y=0, z=0, r=.26, a=0):
     """돌아가는 지붕 환기구"""
     with b.push(x, y, z, a):

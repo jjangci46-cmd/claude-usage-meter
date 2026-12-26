@@ -23,6 +23,7 @@ def niche(b, w=.62, h=.7, y=1.05, sd=0, things=()):
     """벽감: 벽에 판 선반"""
     b.push(0, y, 0); b.keep(w, h, 0, h / 2); n = 9; arc = [(-w / 2, 0), (-w / 2, h * .62)] + [(-w / 2 * cos(t), h * .62 + h * .38 * sin(t)) for t in np.linspace(0, pi, n + 2)[1:-1]] + [(w / 2, h * .62), (w / 2, 0)]; b.add(extrude([(x * 1.16, y_ * 1.09 - .04) for x, y_ in arc], .05, .012, holes=[arc]).mv(0, 0, .02), '#b89a74', .95, cell='plaster'); b.add(Mesh(*(lambda q: (np.array([(x, y_, .004) for x, y_ in arc] + [(0, h * .4, .004)]), np.tile([0, 0, 1.], (len(arc) + 1, 1)), np.zeros((len(arc) + 1, 2)), [(i, len(arc), (i + 1)) for i in range(len(arc) - 1)] + [(len(arc) - 1, len(arc), 0)]))(0)), '#4a3826', .95); b.add(box(w * 1.1, .03, .16, .008, 0, -.018, .07), '#8a6a48', .85, cell='plank'); b.push(0, 0, .075); [f() for f in things]; b.pop(); b.pop()
 def put(b, m):
+    import kit; kit.SLIM[0] = .66
     h = H(b, m); W = json.load(open(os.environ.get('HV', 'hv.json'))); hold = lambda q, f: (q, f(), b.pop()); b.err = .0024
     S = open(m_root() + '/js/doors.js').read(); s = S[S.index('village: [['):]; s = s[:s.index('],\n')] if '],\n' in s else s[:6000]; import re; LF = [tuple(float(v) for v in q.split(',')) for q in re.findall(r'\[(-?[\d.]+(?:, -?[\d.]+){4,5})\]', s)]
     b.tag = 'frames'; wood = ['#6b4f33', '#5c4028', '#7a5c3c', '#64503a']
@@ -85,7 +86,7 @@ def put(b, m):
     hold(h.at(36.6, -47.8), lambda: bedtop(b, 'blan2', 9)); hold(h.on(34.4, -51.0, 0, 1.55), lambda: rugwall(b, 2)); hold(h.on(36.4, -51.0, 0, off=.27), lambda: ph(b, 'treasure_chest', .5, 0, 0)); hold(h.on(32.0, -50.6, 90, 1.72), lambda: pegs(b, 0, 0, 0, 0, .8, ('#7a2c30', '#40566a'), 3)); N(0, 33.93, -47.2, 180, 1.3, '#4a6a70') if False else 0
     b.tag = 'shelf'; auto(b, m, h)
     b.tag = 'more'; more(b, h)
-    outside(b, h); b.err = .006; roofs(b, h); b.err = .003; cars.village(b, m)
+    outside(b, h); b.err = .009; roofs(b, h); b.err = .003; cars.village(b, m)
     b.tag = 'motos'; [hold(h.at(x, z, 0), lambda: cars.moto(b, 0, 0, a, c, box_=bx)) for x, z, a, c, bx in ((-15.2, -8.2, 96, '#7a2c20', False), (15.0, -23.6, 4, '#2c5a6a', False), (24.2, -50.6 - 2.1, 8, '#3a3f3a', False))]; hold(h.at(-11.2, -47.3 - 7.2, 30), lambda: 0); hold(h.at(17.0, -31.6, 60), lambda: 0); [hold(h.at(*q), lambda: cars.cart(b, 0, 0, 0)) for q in ((-20.0, -62.0, 20),)]
 def vase(b, k, x=0, y=0, z=0, a=0, s=1.): ph(b, f'ceramic_vase_0{k}', x, y, z, a, s, c=['#c98e5e', '#b9774a', '#d3a878', '#a8704c'][int(abs(b.M[-1][0, 3] * 7 + x * 31)) % 4])
 def folded(b, x=0, y=0, z=0, n=4, w=.62, d=.40, sd=0):
