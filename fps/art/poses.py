@@ -124,10 +124,10 @@ def right(g, h, G, E, T, side, st, kw):
     fit(h, F, touch=(3, 4, 5), tips={2: (T + ox, (.15, .97, -.05), 1.6)}, **P); fire = snap(h); fit(h, F, touch=(), zones={}, tips={2: (T + ((17, 5, -3) if side else (19, 5.5, -3)), (.45, .89, .0), 1.6)}, hold=(1, 3, 4, 5), still=True, it=25, say=False); return fire, snap(h)
 def left(g, r, G, E, T):
     """권총의 왼손: 오른손가락 위를 비스듬히 감고 두 엄지가 나란히 앞을 본다"""
-    c = (G + E) / 2 + (8, 0, 22); F0 = g.field(c, (125, 85, 105)); F = F0.union(Field([(r.skin(), r.F)], c - (125, 85, 105), c + (125, 85, 105))); q = F0(np.stack([np.full(60, T[0] + 6), np.zeros(60), T[2] - 50 + np.arange(60.)], 1)); bot = T[2] - 50 + np.nonzero(q < .6)[0][0]; h = Hand('L'); i = h.bones.index; ph = radians(28); d = nz(a3(np.cos(ph), -.14, -np.sin(ph))); rv = g.act == 'rev'; h.place(a3(T[0] - (22 if rv else 8), 50, bot - (22 if rv else 45)) - d * 112, d, a3(.06, -.97, -.02), (-.70, .30, -.65))
+    c = (G + E) / 2 + (8, 0, 22); F0 = g.field(c, (125, 85, 105)); F = F0.union(Field([(r.skin(), r.F)], c - (125, 85, 105), c + (125, 85, 105))); q = F0(np.stack([np.full(60, T[0] + 6), np.zeros(60), T[2] - 50 + np.arange(60.)], 1)); bot = T[2] - 50 + np.nonzero(q < .6)[0][0]; h = Hand('L'); i = h.bones.index; ph = radians(28); d = nz(a3(np.cos(ph), .0, -np.sin(ph))); rv = g.act == 'rev'; h.place(a3(T[0] - (22 if rv else 8), 50, bot - (22 if rv else 45)) - d * 112, d, a3(.06, -.97, -.02), (-.70, .30, -.65))
     for f in (2, 3, 4, 5):
         for k, v in ((1, .85), (2, 1.0), (3, .6)): h.ang[i(f'finger{f}-{k}'), 0] = v
-    h.ang[i('finger1-1')] = (-.30, 0, 0); h.ang[i('finger1-2'), 0] = h.ang[i('finger1-3'), 0] = .1; K = dict(touch=(2, 3, 4, 5), thumb=(a3(T[0] + 30, 24., T[2] + 5), (.99, -.06, .03), 2.), arm=(-.80, .26, -.54), pen=2.2); print('  방아쇠울 바닥', bot); fit(h, F, zones=dict(heel=.6, mid=.6), still=True, keep=.5, it=40, **K); return fit(h, F, zones=dict(heel=1., mid=.8, pad=.5), move=.10, turn=9., keep=.6, it=60, **K)
+    h.ang[i('finger1-1')] = (-.44, 0, 0); h.ang[i('finger1-2'), 0] = h.ang[i('finger1-3'), 0] = 0; K = dict(touch=(2, 3, 4, 5), thumb=(a3(T[0] + 30, 27., T[2] + 6), (.99, .0, .03), 3.6), arm=(-.80, .26, -.54), pen=2.2); print('  방아쇠울 바닥', bot); fit(h, F, zones=dict(heel=.6, mid=.6), still=True, keep=.5, it=40, **K); return fit(h, F, zones=dict(heel=2.6, thenar=1.2, mid=.6, pad=.5), move=.08, turn=6., keep=.6, it=80, **K)                 # 왼손 뒤꿈치가 손잡이의 빈 옆면을 메운다
 def tidy(g, h, c, touch=(2, 3, 4, 5), r=(150, 100, 115), only=None, extra=(), skip=(), kw={}, **P):
     """왼손의 나머지 자세를 다듬는다. 엄지는 첫 자세가 바라보던 곳을 지킨다"""
     p, v = h.pad(1); P = {**dict(zones=dict(mid=1., pad=.7, thenar=.3), thumb=(p, v, .5), move=.10, turn=9., pen=2.), **P}; return fit(h, g.field(np.array(c, float), r, only=only, extra=extra, skip=skip, **kw), touch=touch, **P)
@@ -150,9 +150,10 @@ def poses(g):
     else:
         for k in [k for k in S if k.endswith(':hold') and k.startswith('front/')]:
             fr = k.split('/')[1].split(':')[0]; H = S[k]
-            if f'front/{fr}:grip' in S: L[f'{i}/{fr}:hold'] = snap(grip('L', g.hit(front=fr), S[f'front/{fr}:grip'], S[f'front/{fr}:gripend'], thumb=17., turn=-10, back=62., low=6., out=20., arm=(-.72, -.40, -.57), fingers=(2, 3, 4, 5), th=(14., 24.))); q = L[f'{i}/{fr}:hold']; L[f'{i}/{fr}:hold'] = snap(tidy(g, back(q), (S[f'front/{fr}:grip'] + S[f'front/{fr}:gripend']) / 2, kw=dict(front=fr), skip=('mag',))); continue               # 앞에 따로 있는 손잡이를 감싼다
+            if f'front/{fr}:grip' in S:                                                              # 앞에 따로 있는 굽은 손잡이: 왼쪽 뒤에서 들어와 앞을 감는다
+                c = (S[f'front/{fr}:grip'] + S[f'front/{fr}:gripend']) / 2; h = Hand('L'); d = nz(a3(.92, -.24, -.18)); h.place(c + (-6, 32, 2) - d * 112, d, (.14, -.97, .0), (-.74, .42, -.52)); q = h.bones.index; [h.ang.__setitem__((q(f'finger{f}-{k}'), 0), v) for f in (2, 3, 4, 5) for k, v in ((1, .7), (2, .9), (3, .5))]; L[f'{i}/{fr}:hold'] = snap(tidy(g, h, c, r=(130, 100, 105), kw=dict(front=fr), skip=('mag',), arm=(-.74, .42, -.52), thumb=(c + (18, 22, 26), (.95, -.15, .25), .5), it=80)); continue
             V, _ = g.mesh([q for q in g.names(front=fr) if q.startswith(('front/', 'body|pump'))]); m = np.abs(V[:, 0] - H[0]) < 14; zt = np.percentile(V[m][:, 2], 96) if m.any() else H[2] + 58; zc = max(H[2] + 20, min((H[2] + zt) / 2, H[2] + 29)); up = dict(d=(.94, -.30, .16), n=(-.20, -.40, .89), off=(-58, 34, -96), arm=(-.80, .34, -.50), th=(34, 26, -8), way=(0, 0, 1)) if g.act in ('bolt', 'lever') else {}; h = cup(g.hit(front=fr), H, zc, **(up | (dict(off=(-58, 50, -96), th=(34, 22, -4)) if g.act == 'lever' else {}))) if up else forend(g.hit(front=fr), dense(*g.mesh([q for q in g.names(front=fr) if not q.startswith('mag/')])), H[0], **(dict(reach_=119., over=-2., gap=1.5, slim=True) if g.act == 'lever' else dict(reach_=112.) if g.act == 'brk' else {})); L[f'{i}/{fr}:hold'] = snap(tidy(g, h, H + (6, 0, 14), kw=dict(front=fr), skip=('mag',)))
-        for k in [k for k in S if k.endswith(':hold') and k.startswith('stock/')]: st = k.split('/')[1].split(':')[0]; H = S[k]; h = cup(g.hit(stock=st), H, H[2] + 26, d=(.94, -.30, .16), n=(-.20, -.40, .89), off=(-58, 34, -96), arm=(-.80, .34, -.50), th=(34, 26, -8), way=(0, 0, 1)); L[f'{i}/{st}:sup'] = snap(tidy(g, h, H + (6, 0, 14), kw=dict(stock=st), skip=('mag',)))
+        for k in [k for k in S if k.endswith(':hold') and k.startswith('stock/')]: st = k.split('/')[1].split(':')[0]; H = S[k]; h = forend(g.hit(stock=st), dense(*g.mesh([q for q in g.names(stock=st) if not q.startswith('mag/')])), H[0]); L[f'{i}/{st}:sup'] = snap(tidy(g, h, H + (6, 0, 14), kw=dict(stock=st), skip=('mag',)))
     M = S.get('maggrab')
     if M is not None and g.act not in ('pump', 'semi', 'mgl', 'brk', 'lever'):
         mg = [k for k in g.names() if k.startswith('mag/')]; mh = g.hit(only=mg); h = Hand('L')
@@ -196,7 +197,7 @@ def special(g):
             V1, F1 = a.mesh([f'under/{n}|main']); hit = tree(np.concatenate([V1, V0]), F1 + [[i + len(V1) for i in f] for f in F0]); lo, hi = V1.min(0), V1.max(0); q = V1[V1[:, 2] < lo[2] + (hi[2] - lo[2]) * .55]; c = (q.min(0) + q.max(0)) / 2; H = hi[2] - lo[2]
             if n in ('angle', 'grip2'): h = forend(hit, np.concatenate([dense(V1, F1), dense(V0, F0)]), c[0], far=34.)
             else: t = V1[(V1[:, 2] < hi[2] - 14) & (V1[:, 2] > hi[2] - 34)]; t = (t.min(0) + t.max(0)) / 2; h = grip('L', hit, a3(t[0], 0, -26 if n == 'vert' else -18), a3(c[0], 0, lo[2] + 4), thumb=17., turn=-14, back=62., low=12., out=20., arm=(-.72, -.44, -.54), th=(14., 34.))
-            L['att:' + n] = snap(h)
+            c = np.array([c[0], 0, -30.]); p, v = h.pad(1); fit(h, Field([(V1, F1), (V0, F0)], c - (140, 95, 110), c + (140, 95, 100)), zones=dict(mid=1., pad=.7, web=.3), thumb=(p, v, .5), move=.10, turn=9., pen=2.); L['att:' + n] = snap(h)
     else:
         for n, k in (('nade', 'frag'), ('knife', 'knife')):
             if not any(q.startswith(k + '|') for q in g.O): print('없음', k); continue
@@ -204,7 +205,7 @@ def special(g):
             if n == 'nade': press(h, hit, c + (-60, 26, -40), (.80, -.18, .56), (.12, -.95, -.12), (-.72, .20, -.66), (.1, -1, 0)); h.close(hit, (2, 3, 4, 5), 1.2); h.reach(1, c + (-6, 12, 22), (.6, -.6, .5), hit, x0=(.1, .1, .2, 0.), hi=(.8, .8, .8, .6), k=4.)
             else:                                                                                  # 칼: 칼날이 앞, 손바닥이 오른쪽을 보게 쥔다
                 m = V[:, 0] < lo[0] + 105; q = V[m]; c = a3(lo[0] + 58, (q[:, 1].min() + q[:, 1].max()) / 2, (q[:, 2].min() + q[:, 2].max()) / 2); d_, n_ = (.42, -.30, .86), (.10, -.94, -.38); press(h, hit, c + (-44, 34, -78), d_, n_, (-.70, .34, -.62), (0, -.8, .35), gap=.8); h.close(hit, (2, 3, 4, 5), 1.0, lim=((1.6, 1.8, 1.2),) * 5); h.reach(1, c + (26, 4, 16), (.95, -.25, .15), hit, x0=(.2, .3, .3, 0.), hi=(.9, .9, .9, .6), k=5.)
-            q = snap(h); q['obj'] = a3(0, 0, 0); L[n] = q
+            fit(h, Field([(V, F)], c - (120, 95, 95), c + (120, 95, 95)), touch=(1, 2, 3, 4, 5), zones=dict(mid=.8, pad=.8), move=.10, turn=9., it=50); q = snap(h); q['obj'] = a3(0, 0, 0); L[n] = q
     return dict(L=L, R={})
 
 
@@ -214,6 +215,12 @@ def pack(q):
     h = back(q); M = h.fk(); w = h.bones.index('wrist'); loc = [(C @ (M[w][0] if b == 'wrist' else M[w][0].T @ M[0][0] if i == 0 else M[h.par[i]][0].T @ M[i][0]) @ C.T).round(5).ravel().tolist() for i, b in enumerate(h.bones)]; at = C @ (M[w][0] @ h.head[w] + M[w][1]) * .001; r = dict(at=at.round(6).tolist(), loc=loc)
     if 'obj' in q: r['obj'] = ((C @ q['obj']) * .001 - (at if h.side == 'L' and np.allclose(q['obj'], 0) else 0)).round(5).tolist()
     return r
+
+
+def store(J, P):
+    """적과 분대원도 같은 표에서 오른손과 탄창 쥔 손의 각을 빌려 간다(js/man.js). 그들의 손은 굳은 모양이라, 다듬은 1인칭 자세는 이름에 ! 를 붙여 따로 둔다"""
+    for s in 'LR':
+        for k, q in P[s].items(): b = (s == 'R' and '/' not in k and k.split(':')[-1] in ('fire', 'hold')) or (s == 'L' and (k.split(':')[-1] in ('mag', 'shell') or k.startswith('p90/'))); i = k.replace('/', '!/', 1) if '/' in k else k.replace(':', '!:', 1); J[s][i if b else k] = q; b and J[s].setdefault(k, q)
 
 
 def show(gid, name, want, view):
@@ -242,6 +249,6 @@ if __name__ == '__main__':
         f = f'{ROOT}/data/w/poses.json'
         for i in sys.argv[2].split(','):
             P = poses(Gun(i)); J = json.load(open(f)) if os.path.exists(f) else dict(L={}, R={})
-            for s in 'LR': J[s].update({k: pack(q) for k, q in P[s].items()})
+            store(J, {s: {k: pack(q) for k, q in P[s].items()} for s in 'LR'})
             json.dump(J, open(f, 'w'), separators=(',', ':')); print(i, {s: list(P[s]) for s in P}, os.path.getsize(f) // 1024, 'KB', flush=True)
     else: show(sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5] if len(sys.argv) > 5 else '-90/10;90/10')
