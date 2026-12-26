@@ -1,6 +1,6 @@
-"""사람을 새 옷과 장비로 갈아 끼운다. python man90.py 밑바탕man.json data폴더 : 밑바탕의 뼈대, 동작, 손 자리, 안 바꾸는 부품은 그대로 쓴다"""
+"""사람을 새 옷과 장비로 갈아 끼운다. python manbuild.py 밑바탕man.json data폴더 : 밑바탕의 뼈대, 동작, 손 자리, 안 바꾸는 부품은 그대로 쓴다"""
 import sys, os, json, gzip, base64, time, bpy, numpy as np; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); sys.path.insert(1, os.environ.get('ART', HERE))
-from cloth90 import *; import rig; from rig import B; from PIL import Image; from soldier import M as KIND, NK
+from mancloth import *; import rig; from rig import B; from PIL import Image; from soldier import M as KIND, NK
 bpy.ops.wm.read_factory_settings(use_empty=True); bpy.context.scene.render.threads_mode = 'FIXED'; bpy.context.scene.render.threads = 2; T0 = time.time(); src, out = sys.argv[1:3]; WD = os.environ.get('WD', '.'); j = json.load(open(src)); BIN = gzip.decompress(base64.b64decode(j['gz'])); j.pop('aoL', None); j.pop('aoB', None)
 def arr(m, k, t, w=1): o, n = j[m][k][:2]; return np.frombuffer(BIN[o:o + n * np.dtype(t).itemsize], t).reshape(-1, w).copy()
 class Mesh:
@@ -15,7 +15,7 @@ def old(m):
         if len(t): q, i = np.unique(t, return_inverse=True); M_.add(p, V[q], N[q], i.reshape(-1, 3), U[q], W[q], K[q], X[q])
         else: M_.P[p] = []
     return M_
-if __name__ == '__main__': sys.modules['man90'] = sys.modules['__main__']
+if __name__ == '__main__': sys.modules['manbuild'] = sys.modules['__main__']
 
 
 def ao_all(ms, looks, M, casts=(('body', 40), ('far', 24), ('mini', 24))):
@@ -57,7 +57,7 @@ def write(ms, looks, M, out, tex):
         for (lk, vi), (h, d) in D.items(): q = np.zeros(len(lo), np.uint8); q[h] = np.clip(np.round(np.clip(lo[h] + d, 0, 1) * 255) - base[h], 0, 255).astype(np.uint8); aoL[lk][vi][m] = put(q)
     o = {k: v for k, v in j.items() if k not in ('body', 'far', 'mini', 'looks', 'clips', 'gz', 'aoL')}; o.update(J, looks=looks, clips=clips, aoL=aoL, fix=90, gz=base64.b64encode(gzip.compress(b''.join(A), 9)).decode()); json.dump(o, open(f'{out}/man.json', 'w'), separators=(',', ':')); print('man.json', os.path.getsize(f'{out}/man.json') // 1024, 'KB', '몸', {m: J[m]['v'] for m in J})
     for m in P: print(m, {k: [sum(P[m][3].get(n, (0, 0))[1] for n in l) for l in L] for k, L in looks.items()})
-    for n, im in tex.items(): Image.fromarray(im).save(f'{out}/man/{n}.webp', quality=90 if n.endswith('n') else 86, method=4); print(n, os.path.getsize(f'{out}/man/{n}.webp') // 1024, 'KB')
+    for n, im in tex.items(): Image.fromarray(im).save(f'{out}/man/{n}.webp', quality=95 if n.endswith('n') else 92, method=4); print(n, os.path.getsize(f'{out}/man/{n}.webp') // 1024, 'KB')
 ORDER = ['base']
 def bykind(L):
     """종류가 섞인 조각을 가른다(줄일 때 종류가 번지면 엉뚱한 색이 나온다)"""
@@ -124,6 +124,6 @@ if __name__ == '__main__':
         for q in me.P.get('beard', []):                                                              # 수염은 세 겹이면 넉넉하다
             q['F'] = q['F'][np.abs(q['X'][q['F'][:, 0]] - .75) > .05]
     tex = dict(cloth_n=np.asarray(Image.open(f'{WD}/c0.png')), cloth_c=np.asarray(Image.open(f'{WD}/c1.png')))
-    if os.path.exists(f'{WD}/gear.pkl'): import gear90; G = pickle.load(open(f'{WD}/gear.pkl', 'rb')); gear90.dress(ms, looks, G); tex.update(gear_n=np.asarray(Image.open(f'{WD}/g0.png')), gear_c=np.asarray(Image.open(f'{WD}/g1.png')))
+    if os.path.exists(f'{WD}/gear.pkl'): import mangear; G = pickle.load(open(f'{WD}/gear.pkl', 'rb')); mangear.dress(ms, looks, G); tex.update(gear_n=np.asarray(Image.open(f'{WD}/g0.png')), gear_c=np.asarray(Image.open(f'{WD}/g1.png')))
     else: z = np.full((2048, 2048, 3), 128, np.uint8); tex.update(gear_n=z, gear_c=z)
     looks['vip'] = [L + ['cbelt'] for L in looks['vip'] if 'cbelt' not in L] or looks['vip']; slim(b0); write(ms, looks, M, out, tex); print(round(time.time() - T0), '초')

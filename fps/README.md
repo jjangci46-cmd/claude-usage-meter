@@ -15,6 +15,7 @@ PC 키보드와 마우스로 하는 FPS. `index.html` 을 웹 서버로 열면 �
 - 사막 마을: `villageprops.py`(소품 모으기, 야자수와 모래주머니 만들기) → `village.py`(집을 둥근 모서리의 판으로 짓기) → `stagebake.py` → `stageexport.py 마을.blend … village geo|day|night`. 높이가 다른 땅(계단, 옥상)은 `stageexport.py` 의 `flood` 가 찾는다
 - 지하철역: `metrosigns.py`(지어낸 안내판, 광고, 자판기 그림) → `metrotiles.py`(무늬) → `metroprops.py`(소품) → `metroplant.py`(화분) → `metro.py`(대합실, 승강장, 전동차, 선로, 뒷길) → `stagebake.py` → `stageexport.py 역.blend … metro geo|day|night`. `day` 는 전등 켜짐, `night` 는 정전. 하늘과 해가 없고, 칸마다 보이는 큰 구역만 그린다. 불꽃과 물방울은 `js/metro.js`
 - 사람: `soldier`(몸과 기본 장비) + `outfit`(병종마다 다른 차림. `OUT` 이 부품 묶음) → `soldierexport`, 무늬와 얼굴 살결 `mankit`(MakeHuman CC0), 동작 `mocap`, 장갑 `glove` → `glovebake`
+- 사람의 옷과 장비(2차, 위의 것이 만든 `man.json` 에 덧입힌다): `manall.sh base hands sim bake gear put`. `mansim`(MakeHuman 몸의 면으로 옷본을 떠 앉았다 일어나 총을 드는 동안 천으로 흘러내리게 한다) → `manbake`/`mancloth`(주름을 법선과 그늘 그림으로 굽고 재봉선·주머니·지퍼를 새긴다. 다리통, 바짓단도 여기) → `mangear`/`manwear`(조끼, 탄창 주머니, 허리띠, 권총집, 무릎 보호대, 체스트 리그, 투구, 목도리, 군화, 장갑을 둥근 상자와 끈으로 짓고 `mansheet` 의 그림판에 높이로 무늬를 새긴다) → `manbuild`(부품을 갈아 끼우고 차림마다 가림을 재서 `data/man.json`, `data/man/*.webp`). 밑바탕 `BASE` 는 `soldierexport` 뒤 `manfix`~`manfix5` 까지 돌린 man.json(커밋 fcdc1d8 의 것). 옷 색은 `js/man.js` 의 `WEAR`, 그림 네 장의 뜻은 `sheets()` 위 주석에 있다
 - 소리: `voices.py 날소리 받는곳`(병사 목소리, Kokoro 와 pyworld 필요) → `sounds.py 받는곳 [이름]`(녹음 자리는 GUNSRC, FXSRC, MXSRC, VOX 환경 변수) → `data/snd.mp3`, `data/snd.json`
 - `range.html`, `bench.html`, `world.html` 은 개발용이라 게임에 넣지 않는다
 
@@ -34,4 +35,5 @@ PC 키보드와 마우스로 하는 FPS. `index.html` 을 웹 서버로 열면 �
 - 총소리, 메아리, 먼 총소리: The Free Firearm Sound Library, Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney (CC0, github.com/blkpanfa/sidekick-sounds 에서 받음)
 - 발소리, 쇳소리, 새, 바람, 비: Kenney, OpenGameArt 작가들 (CC0, npm game-sound-effects 0.2.5), SFX Kit by Wyzowl (CC0, npm @fastmotion/sfx 0.7.0)
 - 병사 목소리: Kokoro-82M 음성 합성 (모형 Apache-2.0, kokoro-onnx MIT). 합성 목소리 둘씩을 섞어 만든 것으로 실제 사람의 목소리가 아니다. 가공은 WORLD(pyworld, MIT)
+- 병사의 옷차림과 장비는 Open Images 에 실린 군인 사진(CC BY 2.0)에서 특징만 보고 모두 직접 만들었다. 사진은 쓰지 않았고 실제 부대, 나라, 회사의 표시는 없다
 - 총의 외형은 위키미디어 공용과 미 육군 PEO Soldier 의 공개 사진을 보고 직접 만들었다. 쌍열 산탄총과 레버액션 소총은 스미스소니언 국립미국사박물관 사진(CC0, AF*33182, AF*43502), 대물 저격총·우지·불펍은 Open Images 에 실린 사진(CC BY 2.0: Isbi Armor, Laineema, Peter Stevens, Zachi Evenor)을 보고 만들었다. 사진 자체는 쓰지 않았다. 실제 제조사 표식은 없다. 겉모습만 있고 작동 구조는 없다.

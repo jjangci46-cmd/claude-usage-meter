@@ -1,5 +1,5 @@
 """새 장비 둘째 묶음: 체스트 리그, 투구와 턱끈, 귀마개, 목도리와 목 토시, 복면의 주름, 군화, 장갑, 깃, 소매와 허벅지의 붙임 주머니"""
-import numpy as np; from gear90 import *; from scipy.spatial import cKDTree
+import numpy as np; from mangear import *; from scipy.spatial import cKDTree
 EY = 1.7255
 
 
@@ -49,27 +49,25 @@ def more(G):
             p.stitch([(-.6, -.252), (.6, -.252)], 2., 1.2); p.stitch([(-.6, -.247), (.6, -.247)], 1.4, 1.2)
         q = dict(q, V=V0); ke = (np.ptp(ap[F0], axis=1) < 1.) & (V0[F0][..., 1].max(1) < 1.02) & (np.abs(V0[F0][..., 0]).max(1) < .42); f_ = F0[ke & (V0[F0][..., 1].mean(1) < .985)]; rest_ = F0[~(ke & (V0[F0][..., 1].mean(1) < .985))]
         if len(rest_): G.raw('coat', q, rest_)
-        u_, i_ = np.unique(f_, return_inverse=True); G.add('coat', 'coat', V0[u_], i_.reshape(-1, 3), cu[u_], G.pad('coat', 1.04, .56, p_coat, sc=2.), q['W'][u_], turn=False); G.P['coat'][-1]['N'] = q['N'][u_]
+        u_, i_ = np.unique(f_, return_inverse=True); G.add('coat', 'coat', V0[u_], i_.reshape(-1, 3), cu[u_], G.pad('coat', 1.04, .56, p_coat, sc=2.4), q['W'][u_], turn=False); G.P['coat'][-1]['N'] = q['N'][u_]
     X = []; N = []; aa = np.linspace(.12, 2 * pi + .12, 45)
     for a in aa: r_ = G.hb(a) + .0075; X.append([sin(a) * r_, .984, cos(a) * r_]); N.append([sin(a), 0, cos(a)])
     V, F, uv, sz = strip(X, N, .052, .003, wd=(0, 1, 0), nw=3); uv = np.stack([uv[:, 1], uv[:, 0]], 1); add('cbelt', 'coat', V, F, uv, G.pad('cbelt', sz[1] + .01, sz[0] + .004, lambda p: (p.cloth(.5, .8), [p.stitch([(-.8, y), (.8, y)]) for y in (-.022, -.013, -.004, .005, .014, .022)]), sc=1.4), near(V, 30)); V, F, uv, sz = pillow(.056, .060, .007, .006, .002, 3, 3); r_ = G.hb(0) + .0105; add('cbelt', 'metal', V + [0, .984, r_], F, uv, G.pad('cbuck', *(np.array(sz) + .004), lambda p: (p.T.__setitem__(slice(None), 0.), p.H.__isub__(3. * p.box(-.017, .017, -.021, .021, .003)), p.A.__imul__(1 - .7 * p.box(-.017, .017, -.021, .021, .003)), p.H.__iadd__(2. * p.box(-.0022, .0022, -.024, .024)))), near(V + [0, .984, r_], 30, True))
     # ══ 큰 배낭(기관총 분대원): 몸통, 덮개, 앞주머니, 옆주머니, 조임 끈
     def back(V, x, y, z0): return np.stack([-V[:, 0] + x, V[:, 1] + y, z0 - V[:, 2]], 1)
     zb = -(G.zB(0, 1.30) + .024); V, F, uv, sz = pillow(.285, .400, .155, .050, .040, 8, 9, .018, top=.92)
-    def p_pk(p): p.cloth(2.2, 1.8); [p.web(s * .088 - .0125, s * .088 + .0125, -.35, .35, 2.4, vert=True, bars=[-.17, -.02, .12]) for s in (1, -1)]; [p.web(-.125, .125, y - .0125, y + .0125, 1.8, bars=[-.114 + .038 * i for i in range(7)]) for y in (.115, .077)]; [p.stitch([(s * .118, -.30), (s * .118, .30)], 2., 1.2) for s in (1, -1)]; p.velcro(-.045, .045, .020, .050); [p.buckle(s * .088, -.06, .036, .046) for s in (1, -1)]; p.stitch([(-.25, -.165), (.25, -.165)], 2.)
+    def p_pk(p): p.cloth(1.5, 1.3); [p.web(s * .088 - .0125, s * .088 + .0125, -.35, .35, 2.4, vert=True, bars=[-.17, -.02, .12]) for s in (1, -1)]; [p.web(-.125, .125, y - .0125, y + .0125, 1.8, bars=[-.114 + .038 * i for i in range(7)]) for y in (.115, .077)]; [p.stitch([(s * .118, -.30), (s * .118, .30)], 2., 1.2) for s in (1, -1)]; p.velcro(-.045, .045, .020, .050); [p.buckle(s * .088, -.06, .036, .046) for s in (1, -1)]; p.stitch([(-.25, -.165), (.25, -.165)], 2.)
     Q = back(V, 0, 1.290, zb); add('pack', 'pouch', Q, F, uv, G.pad('pack', *(np.array(sz) + .006), p_pk, sc=1.55), 'chest'); V, F, uv, sz = pillow(.275, .120, .150, .035, .032, 7, 4, .014)
-    def p_lid(p): p.cloth(2., 1.8); p.zip([(-.16, -.045), (.16, -.045)], .010); [p.web(s * .088 - .0125, s * .088 + .0125, -.2, .2, 2.4, vert=True, bars=[-.05, .05]) for s in (1, -1)]; p.velcro(-.04, .04, -.02, .015)
+    def p_lid(p): p.cloth(1.4, 1.2); p.zip([(-.16, -.045), (.16, -.045)], .010); [p.web(s * .088 - .0125, s * .088 + .0125, -.2, .2, 2.4, vert=True, bars=[-.05, .05]) for s in (1, -1)]; p.velcro(-.04, .04, -.02, .015)
     Q = back(V, 0, 1.525, zb + .012); add('pack', 'pouch', Q, F, uv, G.pad('lid', *(np.array(sz) + .006), p_lid, sc=1.55), 'chest'); V, F, uv, sz = pillow(.215, .185, .055, .030, .024, 6, 5, .012, bot=1.04)
-    def p_pf2(p): p.cloth(1.8, 1.6); p.zip([(-.115, -.03), (-.10, .06), (-.07, .088), (.07, .088), (.10, .06), (.115, -.03)], .009); [p.web(-.080, .080, y - .0125, y + .0125, 1.7, bars=[-.076, -.038, 0, .038, .076]) for y in (.030, -.008, -.046)]
+    def p_pf2(p): p.cloth(1.3, 1.2); p.zip([(-.115, -.03), (-.10, .06), (-.07, .088), (.07, .088), (.10, .06), (.115, -.03)], .009); [p.web(-.080, .080, y - .0125, y + .0125, 1.7, bars=[-.076, -.038, 0, .038, .076]) for y in (.030, -.008, -.046)]
     Q = back(V, 0, 1.195, zb - .158); add('pack', 'pouch', Q, F, uv, G.pad('packf', *(np.array(sz) + .006), p_pf2, sc=1.3), 'chest'); V, F, uv, sz = pillow(.115, .235, .058, .030, .022, 4, 6, .010)
-    def p_ps(p): p.cloth(1.8, 1.6); p.bind(-.08, .08, .055, .2, .02, .009, 1.4); p.web(-.0125, .0125, -.16, .16, 2., vert=True, bars=[.05, -.08]); p.buckle(0, .02, .034, .044); [p.web(-.048, .048, y - .0125, y + .0125, 1.6, bars=[-.038, 0, .038]) for y in (-.040, -.078)]
+    def p_ps(p): p.cloth(1.3, 1.2); p.bind(-.08, .08, .055, .2, .02, .009, 1.4); p.web(-.0125, .0125, -.16, .16, 2., vert=True, bars=[.05, -.08]); p.buckle(0, .02, .034, .044); [p.web(-.048, .048, y - .0125, y + .0125, 1.6, bars=[-.038, 0, .038]) for y in (-.040, -.078)]
     for s_ in (1, -1): R = np.array([[0, 0, s_], [0, 1, 0], [-s_, 0, 0]]) if False else None; Q = np.stack([s_ * (.128 + V[:, 2]), V[:, 1] + 1.215, zb - .080 + s_ * V[:, 0]], 1); add('pack', 'pouch', Q, F, uv, G.pad('packs', *(np.array(sz) + .006), p_ps, sc=1.3), 'chest')
     V, F, uv, sz = pillow(.056, Ls + .02, .012, .006, .005, 4, 16, .004); add('pack', 'vest', strapmap(V * [-1, 1, 1] + [0, 0, .014], x0=.098), F, uv * [.95, 1], G.pads['strap'], 'chest', True)
     # 대장의 무전 배낭
     if 'rpack' in G.base:
-        for q in G.base['rpack']:
-            kd = q['K'][q['F'][:, 0]]; e = q['V'][q['F']]; f = q['F'][(kd == KIND['plastic']) & (np.ptp(e[..., 0], axis=1) < .03) & (e[..., 1].min(1) > 1.56)]
-            if len(f): G.raw('rpack', q, f)
+        V, F, uv, _ = tubeuv([[.068, 1.490, zb - .045], [.068, 1.545, zb - .045], [.068, 1.552, zb - .045], [.069, 1.86, zb - .050], [.076, 2.20, zb - .066]], [.0075, .0068, .0030, .0024, .0016], 6); add('rpack', 'plastic', V, F, uv * [1, .4], blk, 'chest')
         V, F, uv, sz = pillow(.200, .290, .085, .020, .014, 6, 7, .006)
         def p_rp(p): p.cloth(1.3, 1.1); p.bind(-.11, .11, .060, .3, .01, .010, 1.6); [p.web(s * .062 - .0125, s * .062 + .0125, -.3, .3, 2., vert=True, bars=[.05, -.10]) for s in (1, -1)]; [p.buckle(s * .062, .018, .034, .044) for s in (1, -1)]; [p.web(-.038, .038, y - .0125, y + .0125, 1.6, bars=[-.036, 0, .036]) for y in (-.02, -.058, -.096)]; p.velcro(-.036, .036, .018, .046)
         Q = back(V, 0, 1.300, zb); add('rpack', 'pouch', Q, F, uv, G.pad('rpk', *(np.array(sz) + .006), p_rp, sc=1.3), 'chest'); V, F, uv, sz = pillow(.178, .070, .070, .008, .005, 5, 2)
@@ -188,7 +186,7 @@ def more(G):
     V, F, uv = loft(ro, fl, 44, rd); hi = V[:, 1] > 1.70; V[hi, 1] -= np.clip(.012 * (1 - np.cos(np.arctan2(V[hi, 0], V[hi, 2] - cx[2]))), 0, .02)
     pgk = G.pad('gait', PH, .24, lambda p: (knit(p, 1.62, [(1.647, .004, 1.6, .014), (1.662, .004, 1.3, .012), (1.632, .004, 1.8, .012)], 9), p.stitch([(-.33, .088), (.33, .088)], 1.6), p.H.__iadd__(1.2 * np.exp(-((p.Y + 1.62 - 1.665 + np.abs(p.X) * .45) / .004) ** 2) * (np.abs(p.X) < .055)))); w1 = lambda V: (lambda k: (lambda g: (g.__setitem__((slice(None), B['head']), k), g.__setitem__((slice(None), B['neck']), (1 - k) * .75), g.__setitem__((slice(None), B['chest']), (1 - k) * .25), g)[3])(np.zeros((len(V), NK))))(ss(1.565, 1.64, V[:, 1])); add('gait', 'knit', V, F, uv - [0, 1.62], pgk, w1(V))
     # 목도리(셰마그): 굵게 두 겹, 앞에 늘어진 세모
-    RS = [(1.516, .011, .017, .010), (1.541, .010, .019, .013), (1.565, .009, .016, .013), (1.587, .008, .010, .012), (1.603, .006, .005, .010)]; rs = ridges(RS, 12); fs = lambda t, y: nr(t, y) + .010 + .030 * ss(1.59, 1.50, y) + .012 * max(0, cos(t)) * ss(1.60, 1.53, y); V, F, uv = loft(np.linspace(1.488, 1.618, 28), fs, 48, rs); b_ = ss(1.52, 1.61, V[:, 1]) * ss(.4, -.8, np.cos(np.arctan2(V[:, 0], V[:, 2] - cx[2]))); V[:, 1] += .026 * b_; V[:, 2] -= .006 * b_
+    RS = [(1.516, .011, .017, .010), (1.541, .010, .019, .013), (1.565, .009, .016, .013), (1.587, .008, .010, .012), (1.603, .006, .005, .010)]; rs = ridges(RS, 12); fs = lambda t, y: nr(t, y) + .010 + .030 * ss(1.59, 1.50, y) + .012 * max(0, cos(t)) * ss(1.60, 1.53, y); V, F, uv = loft(np.linspace(1.488, 1.618, 28), fs, 48, rs); b_ = ss(1.52, 1.61, V[:, 1]) * ss(.4, -.8, np.cos(np.arctan2(V[:, 0], V[:, 2] - cx[2]))); V[:, 1] += .026 * b_; V[:, 2] -= .006 * b_; ca = np.cos(np.arctan2(V[:, 0], V[:, 2] - cx[2])); b2 = ss(.35, -.4, ca) * ss(1.575, 1.488, V[:, 1]); V[:, 1] += .050 * b2; V[:, 0] *= 1 - .30 * b2; V[:, 2] = cx[2] + (V[:, 2] - cx[2]) * (1 - .30 * b2)
     def p_sch(p, y0=1.555):
         a = p.X; g = lambda v, s, w: ss(w, w * .55, np.abs(((v / s) % 1) - .5) * s); X, Y = p.X + p.Y * .6, p.Y - p.X * .25; m = np.maximum(g(X, .0125, .0022), g(Y, .0125, .0022)) * (np.sin(X / .0021 * 6.28) * np.sin(Y / .0021 * 6.28) > -.55); p.T[...] = np.maximum(p.T, m * .9); p.A *= 1 + .10 * m
     def p_sc(p): knit(p, 1.555, [(1.53, .004, 1.6, .016), (1.553, .004, 1.6, .016), (1.576, .004, 1.4, .016), (1.594, .003, 1.2, .012)], 21, 1.4); p_sch(p)
@@ -204,7 +202,7 @@ def more(G):
         for (y, o), s in zip(prof, cu): t_ = (t + pi) % (2 * pi) - pi; r_ = nr(t_, max(y, 1.555)) + o + .004 * ss(1.56, 1.545, y) * 3; V.append([sin(t) * r_, y - .018 * max(0, cos(t)) + .008 * max(0, -cos(t)) * ss(1.56, 1.59, y), cx[2] - .004 + cos(t) * r_]); uv.append(((t - pi) * RU, s - cu[-1] / 2))
     F = np.array([(i * 6 + j, i * 6 + j + 1, (i + 1) * 6 + j + 1, (i + 1) * 6 + j) for i in range(32) for j in range(5)]); V = np.array(V); add('base', 'shirt', V, F, np.array(uv), G.pad('collar', PH, .12, lambda p: (p.cloth(.6, .6), p.stitch([(-.35, .018), (.35, .018)], 1.2), p.stitch([(-.35, -.022), (.35, -.022)], 1.2))), full(V, 'neck', .45, 'chest', .55))
     # ══ 붙임 주머니: 옷 겉에 덮어씌운다
-    from cloth90 import nrm as _n
+    from mancloth import nrm as _n
     def drape(V, c0, ax, out, src, off=0.):
         """V.x 는 둘레, V.y 는 축을 따라. 축 ax 둘레의 옷 겉(껍질)에 얹는다"""
         ax = nz(ax); out = nz(out - ax * (np.asarray(out) @ ax)); sd = np.cross(ax, out); q = src - c0; h = q @ ax; m = np.abs(h) < np.ptp(V[:, 1]) / 2 + .01; k_ = np.arctan2(q[m] @ sd, q[m] @ out); r_ = np.hypot(q[m] @ sd, q[m] @ out); tr = cKDTree(np.stack([k_ * .08, h[m]], 1)); rm = np.median(r_[np.abs(k_) < .5]); X = []

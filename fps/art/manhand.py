@@ -1,4 +1,4 @@
-"""총을 쥔 두 손(줄이지 않은 그물)을 쉬는 자세의 팔 끝에 놓아 저장한다. 손 자세는 soldier.py 와 똑같다. python hand90.py 총_uv.blend 저장.npz"""
+"""총을 쥔 두 손(줄이지 않은 그물)을 쉬는 자세의 팔 끝에 놓아 저장한다. 손 자세는 soldier.py 와 똑같다. python manhand.py 총_uv.blend 저장.npz"""
 import sys, os, numpy as np; from math import radians
 sys.path.insert(0, os.environ.get('ART', os.path.dirname(os.path.abspath(__file__)))); import bpy, mh, rig, hand; from rig import B, nz; from soldier import NK
 gun, out = sys.argv[1:3]; K = 1.83 / 2.205; P = mh.male(.62, .6); P[:, 1] -= P[:, 1].min(); P *= K; r = rig.human(P, K * 1.02); hit = hand.gun_distance(gun)
