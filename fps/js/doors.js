@@ -70,7 +70,7 @@ export class Doors {
   // 차서 열면 문 너머 가까이 있던 적이 잠깐 휘청인다
   kick(G, D, by) {
     const p = by || G.pl.pos, s = Math.sign(this.side(D, p.x, p.z)) || 1, at = this.swing(G, D, p, 4); if (!by) { G.noise(30); G.arms.land(2.2); G.arms.raise = Math.max(G.arms.raise, 0.7); }
-    for (const f of by ? [] : G.foes) { if (f.dead || f.K.shield || /heavy|boss/.test(f.kind)) continue; const d = Math.hypot(f.m.pos.x - at.x, f.m.pos.z - at.z); if (d < 1.9 && Math.sign(this.side(D, f.m.pos.x, f.m.pos.z)) !== s) { f.stunned(d < 1.2 ? 1.5 : 0.9); f.m.kb?.set((f.m.pos.x - p.x) * 1.2, 0, (f.m.pos.z - p.z) * 1.2); } }
+    for (const f of by ? [] : G.foes) { if (f.dead || f.K.shield || /heavy|boss|keeper/.test(f.kind)) continue; const d = Math.hypot(f.m.pos.x - at.x, f.m.pos.z - at.z); if (d < 1.9 && Math.sign(this.side(D, f.m.pos.x, f.m.pos.z)) !== s) { f.stunned(d < 1.2 ? 1.5 : 0.9); f.m.kb?.set((f.m.pos.x - p.x) * 1.2, 0, (f.m.pos.z - p.z) * 1.2); } }
   }
   blast(G, p, r) { for (const D of this.L) if (!D.lock && !D.gone && this.far(D, p.x, p.z) < r) this.swing(G, D, p, 4); }
   // 몸을 문짝 밖으로 민다. 밀고 있으면 문이 비켜난다

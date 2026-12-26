@@ -1,0 +1,18 @@
+"""폐창고: 사무실(x 7.1~12.9, z -20.1~-27.4)과 창고 벽 쪽 살림"""
+from things import *
+import json
+from put_yard import keybox, lowtray, mat_in, umbrella, mopbucket
+def put(b, m):
+    b.err = .0022; b.tag = 'frames'; G = '#4c5c50'
+    for x, z, a, w in ((11.25, -27.45, 0, 1.1), (7.05, -23.15, 90, 1.1)): b.push(x, 0, z, a); doorframe(b, w, 2.15, .15, G, 'metal', stop=False, fr=.07); b.pop()
+    for s in (-1, 1): wintrim(b, 2.1, 1.1, 7.05 + s * .078, 1.0, -25.65, 90 if s > 0 else -90, G, dp=.12, cell='metal', sill=s > 0)
+    blind(b, 2.05, 1.1, 7.17, 2.1, -25.65, 90, .42, 34, 3, 2)
+    b.tag = 'office'; x, z, a = (lambda M: (M[0, 3], M[2, 3], degrees_(np.arctan2(M[0, 2], M[2, 2]))))(m.ats('metal_office_desk')[1]); m.hide['spray_paint_bottles'] = [0]; m.hide['cardboard_box_01'] = [i for i, M in enumerate(m.ats('cardboard_box_01')) if abs(M[0, 3] - 11.4) < .4 and abs(M[2, 3] + 21.9) < .5 and M[1, 3] > .7]; m.hide['bench_vice_01'] = []
+    deskset(b, 3, crt=True, x=x, z=z, a=a + 180); officechair(b, 10.35, -22.6, 100, '#4a2c28'); tower(b, 11.4, 0, -23.75, 90); trash(b, 10.55, -21.2, 2)
+    [filecab(b, 12.6, -20.55 - .47 * i - .2, -90, 4, '#7f8b86', 2 if i == 1 else -1) for i in range(1)]; bookcase(b, 7.36, -21.4, 90, 1.0, 1.9, .34, 5, OAK, 4) ; rackstuff(b, 9.4, -20.5, 0, sd=12); rackstuff(b, 12.5, -25.0, -90, sd=16); locker(b, 8.6 + .6, -27.12, 180, 3, '#7f8f94', op=1); pegs(b, 10.25 - .1, 1.66, -27.365, 180, .7, ('#c06a1c', '#3a4a5c'), 3) if False else None
+    hang(b, 'cal', .36, 12.87, 1.6, -23.6, -90, curl=.03); hang(b, 'post0', .46, 7.135, 1.62, -24.35 + .0, 90) if False else None; whiteboard(b, 10.9 + .55, 1.55, -20.135, 0, 1.3); hang(b, 'photo0', .22, 12.87, 1.52, -23.1, -90, tl=3); keybox(b, 7.135, 1.55, -22.2 + .0, 90) if False else None
+    lowtable(b, 8.0, -26.6 + 1.9, 90, .9, .45) if False else None; heater(b, 9.2, -24.9 - .5) if False else heater(b, 12.55, -26.75); stool(b, 11.9, -26.0 - .1) if False else None; mat_in(b, 7.55, -23.15, 90); outlet(b, 12.885, .3, -24.15, -90, cord=[(0, 0, .04), (.02, -.10, .05), (.10, -.29, .08), (.40, -.295, .3), (.6, -.295, .9)]); outlet(b, 7.135, .3, -20.6, 90, plug=False); powerstrip(b, 10.6, -23.6, 80); cooler(b, 7.4, -20.45, 90) if False else None; coat(b, 12.6, 1.72, -23.95 + .0, -90) if False else None
+    wm = [(0, 2.45, 0), (0, .36, 0)]; b.push(12.868, 0, -24.15, -90); wiremold(b, wm); b.pop(); [b.add(flat(.21, .297, 9.2 + 1.8 * hs(i), .003 + .0006 * i, -22.3 - 2.6 * hs(i + 9), 360 * hs(i + 5)), cell=f'doc{i % 8}', full=True, ro=.85) for i in range(10)]; [carton(b, 8.0, 0, -20.45 + .0, 4, sd=5)] if False else None; fan(b, 10.35, -20.55, 30); umbrella(b, 7.4, -22.35) if False else None
+    b.push(9.4 + .0, 0, 0); b.pop()
+    # 창고: 들머리 책상, 벽 쪽 작업대, 벗어 둔 것
+    b.tag = 'hall'; M = m.ats('metal_office_desk')[0]; b.push(M[0, 3], .785, M[2, 3], degrees_(np.arctan2(M[0, 2], M[2, 2]))); papers(b, 6, .5, .3, 5); phone(b, .75, -.1, -20); mug(b, -.15, .28, '#7d2f28'); b.push(.42, 0, .05, 10); b.add(flat(.30, .42, 0, .005, 0), cell='doc0', full=True, ro=.85); b.pop(); b.pop(); foldchair(b, -9.6, -4.9, -100); hang(b, 'post1', .8, -12.87, 1.7, -6.4, 90) ; hang(b, 'cal', .36, -12.87, 1.65, -5.1, 90, curl=.02); toolboard(b, 12.87, 1.6, -8.4, -90, 1.8, .9); workbench(b, 12.5, -8.4, -90, 2.0, .62, 6); tirepile(b, -12.5, -38.6, 4, 2); [clothhat(b, -10.9, .80, -3.7, '#c9a020', 20)]; mopbucket(b, 12.55, -28.4 - .2) if False else None; ph(b, 'wooden_broom', 12.8, 0, -10.2, -90, r=rot(-90) @ rot(0, -7)); bin5(b, 12.6, -6.9, -90, '#33373a'); tarp(b, -11.9, 0, -41.0, 88, 2.2, 1.3, .7, '#3f5a48', 4); compressor(b, 12.3, -12.4 + .9, -90) if False else None; engine_(b, 11.9, -44.2) if False else None
