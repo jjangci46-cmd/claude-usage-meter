@@ -89,4 +89,5 @@ export class Weapon extends T.Group {
 }
 // 가벼운 총 (적이 든다)
 const lites = new Map();
+export function unlite(id) { const p = lites.get(id); lites.delete(id); p?.then(a => { a.g.dispose(); for (const n in a.t) a.t[n].dispose(); }).catch(() => {}); }
 export function lite(id) { if (!lites.has(id)) lites.set(id, (async () => { const j = await (await fetch(`${DIR}/${id}_lo.json`)).json(), B = await inflate(j.gz), [base, orm, normal] = await Promise.all(['base', 'orm', 'normal'].map(n => tex(`${DIR}/${id}_lo_${n}.webp`, n === 'base', 4, 1024))), sock = {}; for (const s in j.sockets) sock[s] = V(...j.sockets[s].slice(0, 3)); return { g: geo(B, j.lo), t: { base, orm, normal }, sock, id, def: j.default }; })()); return lites.get(id); }

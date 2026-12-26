@@ -1,5 +1,5 @@
 // 적 병사의 몸: 사람 동작 녹화로 걷고, 두 손은 늘 총을 잡으며, 쓰러질 때는 물리로 무너진다
-import * as T from 'three'; import { tex, pull, bmp } from './gun.js'; import { detail, whole } from './hands.js'; import { patch } from './world.js'; import { lite, TEX } from './weapon.js'; import { LIT } from './lit.js';
+import * as T from 'three'; import { tex, pull, bmp } from './gun.js'; import { detail, whole } from './hands.js'; import { patch } from './world.js'; import { lite, unlite, TEX } from './weapon.js'; import { LIT } from './lit.js';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), Q = () => new T.Quaternion(), clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), damp = (a, b, k, dt) => b + (a - b) * Math.exp(-k * dt), X = V(1, 0, 0), Y = V(0, 1, 0), Z = V(0, 0, 1);
 const inflate = async b64 => { const r = atob(b64), u = new Uint8Array(r.length); for (let i = 0; i < r.length; i++) u[i] = r.charCodeAt(i); return new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); };
 const m0 = new T.Matrix4(), a0 = V(), a1 = V(), a2 = V(), a3 = V(), a4 = V(), a5 = V(), q0 = Q(), q1 = Q(), q2 = Q(), ONE = V(1, 1, 1);
@@ -62,6 +62,8 @@ export class Squad {
   }
   on(k, t, s) { const o = this.clips[k].on[s], N = o.length, f = (((t % 1) + 1) % 1) * N, i = Math.floor(f) % N; return o[i] + (o[(i + 1) % N] - o[i]) * (f - Math.floor(f)); }
   // 적이 들 총을 준비한다. 손이 잡는 자리는 1인칭 손 자세에서 옮겨 온다
+  // 장마다 드는 총이 달라 다 들고 있으면 그림이 수백 MB 로 쌓인다. 이번에 안 나오는 총은 내려놓는다
+  trim(keep) { for (const id of Object.keys(this.guns)) { if (keep.has(id)) continue; const a = this.guns[id]; delete this.guns[id]; if (!Object.values(this.guns).some(b => b.g === a.g)) unlite(a.id); } }
   async arm(ids) { await Promise.all(ids.map(async id => { if (this.guns[id]) return; const a = await lite(id).catch(() => null); if (!a) return; const H = this.ref, k = (sd, n, ref, base) => { const p = H[sd].pose[n] || H[sd].pose[ref], b = H[sd].pose[ref]; return { p: p.at.clone(), q: p.q[1].clone().multiply(b.q[1].clone().invert()).multiply(this.hand[base].q) }; }, f = a.def?.front || 'std'; this.guns[id] = { ...a, butt: a.sock.butt || V(0, -0.03, 0.77), mz: a.sock[`front/${f}:muzzle`] || V(), R: k('R', H.R.pose[`${id}:fire`] ? `${id}:fire` : `${id}/${a.def?.stock}:fire`, 'fire', 'R'), L: (a.sock[`front/${f}:hold`] || a.sock[`stock/${a.def?.stock}:hold`]) && id !== 'p90' ? { p: (a.sock[`front/${f}:hold`] || a.sock[`stock/${a.def?.stock}:hold`]).clone().add(this.hand.L.p).sub(V(0, -0.029, 0.300)), q: this.hand.L.q.clone() } : k('L', `${id}/${f}:hold`, 'hold', 'G'), M: k('L', H.L.pose[`${id}:mag`] ? `${id}:mag` : `${id}:shell`, 'mag', 'M') }; })); const any = Object.values(this.guns)[0]; for (const id of ids) this.guns[id] ||= any; }
   // 사람마다 옷 빛깔, 살빛, 수염, 그 자리의 빛이 다르다
   mat(look) {
