@@ -8,7 +8,7 @@ def opened(c):
     HJ = {b: np.array(j['J']).reshape(-1, 3)[i] for i, b in enumerate(j['bones'])}; V = c['V']; p = V[c['F']].mean(1); sh = c['K'][c['F'][:, 0]] == 0; y = p[:, 1]; YH, xi, xo = openx(CIV['V'], CIV['K']); xi, xo = np.interp(y, YH, xi), np.interp(y, YH, xo); cut = np.where(y > 1.545, .050, xi + (xo - xi) * .60)
     arm = np.zeros(len(p), bool)
     for k in 'LR': h, e = HJ['hand' + k], HJ['fore' + k]; ax = (h - e) / np.linalg.norm(h - e); arm |= (np.abs(p[:, 0]) > .3) & (p[:, 0] * h[0] > 0) & ((p - h) @ ax > -.050)                                       # 구겨진 소매 끝은 새 소맷부리가 대신한다
-    return c['F'][~(sh & (arm | (((p[:, 2] > .02) & (np.abs(p[:, 0]) < cut)) | (y < 1.072))))]
+    return c['F'][~(sh & (arm | (((p[:, 2] > .02) & (np.abs(p[:, 0]) < cut)) | (y < 1.030))))]
 
 
 def arr(m, k, t, w=1): o, n = j[m][k][:2]; return np.frombuffer(BIN[o:o + n * np.dtype(t).itemsize], t).reshape(-1, w).copy()
