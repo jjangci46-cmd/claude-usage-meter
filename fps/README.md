@@ -3,6 +3,7 @@
 PC 키보드와 마우스로 하는 FPS. `index.html` 을 웹 서버로 열면 된다.
 
 ## 게임 (`js/`)
+- 이야기(처음 화면): `tale` 진행기. 장마다의 각본(`ch1`~`ch9`, 묶음은 `chapters`)을 async 함수로 차례로 돌린다. 각본은 도구 `t` 로 기다리고(`wait`, `until`, `reach`, `dead`), 말하고(`say`), 목표를 주고(`goal`, `foes`), 카메라를 잡는다(`cine`, `cam`). 시간은 게임 시계로 흐르고, 쓰러지면 그 대목(`parts`)의 처음부터 다시 한다 / `script` 대사 표(한국어 자막과 영어 음성) / `sets` 특별 장면(공중 지원기 `Gunship`, 헬기 옆문 `DoorGun`, 박격포 `Mortar`, 드론 `Drone`, 저격 자리 `Perch`)과 탈것(`Truck`, `Heli`, `Rocket`) / `props` 상자, 문 폭약과 돌입, 파수꾼의 심장, 하늘에서 볼 때의 바깥 땅 / `craft` 탈것 모형 / `audio2` 대사, 음악, 이야기 효과음
 - `game` 진행, 조작, 화면 / `way` 목표 이름표와 바닥 길 안내 / `course` 시간 재는 사격 코스 / `missions` 맵, 작전(소탕, 점령, 침투, 생존, 사격장), 적 배치 / `ops` 폭탄 해체, 동시 해체(되감아 지난 나와 짝을 함께 끈다), 표적 제거 / `score` 등급과 점수, 특별 규칙, 오늘의 작전, 총 숙련도 / `run` 연속 작전(다섯 판을 이어서 하고 사이마다 능력을 고른다) / `bench` 무기 작업대
 - `armory` 총과 부품의 성질표 / `weapon` 부품을 자리에 끼워 총 한 자루를 만든다(조준기 유리, 배율 조준경 포함) / `arms` 총 다루는 동작 / `gun` `hands` `lit` 총과 손의 재질과 빛
 - `world` 무대(구운 빛, 낮과 밤, 방마다 다른 반사, 하늘) / `solid` 총알 판정과 길 찾기 / `view` 화면(햇살, 야간투시경, 섬광)
@@ -17,6 +18,8 @@ PC 키보드와 마우스로 하는 FPS. `index.html` 을 웹 서버로 열면 �
 - 사람: `soldier`(몸과 기본 장비) + `outfit`(병종마다 다른 차림. `OUT` 이 부품 묶음) → `soldierexport`, 무늬와 얼굴 살결 `mankit`(MakeHuman CC0), 동작 `mocap`, 장갑 `glove` → `glovebake`
 - 사람의 옷과 장비(2차, 위의 것이 만든 `man.json` 에 덧입힌다): `manall.sh base hands sim bake gear put`. `mansim`(MakeHuman 몸의 면으로 옷본을 떠 앉았다 일어나 총을 드는 동안 천으로 흘러내리게 한다) → `manbake`/`mancloth`(주름을 법선과 그늘 그림으로 굽고 재봉선·주머니·지퍼를 새긴다. 다리통, 바짓단도 여기) → `mangear`/`manwear`(조끼, 탄창 주머니, 허리띠, 권총집, 무릎 보호대, 체스트 리그, 투구, 목도리, 군화, 장갑을 둥근 상자와 끈으로 짓고 `mansheet` 의 그림판에 높이로 무늬를 새긴다) → `manbuild`(부품을 갈아 끼우고 차림마다 가림을 재서 `data/man.json`, `data/man/*.webp`). 밑바탕 `BASE` 는 `soldierexport` 뒤 `manfix`~`manfix5` 까지 돌린 man.json(커밋 fcdc1d8 의 것). 옷 색은 `js/man.js` 의 `WEAR`, 그림 네 장의 뜻은 `sheets()` 위 주석에 있다
 - 소리: `voices.py 날소리 받는곳`(병사 목소리, Kokoro 와 pyworld 필요) → `sounds.py 받는곳 [이름]`(녹음 자리는 GUNSRC, FXSRC, MXSRC, VOX 환경 변수) → `data/snd.mp3`, `data/snd.json`
+- 이야기 대사: `KM=모형폴더 HEAR=검사도구폴더 lines.py 작업폴더 [이름]` → `js/script.js` 의 표를 읽어 바뀐 줄만 새로 만들고 `data/vo.mp3`, `data/vo.json`(`{이름: [시작, 길이, 초, 지문]}`)으로 잇는다. HEAR 는 없어도 된다. 음악(`mus`)과 이야기 효과음(`fx2`)의 표는 고리 곡이면 넷째 칸이 고리가 시작하는 초다. 내는 쪽은 `js/audio2.js`
+- 탈것과 장비(`js/craft.js`): `craft/ck.py`(모양 도구. 꼭짓점마다 여섯 방향의 트임과 되튐을 구워 넣는다) 를 `craft/heli.py`(헬기) `heliskin.py`(겉판 그림) `minigun.py` `truck.py` `apc.py` `mortar.py` `small.py`(드론, 조종기, 손목 장치) `rocket.py` `wreck.py`(헬기 잔해) 가 쓴다. `python heli.py ../../data/craft/heli.json` 처럼 부르고, 작은 것 다섯은 `pack.py` 로 `data/craft/small.json` 하나에 묶는다. 빛 광선 수는 환경 변수 R
 - `range.html`, `bench.html`, `world.html` 은 개발용이라 게임에 넣지 않는다
 
 ## 쓴 자료
@@ -34,6 +37,10 @@ PC 키보드와 마우스로 하는 FPS. `index.html` 을 웹 서버로 열면 �
 - 동작 녹화: mocap.cs.cmu.edu (NSF EIA-0196217 지원으로 만든 자료)
 - 총소리, 메아리, 먼 총소리: The Free Firearm Sound Library, Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney (CC0, github.com/blkpanfa/sidekick-sounds 에서 받음)
 - 발소리, 쇳소리, 새, 바람, 비: Kenney, OpenGameArt 작가들 (CC0, npm game-sound-effects 0.2.5), SFX Kit by Wyzowl (CC0, npm @fastmotion/sfx 0.7.0)
+- 이야기 효과음(`data/fx2.mp3`): 위의 총 녹음과 CC0 녹음(OpenGameArt 의 헬기·차 사고·쇠·심장, Kenney 의 충격음, SFX Kit by Wyzowl 의 영화 충격음·기계음)을 뼈대로, 엔진·폭발의 저음·호각·경고음·울림은 계산으로 만들어 겹쳤다
 - 병사 목소리: Kokoro-82M 음성 합성 (모형 Apache-2.0, kokoro-onnx MIT). 합성 목소리 둘씩을 섞어 만든 것으로 실제 사람의 목소리가 아니다. 가공은 WORLD(pyworld, MIT)
+- 이야기 대사(`data/vo.mp3`): 같은 Kokoro-82M (`kokoro-v1.0.onnx`, Apache-2.0). 여덟 사람의 음색은 합성 목소리 둘씩을 섞은 것이고 실제 사람의 목소리가 아니다. 음높이 곡선, 세기, 쉼은 대사마다 직접 고쳤다. 말이 또렷한지는 Whisper small.en(MIT, sherpa-onnx 배포본)에게 받아 적게 해서 확인했다(검사에만 쓰고 배포물에는 없다)
+- 이야기 음악(`data/mus.mp3`): 직접 지은 곡. 악기 소리는 GeneralUser GS 1.471 (S. Christian Collins, License v2.0: 상업 음악에 제한 없이 쓸 수 있음. 만든이는 안에 든 녹음 가운데 일부의 출처를 다 확인하지는 못했다고 밝혀 두었다)를 FluidSynth 로 울렸고, 북 일부는 SFX Kit by Wyzowl(CC0), 나머지 저음·톱니 현·북·잡음·울림은 계산이다. 음원 파일 자체는 담지 않았다
 - 병사의 옷차림과 장비는 Open Images 에 실린 군인 사진(CC BY 2.0)에서 특징만 보고 모두 직접 만들었다. 사진은 쓰지 않았고 실제 부대, 나라, 회사의 표시는 없다
 - 총의 외형은 위키미디어 공용과 미 육군 PEO Soldier 의 공개 사진을 보고 직접 만들었다. 쌍열 산탄총과 레버액션 소총은 스미스소니언 국립미국사박물관 사진(CC0, AF*33182, AF*43502), 대물 저격총·우지·불펍은 Open Images 에 실린 사진(CC BY 2.0: Isbi Armor, Laineema, Peter Stevens, Zachi Evenor)을 보고 만들었다. 사진 자체는 쓰지 않았다. 실제 제조사 표식은 없다. 겉모습만 있고 작동 구조는 없다.
+- 탈것과 장비의 외형: 수송 헬기, 회전 기관총, 무장 픽업, 장갑 수송차, 박격포, 드론은 Open Images 에 실린 사진(CC BY 2.0: The U.S. Army, Kārlis Dambrāns, Major Nelson, ResoluteSupportMedia, Public.Resource.Org, Program Executive Office Soldier, JGSDF, ilikewaffles11, morebyless, sv1ambo, TuRbO_J, David J, mbtrama 등이 올린 것)을 여러 각도로 보고 직접 만들었다. 사진 자체는 쓰지 않았다. 특정 기종의 이름, 부대 표식, 상표는 없고 무기는 겉모습만 있다. 손목 되감기 장치는 지어낸 물건이다.

@@ -59,7 +59,7 @@ export class Doors {
   // 총알 자국은 문과 함께 움직인다
   stick(D, fx) { if (D.dec.length > 40) D.dec.shift(); const m = new T.Matrix4(); fx.dec.getMatrixAt(fx.lastDec, m); D.dec.push({ fx, i: fx.lastDec, s: fx.stamp[fx.lastDec], m: m.premultiply(D.s.W) }); }
   // 새 판: 거의 닫혀 있고, 몇은 조금 열려 있다
-  reset() { for (const D of this.L) { const k = R(), e = R() < 0.5 ? 0 : 1; D.a = k < 0.72 ? 0 : (e ? -1 : 1) * D.max[e] * (k < 0.86 ? 0.25 + R() * 0.3 : 1); D.lat = D.a === 0; D.v = 0; D.to = null; D.push = 0; D.dec = []; this.pose(D); } }
+  reset() { for (const D of this.L) { D.lock = 0; const k = R(), e = R() < 0.5 ? 0 : 1; D.a = k < 0.72 ? 0 : (e ? -1 : 1) * D.max[e] * (k < 0.86 ? 0.25 + R() * 0.3 : 1); D.lat = D.a === 0; D.v = 0; D.to = null; D.push = 0; D.dec = []; this.pose(D); } }
   side(D, x, z) { this.dir(D, D.a, a); return (x - D.p.x) * (D.u.x * -Math.sin(D.a) + D.n.x * Math.cos(D.a)) + (z - D.p.z) * (D.u.z * -Math.sin(D.a) + D.n.z * Math.cos(D.a)); }
   far(D, x, z) { return Math.hypot(x - D.p.x - D.u.x * D.w * 0.5, z - D.p.z - D.u.z * D.w * 0.5); }
   // 열거나 닫는다. from: 여는 사람 자리, k: 1 조용히, 2 보통, 4 걷어차기
@@ -72,18 +72,18 @@ export class Doors {
     const p = by || G.pl.pos, s = Math.sign(this.side(D, p.x, p.z)) || 1, at = this.swing(G, D, p, 4); if (!by) { G.noise(30); G.arms.land(2.2); G.arms.raise = Math.max(G.arms.raise, 0.7); }
     for (const f of by ? [] : G.foes) { if (f.dead || f.K.shield || /heavy|boss/.test(f.kind)) continue; const d = Math.hypot(f.m.pos.x - at.x, f.m.pos.z - at.z); if (d < 1.9 && Math.sign(this.side(D, f.m.pos.x, f.m.pos.z)) !== s) { f.stunned(d < 1.2 ? 1.5 : 0.9); f.m.kb?.set((f.m.pos.x - p.x) * 1.2, 0, (f.m.pos.z - p.z) * 1.2); } }
   }
-  blast(G, p, r) { for (const D of this.L) if (this.far(D, p.x, p.z) < r) this.swing(G, D, p, 4); }
+  blast(G, p, r) { for (const D of this.L) if (!D.lock && !D.gone && this.far(D, p.x, p.z) < r) this.swing(G, D, p, 4); }
   // 몸을 문짝 밖으로 민다. 밀고 있으면 문이 비켜난다
   body(G, p, r, dt, who) {
     for (const D of this.L) {
-      if (Math.abs(p.x - D.p.x) > 1.6 || Math.abs(p.z - D.p.z) > 1.6 || Math.abs((p.y || 0) - D.p.y) > 1.2) continue; this.dir(D, D.a, a); const dx = p.x - D.p.x, dz = p.z - D.p.z, t = clamp(dx * a.x + dz * a.z, 0, D.w), cx = dx - a.x * t, cz = dz - a.z * t, d = Math.hypot(cx, cz), m = r + TH; if (d >= m) { if (who === 'me' && D.push) D.push = Math.max(0, D.push - dt * 2); continue; }
-      const s = this.side(D, p.x, p.z) > 0 ? -1 : 1, v = who === 'me' ? G.pl.vel : who.m.vel, sp = Math.hypot(v.x, v.z), into = -(v.x * cx + v.z * cz) / (d || 1), k = (m - d) / (d || 1); p.x += cx * k; p.z += cz * k; if (into < 0.25) continue;
+      if (D.gone || Math.abs(p.x - D.p.x) > 1.6 || Math.abs(p.z - D.p.z) > 1.6 || Math.abs((p.y || 0) - D.p.y) > 1.2) continue; this.dir(D, D.a, a); const dx = p.x - D.p.x, dz = p.z - D.p.z, t = clamp(dx * a.x + dz * a.z, 0, D.w), cx = dx - a.x * t, cz = dz - a.z * t, d = Math.hypot(cx, cz), m = r + TH; if (d >= m) { if (who === 'me' && D.push) D.push = Math.max(0, D.push - dt * 2); continue; }
+      const s = this.side(D, p.x, p.z) > 0 ? -1 : 1, v = who === 'me' ? G.pl.vel : who.m.vel, sp = Math.hypot(v.x, v.z), into = -(v.x * cx + v.z * cz) / (d || 1), k = (m - d) / (d || 1); p.x += cx * k; p.z += cz * k; if (into < 0.25 || D.lock) continue;
       if (D.lat) { D.push += dt; if (who === 'me') { if (sp > 4.7) this.kick(G, D); else if (D.push > 0.16) this.swing(G, D, p, 2); } else if (D.push > 0.12) { who.alert && sp > 3.2 ? this.kick(G, D, p) : this.swing(G, D, p, who.alert ? 2 : 1); D.push = 0; } } else if (D.to === null || (Math.sign(D.to - D.a) !== s && D.max[s > 0 ? 0 : 1] >= 0.6)) { const lim = s > 0 ? D.max[0] : -D.max[1], q = D.a + s * Math.min(3.4, 0.8 + into) * dt; D.to = null; D.a = s > 0 ? Math.min(lim, q) : Math.max(lim, q); this.pose(D); }
     }
   }
   // 바라보는 문
   near(G) {
-    const p = G.pl, fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw); let B = null, bd = 1.75; for (const D of this.L) { if (Math.abs((p.pos.y || 0) - D.p.y) > 1.2) continue; for (const t of Math.abs(D.a) > 0.5 ? [D.a, 0] : [D.a]) { this.dir(D, t, a); const x = D.p.x + a.x * D.w * 0.66 - p.pos.x, z = D.p.z + a.z * D.w * 0.66 - p.pos.z, d = Math.hypot(x, z); if (d < bd && (x * fx + z * fz) / (d || 1) > 0.72) { bd = d; B = D; } } } return B;
+    const p = G.pl, fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw); let B = null, bd = 1.75; for (const D of this.L) { if (D.gone || D.lock || Math.abs((p.pos.y || 0) - D.p.y) > 1.2) continue; for (const t of Math.abs(D.a) > 0.5 ? [D.a, 0] : [D.a]) { this.dir(D, t, a); const x = D.p.x + a.x * D.w * 0.66 - p.pos.x, z = D.p.z + a.z * D.w * 0.66 - p.pos.z, d = Math.hypot(x, z); if (d < bd && (x * fx + z * fz) / (d || 1) > 0.72) { bd = d; B = D; } } } return B;
   }
   use(G) { const D = this.near(G); if (!D) return false; this.swing(G, D, G.pl.pos, 1); if (Math.abs(D.to) > 0.1) G.noise(3); return true; }
   update(dt, G) {

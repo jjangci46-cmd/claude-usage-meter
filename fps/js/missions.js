@@ -43,7 +43,7 @@ export const MODES = { course: { name: '사격 코스', note: '정해진 길을 
 export const TIMES = { day: { name: '낮' }, night: { name: '밤' }, rain: { name: '비 오는 밤' } };
 const by = (o, lv) => o[lv] ?? o.hard; // 지옥은 어려움과 같은 머릿수로 시작한다
 
-class Base {
+export class Base {
   constructor(G, M) { this.G = G; this.M = M; this.t = 0; this.stage = 0; this.alarmed = false; }
   kinds() { return ['ak', 'm4', 'mp5', 'm870', 'm24', 'm249']; }
   put(P, o = {}) { const G = this.G, [x, z, y, k, w] = P, q = G.world.nav.dist(x, z) > 0.34 ? { x, z } : G.nearSpot(V(x, 0, z), 0) || { x, z }; return G.add(q.x, q.z, y ?? 0, { kind: k, patrol: w, ...o }); }
