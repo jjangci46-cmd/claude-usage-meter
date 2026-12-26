@@ -11,12 +11,14 @@ export async function loadParts(url) {
 }
 // 그림은 한 번에 셋까지만 푼다. 그래픽카드로 올린 뒤에는 원본을 바로 버린다 (들고 있으면 수백 MB 를 먹는다)
 let busy = 0; const line = [], turn = () => new Promise(r => (busy < 3 ? (busy++, r()) : line.push(r))), done = () => { const n = line.shift(); n ? n() : busy--; }; export const GL = { r: null };
+// 기억이 잠깐 모자라면 그림 풀기가 실패할 때가 있다. 잠시 뒤 다시 풀면 된다
+export const bmp = async (b, o) => { for (let i = 0; ; i++) try { return await createImageBitmap(b, o); } catch (e) { if (i > 4) throw e; await new Promise(r => setTimeout(r, 150 << i)); } };
 // 소품과 재질 그림은 몇 장씩 한 파일로 묶여 있다 (art/pak.py). 묶음이 없으면 낱개로 받는다
 let IX; const PK = new Map();
 export async function pull(url) { IX ||= fetch('data/pak.json').then(r => (r.ok ? r.json() : {})).catch(() => ({})); const e = /^data\/(stage|tile)\//.test(url) && (await IX)[url.slice(5)]; if (!e) return (await fetch(url)).blob(); let p = PK.get(e[0]); if (!p) { p = fetch(`data/pak/${e[0]}.webp`).then(r => (r.ok ? r.blob() : null)).catch(() => null); PK.set(e[0], p); setTimeout(() => PK.delete(e[0]), 40000); } p = await p; return p && p.size >= e[1] + e[2] ? p.slice(e[1], e[1] + e[2], 'image/webp') : (await fetch(url)).blob(); }
 export async function tex(url, srgb, aniso = 8, max = 0) {
   const blob = await pull(url); await turn();
-  try { const o = { colorSpaceConversion: 'none', imageOrientation: 'none', premultiplyAlpha: 'none' }; let im = await createImageBitmap(blob, o); if (max && im.width > max) { const full = im; im = await createImageBitmap(full, { ...o, resizeWidth: max, resizeHeight: Math.round((full.height * max) / full.width), resizeQuality: 'high' }); full.close(); } const t = new T.Texture(im); t.colorSpace = srgb ? T.SRGBColorSpace : T.NoColorSpace; t.flipY = false; t.anisotropy = aniso; t.wrapS = t.wrapT = T.RepeatWrapping; const lm = /data\/map\//.test(url); t.generateMipmaps = !lm; t.minFilter = lm ? T.LinearFilter : T.LinearMipmapLinearFilter; t.needsUpdate = true; /* 구운 빛은 축소본을 쓰면 옆 벽의 빛이 섞인다 */ if (GL.r) { GL.r.initTexture(t); t.source.data = { width: im.width, height: im.height }; im.close(); } return t; } finally { done(); }
+  try { const o = { colorSpaceConversion: 'none', imageOrientation: 'none', premultiplyAlpha: 'none' }; let im = await bmp(blob, o); if (max && im.width > max) { const full = im; im = await bmp(full, { ...o, resizeWidth: max, resizeHeight: Math.round((full.height * max) / full.width), resizeQuality: 'high' }); full.close(); } const t = new T.Texture(im); t.colorSpace = srgb ? T.SRGBColorSpace : T.NoColorSpace; t.flipY = false; t.anisotropy = aniso; t.wrapS = t.wrapT = T.RepeatWrapping; const lm = /data\/map\//.test(url); t.generateMipmaps = !lm; t.minFilter = lm ? T.LinearFilter : T.LinearMipmapLinearFilter; t.needsUpdate = true; /* 구운 빛은 축소본을 쓰면 옆 벽의 빛이 섞인다 */ if (GL.r) { GL.r.initTexture(t); t.source.data = { width: im.width, height: im.height }; im.close(); } return t; } finally { done(); }
 }
 
 // 아주 고운 결. 구운 그림으로는 담을 수 없는 0.1mm 알갱이를 이어지는 무늬로 덧입힌다

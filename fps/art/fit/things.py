@@ -11,7 +11,7 @@ def papers(b, n=6, w=.5, d=.35, sd=0, y=0):
     for i in range(n): b.add(flat(.21, .297, r.uniform(-w / 2, w / 2), y + .0012 + i * .0011, r.uniform(-d / 2, d / 2), r.uniform(-40, 40)), cell=f'doc{r.randint(8)}', full=True, ro=.8)
 def stack(b, h=.08, sd=0, w=.215, d=.302):
     r = np.random.RandomState(sd); y = 0; i = 0
-    while y < h: t = r.uniform(.006, .022); b.add(box(w * r.uniform(.94, 1), t, d * r.uniform(.94, 1), 0, r.uniform(-.008, .008), y + t / 2, r.uniform(-.01, .01)).mv(r=rot(r.uniform(-6, 6))), ['#dcd8ca', '#e6e3d8', '#d0c8b0', '#c9a86a', '#b9c4c8'][r.randint(5)], .85, cell='card' if r.rand() < .12 else 'flat'); y += t; i += 1
+    while y < h: t = r.uniform(.010, .030); b.add(box(w * r.uniform(.94, 1), t, d * r.uniform(.94, 1), 0, r.uniform(-.008, .008), y + t / 2, r.uniform(-.01, .01)).mv(r=rot(r.uniform(-6, 6))), ['#dcd8ca', '#e6e3d8', '#d0c8b0', '#c9a86a', '#b9c4c8'][r.randint(5)], .85, cell='card' if r.rand() < .12 else 'flat'); y += t; i += 1
     b.add(flat(w * .95, d * .95, 0, y + .001, 0, r.uniform(-8, 8)), cell=f'doc{r.randint(8)}', full=True, ro=.8)
 def monitor(b, on='scr', w=.41, crt=False, c=BLK):
     if crt:
@@ -76,10 +76,10 @@ def filecab(b, x=0, z=0, a=0, n=4, c='#8b938d', op=-1, w=.46):
 def locker(b, x=0, z=0, a=0, n=3, c='#7f8f94', op=-1, h=1.80):
     w = .32
     with b.push(x, 0, z, a):
-        W = n * w; b.add(box(W, h, .02, .002, 0, h / 2 + .06, -.24), c, .5, .1, cell='metal'); [b.add(box(.016, h, .48, .002, -W / 2 + i * w + (0 if 0 < i < n else (.008 if i == 0 else -.008)), h / 2 + .06, 0), c, .5, .1, cell='metal') for i in range(n + 1)]; [b.add(box(W, .016, .48, .002, 0, y, 0), c, .5, .1, cell='metal') for y in (.068, h + .052)]; [b.add(box(.03, .06, .03, .003, e * (W / 2 - .03), .03, f * .2), '#3a3d3e', .5) for e in (-1, 1) for f in (-1, 1)]
+        W = n * w; b.add(box(W, h, .02, .002, 0, h / 2 + .06, -.24), c, .5, .1, cell='metal'); [b.add(box(.016, h, .48, 0, -W / 2 + i * w + (0 if 0 < i < n else (.008 if i == 0 else -.008)), h / 2 + .06, 0), c, .5, .1, cell='metal') for i in range(n + 1)]; [b.add(box(W, .016, .48, 0, 0, y, 0), c, .5, .1, cell='metal') for y in (.068, h + .052)]; [b.add(box(.03, .06, .03, .003, e * (W / 2 - .03), .03, f * .2), '#3a3d3e', .5) for e in (-1, 1) for f in (-1, 1)]
         for i in range(n):
             x0 = -W / 2 + (i + .5) * w; m = b.push(x0 - w / 2 + .006, 0, .242, -105 if i == op else 0)
-            b.add(box(w - .012, h - .03, .016, .004, w / 2 - .006, h / 2 + .06, 0), c, .42, .1, cell='metal'); [b.add(box(.16, .008, .006, .002, w / 2 - .006, yy, .0085), '#1c1f20', .7) for k in range(5) for yy in (h - .10 - k * .026, .20 + k * .026)]; b.add(box(.026, .10, .018, .004, w - .05, h * .55, .014), ST, .3, .8); b.add(box(.09, .035, .003, .001, w / 2 - .006, h - .27, .009), '#e4e0d0', .7); m.pop()
+            b.add(box(w - .012, h - .03, .016, .004, w / 2 - .006, h / 2 + .06, 0), c, .42, .1, cell='metal'); [b.add(box(.16, .008, .006, .002, w / 2 - .006, yy, .0085), '#1c1f20', .7) for k in range(4) for yy in (h - .10 - k * .026, .20 + k * .026)]; b.add(box(.026, .10, .018, .004, w - .05, h * .55, .014), ST, .3, .8); b.add(box(.09, .035, .003, .001, w / 2 - .006, h - .27, .009), '#e4e0d0', .7); m.pop()
             if i == op: b.add(box(w - .03, .012, .42, .001, x0, h - .22, -.01), c, .5, .1); coat(b, x0, h - .34, -.02, 1, ['#3c4a58', '#5a4c38'][i % 2]); [boot(b, x0 + e * .055, .08, .06, 8 * e) for e in (-1, 1)]
         b.solid(W, h + .06, .5, mat='steel').shade(W, .48, m=.3, k=.8)
 def boot(b, x=0, y=0, z=0, a=0, c='#2a211a'):
@@ -105,9 +105,9 @@ def binders(b, w=.8, y=0, z=0, sd=0, kind=1, fill=1.):
         a = (u0 + (u1 - u0) * i / n, u0 + (u1 - u0) * (i + 1) / n); m = quad(t - .004, h * .985, 0, h / 2, d / 2 + .0012).mv(x + t / 2, y, z, R); s = b.L; b.add(m, '#ffffff', .5, cell='bind' if kind else 'books', full=True); L = s[-1]; L['U'][:, 0] = np.where(m.T[:, 0] > .5, a[1] - .0006, a[0] + .0006); x += t + (.05 if abs(tl) > 3 else 0)
 def bookcase(b, x=0, z=0, a=0, w=.9, h=1.8, d=.36, n=5, c=OAK, sd=0, glass=False, kind=None):
     with b.push(x, 0, z, a):
-        [b.add(box(.02, h, d, .002, e * (w / 2 - .01), h / 2, 0), c, .55, cell='wood') for e in (-1, 1)]; b.add(box(w, h, .008, .001, 0, h / 2, -d / 2 + .004), c, .6, cell='wood'); r = np.random.RandomState(sd)
+        [b.add(box(.02, h, d, 0, e * (w / 2 - .01), h / 2, 0), c, .55, cell='wood') for e in (-1, 1)]; b.add(box(w, h, .008, 0, 0, h / 2, -d / 2 + .004), c, .6, cell='wood'); r = np.random.RandomState(sd)
         for i in range(n + 1):
-            y = .05 + i * (h - .07) / n; b.add(box(w - .04, .02, d - .01, .002, 0, y, 0), c, .55, cell='wood')
+            y = .05 + i * (h - .07) / n; b.add(box(w - .04, .02, d - .01, 0, 0, y, 0), c, .55, cell='wood')
             if i < n:
                 q = r.rand(); k = (kind if kind is not None else int(r.rand() < .65)); y1 = y + .01
                 if q < .72: binders(b, w - .06, y1, -.02, sd * 7 + i, k, r.uniform(.5, 1.))
@@ -183,7 +183,7 @@ def fan(b, x=0, z=0, a=0, h=.95, c='#d2cfc2'):
         for i in range(18): t = i / 18 * TAU; b.add(tube([(.03 * cos(t), y + .03 * sin(t), .088), (.12 * cos(t), y + .12 * sin(t), .078), (.188 * cos(t), y + .188 * sin(t), .045), (.185 * cos(t), y + .185 * sin(t), .0), (.06 * cos(t), y + .06 * sin(t), -.03)], .0018, 3, cap=False), CHR, .35, .7)
         for i in range(3):
             def f(u, v, i=i): t = i * 2.094 + (u - .5) * 1.3; r = .03 + .13 * v; return r * cos(t), y + r * sin(t), .028 + (u - .5) * .04
-            b.add(sheet(f, 5, 4), '#4f7a94', .25)
+            b.add(sheet(f, 5, 4, face=(0, 0, 1)), '#4f7a94', .25)
         b.add(cyl(.03, .02, 16, b=.004, ax='z').mv(0, y, .075), c, .4); b.shade(.26, .26, m=.18); b.solid(.3, h, .16, mat='steel', walk=False)
 def heater(b, x=0, z=0, a=0):
     """석유 난로"""
@@ -196,7 +196,7 @@ def hang(b, cell, w, x=0, y=1.6, z=0, a=0, frame=None, tl=0, curl=.0):
     with b.push(x, y, z, r=rot(a) @ rot(0, 0, tl)):
         b.keep(w, h)
         if frame: b.add(quad(w, h, 0, 0, .010), '#ffffff', .25, cell=cell, full=True); [b.add(m, frame, .5, cell='wood') for m in (box(w + .05, .026, .022, .004, 0, h / 2 + .011, .010), box(w + .05, .026, .022, .004, 0, -h / 2 - .011, .010), box(.026, h, .022, .004, -w / 2 - .011, 0, .010), box(.026, h, .022, .004, w / 2 + .011, 0, .010))]
-        else: b.add(sheet(lambda u, v: ((u - .5) * w, (.5 - v) * h, .003 + curl * (v ** 3) * (1 + .5 * (u - .5))), 2, 4).mv(), '#ffffff', .75, cell=cell, full=True); L = b.L[-1]; u0, v0, u1, v1, *_ = b.at[cell]; L['U'][:, 1] = v0 + v1 - L['U'][:, 1]
+        else: b.add(sheet(lambda u, v: ((u - .5) * w, (.5 - v) * h, .003 + curl * (v ** 3) * (1 + .5 * (u - .5))), 2, 4, face=(0, 0, 1)).mv(), '#ffffff', .75, cell=cell, full=True); L = b.L[-1]; u0, v0, u1, v1, *_ = b.at[cell]; L['U'][:, 1] = v0 + v1 - L['U'][:, 1]
 def outlet(b, x=0, y=.30, z=0, a=0, plug=True, cord=None):
     with b.push(x, y, z, a):
         b.add(box(.075, .075, .010, .003, 0, 0, .005), '#d9d4c4', .4); b.add(quad(.070, .070, 0, 0, .0107), '#ffffff', .4, cell='outl', full=True)
@@ -229,9 +229,9 @@ def doorframe(b, w, h, t, c='#7d5a3a', kind='wood', sill=True, y0=0., fr=.055, l
     """문틀: 벽 두께 t 를 감싸는 안쪽 판, 양쪽 문선, 문지방, 경첩 자국, 문받이 턱. 가운데가 0, 벽 앞뒤가 z"""
     cell = dict(wood='wood', metal='metal', plank='plank')[kind]; me = .2 if kind == 'metal' else 0; ro = .45 if kind == 'metal' else .6; T_ = t + lap * 2; b.keep(w + .3, h + .2, 0, h / 2)
     for e in (-1, 1):
-        b.add(box(jt, h - y0, T_, .003, e * (w / 2 - jt / 2), (h + y0) / 2, 0), c, ro, me, cell=cell); stop and b.add(box(.013, h - y0 - .02, .035, .002, e * (w / 2 - .030), (h + y0) / 2, -.045), c, ro, me, cell=cell)
+        b.add(box(jt, h - y0, T_, 0, e * (w / 2 - jt / 2), (h + y0) / 2, 0), c, ro, me, cell=cell); stop and b.add(box(.013, h - y0 - .02, .035, .002, e * (w / 2 - .030), (h + y0) / 2, -.045), c, ro, me, cell=cell)
         for f in (-1, 1): b.add(box(fr, h - y0 + fr, .020, .004, e * (w / 2 + fr / 2 - .006), (h + y0 + fr) / 2, f * (t / 2 + .009)), c, ro, me, cell=cell)
-    b.add(box(w - .02, jt, T_, .003, 0, h - jt / 2, 0), c, ro, me, cell=cell)
+    b.add(box(w - .02, jt, T_, 0, 0, h - jt / 2, 0), c, ro, me, cell=cell)
     for f in (-1, 1): b.add(box(w - .012, fr, .020, .004, 0, h + fr / 2 - .006, f * (t / 2 + .009)), c, ro, me, cell=cell)
     if hinge: [(b.add(box(.004, .095, .034, .001, hinge * (w / 2 - jt - .0015), y0 + yy, .012), '#7c7f80', .35, .8, cell='metal'),) for yy in (.24, 1.05, 1.82) if y0 + yy < h - .1]; b.add(box(.004, .12, .022, .001, -hinge * (w / 2 - jt - .0015), y0 + 1.0, .008), '#8b8e8f', .3, .8); b.add(box(.005, .04, .010, .001, -hinge * (w / 2 - jt - .0018), y0 + 1.0, .008), '#0c0c0d', .8)
     if sill: b.add(box(w - .02, .016, T_ - .01, .004, 0, y0 + .008, 0), '#8f9293' if kind == 'metal' else c, .4 if kind == 'metal' else .6, .7 if kind == 'metal' else 0, cell='galv' if kind == 'metal' else 'wood')
@@ -261,7 +261,7 @@ def tirepile(b, x=0, z=0, n=4, sd=0, r=.31):
     for i in range(n): q = np.random.RandomState(sd + i); tyre(b, x + q.uniform(-.03, .03), y, z + q.uniform(-.03, .03), r); y += .185
     b.push(x, 0, z).solid(2 * r * .92, y, 2 * r * .92, mat='rubber').shade(1.7 * r, 1.7 * r, m=.2).pop()
 def tyre(b, x, y, z, r=.31, w=.185, R=None):
-    L = [(r * .60, .012), (r * .86, 0), (r * .96, .012), (r, .036)]; L = L + [(r, w * .32), (r * .975, w * .35), (r, w * .38), (r, w * .62), (r * .975, w * .65), (r, w * .68)] + [(q, w - h) for q, h in L[::-1]] + [(r * .72, w * .5), (r * .60, .012)]; m = lathe(L, 18); m = m if R is None else m.mv(r=R); b.add(m.mv(x, y, z), '#1d1d1e', .85, cell='conc')
+    L = [(r * .60, .012), (r * .86, 0), (r * .96, .012), (r, .036)]; L = L + [(r, w * .32), (r * .975, w * .35), (r, w * .38), (r, w * .62), (r * .975, w * .65), (r, w * .68)] + [(q, w - h) for q, h in L[::-1]] + [(r * .72, w * .5), (r * .60, .012)]; m = thin(lathe(L, 18), .0045); m = m if R is None else m.mv(r=R); b.add(m.mv(x, y, z), '#1d1d1e', .85, cell='conc')
 def jackstand(b, x, z): b.add(cyl(.02, .30, 10, y=.05, x=x, z=z), '#8a2a1e', .45, .3); [b.add(tube([(x, .22, z), (x + .13 * cos(t), .01, z + .13 * sin(t))], .010, 6), '#8a2a1e', .45, .3) for t in (.8, 2.4, 3.9, 5.5)]; b.add(box(.08, .02, .04, .004, x, .355, z), '#8a2a1e', .45, .3)
 def worklight(b, x=0, z=0, a=0):
     with b.push(x, 0, z, a): [b.add(tube([(0, .9, 0), (.32 * cos(t), .01, .32 * sin(t))], .011, 7), '#c9a21c', .4, .3) for t in (.5, 2.6, 4.7)]; b.add(cyl(.013, .62, 9, y=.85), '#2b2d2e', .4, .5); b.add(box(.52, .03, .03, .004, 0, 1.46, 0), '#c9a21c', .4, .3); [(b.add(box(.20, .15, .07, .008, e * .15, 1.38, .03).mv(), '#2b2d2e', .5), b.add(quad(.17, .12, e * .15, 1.38, .0665), '#ffffff', .12, cell='hdl', full=True)) for e in (-1, 1)]; b.solid(.1, 1.5, .1, mat='steel', walk=False)
@@ -308,9 +308,9 @@ def sack(b, x=0, z=0, a=0, h=.62, w=.40, op=True, c='#b59a68', fill='#c9a45c', y
     with b.push(x, y, z, a):
         def f(u, v):
             t = u * TAU; k = .93 + .12 * sin(v * 3.1) + .02 * sin(t * 3 + 1) + .015 * sin(t * 7 + v * 9); s = abs(cos(t)) ** .75 * np.sign(cos(t)), abs(sin(t)) ** .75 * np.sign(sin(t)); top = 1 if op else 1 - .72 * max(0, (v - .80) / .20) ** .8; return w / 2 * k * top * s[0], v * h + (.0 if op else .02 * sin(t * 2) * v), w * .36 * k * top * s[1]
-        b.add(sheet(f, 26, 12, two=op, tk=.004), c, .96, cell='sack')
-        if op: b.add(tube([(w / 2 * .98 * abs(cos(t)) ** .75 * np.sign(cos(t)), h + .012 * sin(t * 3), w * .355 * abs(sin(t)) ** .75 * np.sign(sin(t))) for t in np.linspace(0, TAU, 28)[:-1]], .022, 7, closed=True), c, .96, cell='sack'); q = lathe([(.98, 0), (.7, .03), (.3, .075), (0, .09)][::-1], 20); b.add(Mesh(q.P * A(w / 2 * .92, 1, w * .33), np.abs(q.N), q.T, q.I if np.cross(q.P[q.I[0, 1]] - q.P[q.I[0, 0]], q.P[q.I[0, 2]] - q.P[q.I[0, 0]])[1] > 0 else q.I[:, ::-1]).mv(0, h - .10, 0), fill, .95, cell='conc')
-        if lab: b.add(sheet(lambda u, v: ((u - .5) * w * .5, h * (.72 - v * .44), w * .36 * (1.035 + .03 * sin(v * 3)) * (1 - .10 * (abs(u - .5) * 2) ** 2) + .004), 6, 4, two=False), '#ffffff', .95, cell='grain', full=True); L = b.L[-1]; u0, v0, u1, v1, *_ = b.at['grain']; L['U'][:, 1] = v0 + v1 - L['U'][:, 1]; L['I'] = L['I'][:, ::-1] if L['N'][:, 2].mean() < 0 and False else L['I']
+        b.add(sheet(f, 26, 12, two=op, tk=.004), c, .96, cell='burlap')
+        if op: b.add(tube([(w / 2 * .98 * abs(cos(t)) ** .75 * np.sign(cos(t)), h + .012 * sin(t * 3), w * .355 * abs(sin(t)) ** .75 * np.sign(sin(t))) for t in np.linspace(0, TAU, 28)[:-1]], .022, 7, closed=True), c, .96, cell='burlap'); q = lathe([(.98, 0), (.7, .03), (.3, .075), (0, .09)][::-1], 20); b.add(Mesh(q.P * A(w / 2 * .92, 1, w * .33), np.abs(q.N), q.T, q.I if np.cross(q.P[q.I[0, 1]] - q.P[q.I[0, 0]], q.P[q.I[0, 2]] - q.P[q.I[0, 0]])[1] > 0 else q.I[:, ::-1]).mv(0, h - .10, 0), fill, .95, cell='conc')
+        if lab: b.add(sheet(lambda u, v: ((u - .5) * w * .5, h * (.72 - v * .44), w * .36 * (1.035 + .03 * sin(v * 3)) * (1 - .10 * (abs(u - .5) * 2) ** 2) + .004), 6, 4, face=(0, 0, 1)), '#ffffff', .95, cell='grain', full=True); L = b.L[-1]; u0, v0, u1, v1, *_ = b.at['grain']; L['U'][:, 1] = v0 + v1 - L['U'][:, 1]; L['I'] = L['I'][:, ::-1] if L['N'][:, 2].mean() < 0 and False else L['I']
         b.solid(w, h, w * .72, mat='card').shade(w * .85, w * .6, m=.16, k=.7)
 def stove(b, x=0, z=0, a=0, gas=True):
     """가스 두 구 화로와 통"""
@@ -342,7 +342,7 @@ def curtain(b, w, h, x=0, y=0, z=0, a=0, c='#8a4a30', cell='linen', op=.45, rod=
         for e in (-1, 1):
             k = w / 2 * op
             def f(u, v, e=e): q = e * (w / 2 - u * k) if e < 0 else e * (w / 2 - u * k); p = .022 * sin(u * k * 62) * (.6 + .5 * v); sw = .10 * v * v * k; return q - e * sw * (u - .0) * .0 + e * .0, -v * h + .012 * sin(u * 5), p
-            b.add(sheet(f, 22, 6, tk=.002), c, .95, cell=cell, full=cell != 'linen')
+            b.add(sheet(f, 22, 6, face=(0, 0, 1)), c, .95, cell=cell, full=cell != 'linen')
 def shoes(b, x=0, z=0, a=0, c='#5a3c26'):
     for e in (-1, 1):
         with b.push(x, 0, z, a):
@@ -367,7 +367,7 @@ def laundry(b, p, q, sag=.12, L=None, sd=0):
     for c, w, h, cell in (L or [('#d8d2c0', .55, .75, 'linen'), ('#ffffff', .8, 1.0, 'blan2'), ('#5a748a', .42, .60, 'linen'), ('#ffffff', .7, .9, 'chkr'), ('#a8603a', .5, .7, 'linen')]):
         if t + w / ln > .95: break
         def f(a, v, t=t, w=w, h=h, s=r.rand() * 6): o = at(t + a * w / ln); return o + A(0, -v * h + .01 * sin(a * 9 + s), 0) + n * (.045 * sin(a * w * 13 + s) * v + .06 * v * v * sin(s) + .01)
-        b.add(sheet(f, 12, 7, tk=.002), c, .95, cell=cell, full=cell != 'linen'); [b.add(box(.010, .05, .014, .002, *(at(t + a * w / ln) + A(0, .008, 0))), PIN, .7) for a in (.06, .94)]; t += w / ln + r.uniform(.03, .10)
+        b.add(sheet(f, 12, 7, face=(0, .3, 1)), c, .95, cell=cell, full=cell != 'linen'); [b.add(box(.010, .05, .014, .002, *(at(t + a * w / ln) + A(0, .008, 0))), PIN, .7) for a in (.06, .94)]; t += w / ln + r.uniform(.03, .10)
 # ---- 지붕 ----
 def dish(b, x=0, y=0, z=0, a=0, r=.38, el=38):
     with b.push(x, y, z, a):
@@ -421,7 +421,7 @@ def hatch(b, x=0, y=0, z=0, a=0, w=.9):
 def chimney(b, x=0, y=0, z=0, r=.14, h=2.2, c='#8a8d8b', cap=True):
     with b.push(x, y, z): b.add(cyl(r, h, 22), c, .5, .5, cell='rust' if c == 'rust' else 'galv') if c != 'rust' else b.add(cyl(r, h, 22), '#a08a78', .7, .2, cell='rust'); [b.add(cyl(r * 1.05, .03, 22, y=q), '#6a6c6a', .5, .5) for q in (.5, h * .6)]; b.add(cyl(r * 1.7, .05, 22, r * 1.15), '#5a5b58', .8, cell='conc'); cap and ([b.add(box(.012, .12, .012, .002, r * .9 * cos(t), h + .06, r * .9 * sin(t)), ST, .5, .6) for t in (0, 2.1, 4.2)], b.add(lathe([(r * 1.6, h + .10), (r * 1.55, h + .12), (0, h + .26)], 22), c if c != 'rust' else '#7a6a5c', .5, .4)); [b.add(tube([(0, h * .72, 0), (1.1 * cos(t), 0, 1.1 * sin(t))], .003, 4), '#5a5c5c', .5, .5) for t in (.6, 2.7, 4.8)]; b.solid(r * 2, h, r * 2, mat='steel').shade(r * 2, r * 2, m=.3)
 def pallet(b, x=0, y=0, z=0, a=0, c='#a08258', sd=0):
-    with b.push(x, y, z, a): [b.add(box(1.1, .02, .09, .003, 0, .135, -.50 + i * .165), c, .85, cell='plank') for i in range(7)]; [b.add(box(.09, .085, 1.1, .003, e * .48, .083, 0), c, .85, cell='plank') for e in (-1, 0, 1)]; [b.add(box(1.1, .02, .09, .003, 0, .03, e * .48), c, .85, cell='plank') for e in (-1, 0, 1)]; b.solid(1.1, .145, 1.1, mat='wood', walk=False).shade(1.0, 1.0, m=.15, k=.5)
+    with b.push(x, y, z, a): [b.add(box(1.1, .02, .09, 0, 0, .135, -.50 + i * .165), c, .85, cell='plank') for i in range(7)]; [b.add(box(.09, .085, 1.1, 0, e * .48, .083, 0), c, .85, cell='plank') for e in (-1, 0, 1)]; [b.add(box(1.1, .02, .09, 0, 0, .03, e * .48), c, .85, cell='plank') for e in (-1, 0, 1)]; b.solid(1.1, .145, 1.1, mat='wood', walk=False).shade(1.0, 1.0, m=.15, k=.5)
 def gutterpipe(b, pts, r=.05, c='#9aa09c'):
     b.add(tube(pts, r, 12), c, .5, .3, cell='galv')
 
