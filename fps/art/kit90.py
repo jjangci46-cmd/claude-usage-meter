@@ -61,7 +61,7 @@ class Pad:
         """가장자리를 감싼 띠"""
         p.box(x0, x1, y0, y1, r); d = p.d; m = ss(-w - .0005, -w + .0005, d) * ss(.003, .001, d); p.raise_(m, h, tint=tint, a=.97); p.H += m * .10 * np.sin((p.X + p.Y) / .0018 * 2 * pi); g = np.exp(-((d + w - .0018) / .0011) ** 2); p.A *= 1 - .25 * g
     def velcro(p, x0, x1, y0, y1, r=.003, a=.86):
-        m = p.box(x0, x1, y0, y1, r); p.raise_(m, .8, a=a, rough=.06); f = p.nz(.9); p.H += m * f * .35; p.A *= 1 + m * f * .10; p.frame(x0 + .002, x1 - .002, y0 + .002, y1 - .002, r, col=1.15)
+        m = p.box(x0, x1, y0, y1, r); p.raise_(m, .8, a=a, rough=.06); f = p.nz(.9); p.H += m * f * .13; p.A *= 1 + m * f * .12; p.frame(x0 + .002, x1 - .002, y0 + .002, y1 - .002, r, col=1.15)
     def plastic(p, m, h=2.5, a=1.): p.raise_(m, h, tint=1., a=a, rough=-.35)
     def buckle(p, x, y, w=.030, h=.040, vert=True):
         """끼움 쇠: 가운데 몸통과 두 갈래"""

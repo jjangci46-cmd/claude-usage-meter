@@ -18,7 +18,7 @@ def old(m):
 if __name__ == '__main__': sys.modules['man90'] = sys.modules['__main__']
 
 
-def ao_all(ms, looks, M, casts=(('body', 40), ('far', 24))):
+def ao_all(ms, looks, M, casts=(('body', 40), ('far', 24), ('mini', 24))):
     """차림마다 실제로 걸친 것만으로, 총 든 자세와 쉬는 자세 둘에서 가림을 잰다. 돌려주는 것: 밑바탕 가림과 차림마다의 차이"""
     res = {}; 
     for m, nr in casts:
@@ -30,6 +30,7 @@ def ao_all(ms, looks, M, casts=(('body', 40), ('far', 24))):
                 acc[lk, vi] = (have, a)
         lo = np.full(len(V), 9.); 
         for h, a in acc.values(): lo[h] = np.minimum(lo[h], a)
+        if m == 'mini': c_ = np.zeros(len(V)); lo[:] = 0; [(np.add.at(lo, h, a), np.add.at(c_, h, 1)) for h, a in acc.values()]; lo = np.where(c_ > 0, lo / np.maximum(c_, 1), .8); acc = {}
         lo[lo > 2] = .8; res[m] = (lo, {k: (h, a - lo[h]) for k, (h, a) in acc.items()})
     return res
 def write(ms, looks, M, out, tex):
@@ -46,7 +47,7 @@ def write(ms, looks, M, out, tex):
         V, N, U, W, K, X, L, F = (np.concatenate(q) for q in (V, N, U, W, K, X, L, F)); W = top4(W); N = N / (np.linalg.norm(N, axis=1, keepdims=True) + 1e-9); P[m] = [V, N, W, parts, F, U, K, X, L]
     ao = ao_all({m: P[m][:5] for m in P}, looks, M); print('가림', round(time.time() - T0), '초'); J = {}
     for m, (V, N, W, parts, F, U, K, X, L) in P.items():
-        a = ao[m][0] if m in ao else ao['far'][0][cKDTree(P['far'][0]).query(V)[1]]; b = np.argsort(-W, 1)[:, :4]; w = np.take_along_axis(W, b, 1); w = np.round(w * 255); w[:, 0] += 255 - w.sum(1); lo = V.min(0); k = float((V.max(0) - lo).max()); w4 = len(V) > 65535
+        a = ao[m][0]; b = np.argsort(-W, 1)[:, :4]; w = np.take_along_axis(W, b, 1); w = np.round(w * 255); w[:, 0] += 255 - w.sum(1); lo = V.min(0); k = float((V.max(0) - lo).max()); w4 = len(V) > 65535
         J[m] = dict(v=len(V), lo=lo.round(5).tolist(), k=k, p=put(np.round((V - lo) / k * 65535).astype(np.uint16)), n=put(enc(N)), uv=put(np.round(np.clip(U, 0, 1) * 65535).astype(np.uint16)), ix=put(F.astype(np.uint32 if w4 else np.uint16).ravel()), w=4 if w4 else 2, parts={p: [int(s) * 3, int(c) * 3] for p, (s, c) in parts.items()}, x=put(np.round(np.clip(X, 0, 1) * 255).astype(np.uint8)), b=put(b.astype(np.uint8)), bw=put(w.astype(np.uint8)), m=put(K.astype(np.uint8)), l=put(L.astype(np.uint8)), ao=put(np.round(np.clip(a, 0, 1) * 255).astype(np.uint8)))
     clips = {}
     for n, c in j['clips'].items(): clips[n] = {**c, 'q': put(np.frombuffer(BIN[c['q'][0]:c['q'][0] + c['q'][1] * 2], '<i2')), 'h': put(np.frombuffer(BIN[c['h'][0]:c['h'][0] + c['h'][1] * 4], '<f4'))}
