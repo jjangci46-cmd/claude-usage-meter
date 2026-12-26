@@ -53,7 +53,7 @@ def onpath(V, p, o, L, axis='xz', y=0.):
 def build(cl, plan=None):
     G = Gear(plan); P = mh.male(.62, .6); P[:, 1] -= P[:, 1].min(); P *= K; r = rig.human(P, K * 1.02); J = r.J[:23]; W = gweights(P); FB, _, _, reg = mh.faces(); body = reg < 255; aw = W[:, [B[x + c] for x in ('arm', 'fore', 'hand') for c in 'LR']].sum(1); tor = body & (aw < .35) & (P[:, 1] > .9) & (P[:, 1] < 1.62); TP = P[tor]
     G.BP = P[body]; G.BT = cKDTree(G.BP); G.base = pickle.load(open(f'{WD}/base.pkl', 'rb'))
-    c0 = cl[0]; CV, CW, CK = c0['V'], c0['W'], c0['K']; CT = cKDTree(CV)
+    c0 = cl[0]; G.cloth = c0; CV, CW, CK = c0['V'], c0['W'], c0['K']; CT = cKDTree(CV)
     tw = lambda V: (lambda a: (lambda g: (g.__setitem__((slice(None), B['chest']), a), g.__setitem__((slice(None), B['spine']), 1 - a), g)[2])(np.zeros((len(V), NK))))(ss(1.02, 1.22, V[:, 1]))
     def near(V, k=12, rigid=False): d, i = CT.query(V, k=k); w = 1 / (d + .01); g = np.einsum('vk,vkb->vb', w, CW[i]); g /= g.sum(1, keepdims=True); return np.tile(g.mean(0), (len(V), 1)) if rigid else g
     def add(part, kind, V, F, uv, pad, w, mir=False, X=None, turn=True):
@@ -202,7 +202,7 @@ def build(cl, plan=None):
 
 
 def finish(G):
-    S = G.sh; H = gaussian_filter(S.H, .55); gx = -(np.roll(H, -1, 1) - np.roll(H, 1, 1)) / 2 / S.M; gy = -(np.roll(H, -1, 0) - np.roll(H, 1, 0)) / 2 / S.M; l = np.hypot(gx, gy); k = 1.5 * np.tanh(l / 1.5) / np.maximum(l, 1e-6); cav = np.clip(1 + (H - gaussian_filter(H, 5)) * .16, .45, 1.15) * np.clip(1 + (H - gaussian_filter(H, 1.6)) * .22, .6, 1.2); e = lambda a: np.clip(a * 255 + .5, 0, 255).astype(np.uint8); return np.dstack([e(.5 + gx * k / 4), e(.5 + gy * k / 4), e(np.clip(cav, 0, 1))]), np.dstack([e(np.clip(S.A * np.maximum(cav, 1), 0, 2) / 2), e(.5 + S.R / 2), e(S.T)])
+    S = G.sh; H = gaussian_filter(S.H, .55); gx = -(np.roll(H, -1, 1) - np.roll(H, 1, 1)) / 2 / S.M; gy = -(np.roll(H, -1, 0) - np.roll(H, 1, 0)) / 2 / S.M; l = np.hypot(gx, gy); k = 1.5 * np.tanh(l / 1.5) / np.maximum(l, 1e-6); cav = np.clip(1 + (H - gaussian_filter(H, 5)) * .16, .45, 1.15) * np.clip(1 + (H - gaussian_filter(H, 1.6)) * .22, .6, 1.2); e = lambda a: np.clip(a * 255 + .5, 0, 255).astype(np.uint8); return np.dstack([e(.5 + gx * k / 4), e(.5 + gy * k / 4), e(np.clip(cav, 0, 1) * S.O)]), np.dstack([e(np.clip(S.A * np.maximum(cav, 1), 0, 2) / 2), e(.5 + S.R / 2), e(S.T)])
 def dress(ms, looks, G):
     """차림표를 새 부품으로 바꾸고 세 벌의 몸에 넣는다"""
     NEW = {p for p in G if p != 'base'}

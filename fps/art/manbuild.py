@@ -1,7 +1,16 @@
 """사람을 새 옷과 장비로 갈아 끼운다. python manbuild.py 밑바탕man.json data폴더 : 밑바탕의 뼈대, 동작, 손 자리, 안 바꾸는 부품은 그대로 쓴다"""
-import sys, os, json, gzip, base64, time, bpy, numpy as np; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); sys.path.insert(1, os.environ.get('ART', HERE))
+import sys, os, json, gzip, pickle, base64, time, bpy, numpy as np; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); sys.path.insert(1, os.environ.get('ART', HERE))
 from mancloth import *; import rig; from rig import B; from PIL import Image; from soldier import M as KIND, NK
 bpy.ops.wm.read_factory_settings(use_empty=True); bpy.context.scene.render.threads_mode = 'FIXED'; bpy.context.scene.render.threads = 2; T0 = time.time(); src, out = sys.argv[1:3]; WD = os.environ.get('WD', '.'); j = json.load(open(src)); BIN = gzip.decompress(base64.b64decode(j['gz'])); j.pop('aoL', None); j.pop('aoB', None)
+CIV = pickle.load(open(f'{WD}/cloth_civ.pkl', 'rb'))[0]
+def opened(c):
+    """윤 박사의 겉옷은 앞이 열려 있다: 앞섶의 천을 걷어 낸다. 셔츠 앞판, 깃 띠, 앞자락이 그 자리를 메운다. 허리 아래는 자락이 대신한다"""
+    HJ = {b: np.array(j['J']).reshape(-1, 3)[i] for i, b in enumerate(j['bones'])}; V = c['V']; p = V[c['F']].mean(1); sh = c['K'][c['F'][:, 0]] == 0; y = p[:, 1]; YH, xi, xo = openx(CIV['V'], CIV['K']); xi, xo = np.interp(y, YH, xi), np.interp(y, YH, xo); cut = np.where(y > 1.545, .050, xi + (xo - xi) * .60)
+    arm = np.zeros(len(p), bool)
+    for k in 'LR': h, e = HJ['hand' + k], HJ['fore' + k]; ax = (h - e) / np.linalg.norm(h - e); arm |= (np.abs(p[:, 0]) > .3) & (p[:, 0] * h[0] > 0) & ((p - h) @ ax > -.050)                                       # 구겨진 소매 끝은 새 소맷부리가 대신한다
+    return c['F'][~(sh & (arm | (((p[:, 2] > .02) & (np.abs(p[:, 0]) < cut)) | (y < 1.072))))]
+
+
 def arr(m, k, t, w=1): o, n = j[m][k][:2]; return np.frombuffer(BIN[o:o + n * np.dtype(t).itemsize], t).reshape(-1, w).copy()
 class Mesh:
     """부품 이름마다 조각을 모은다. 조각: V N F U W(점, 23) K(종류) X lay(그림 장) """
@@ -18,6 +27,9 @@ def old(m):
 if __name__ == '__main__': sys.modules['manbuild'] = sys.modules['__main__']
 
 
+MC = np.load(f'{WD}/cloth_civ.npz')['M']
+
+
 def ao_all(ms, looks, M, casts=(('body', 40), ('far', 24), ('mini', 24))):
     """차림마다 실제로 걸친 것만으로, 총 든 자세와 쉬는 자세 둘에서 가림을 잰다. 돌려주는 것: 밑바탕 가림과 차림마다의 차이"""
     res = {}; 
@@ -27,6 +39,9 @@ def ao_all(ms, looks, M, casts=(('body', 40), ('far', 24), ('mini', 24))):
             for vi, L in enumerate(Ls):
                 T = np.concatenate([F[parts[p][0]:parts[p][0] + parts[p][1]] for p in L if p in parts and parts[p][1]]); have = np.unique(T); a = np.zeros(len(have))
                 for v, n, k in ((Pv, Pn, .55), (V, N, .45)): a += k * Caster(v, T).ao(v[have], n[have], R=.35, n=nr)
+                if 'ypan' in L:                                                                    # 사복: 앞자락 가장자리가 제 밑의 천을 까맣게 만들지 않게 빼고 잰다. 자세도 팔을 늘어뜨린 것으로
+                    Pc, Pm = pose(V, W, MC), posen(N, W, MC); a[:] = 0; un = np.concatenate([F[parts[p][0]:parts[p][0] + parts[p][1]] for p in L if p in parts and parts[p][1] and p not in ('ypan', 'yjack', 'badge')]); low = np.isin(have, un)
+                    for v, n, k in ((Pc, Pm, .6), (V, N, .4)): a += k * np.where(low, Caster(v, un).ao(v[have], n[have], R=.35, n=nr), Caster(v, T).ao(v[have], n[have], R=.35, n=nr))
                 acc[lk, vi] = (have, a)
         lo = np.full(len(V), 9.); 
         for h, a in acc.values(): lo[h] = np.minimum(lo[h], a)
@@ -86,7 +101,7 @@ def lods(me, k_far, k_mini, drop=.02, drop2=.055):
     return o
 
 
-SLIM = dict(faceA=.46, faceB=.46, slit=.55, beard=.42, bala=.55, scarf=.60, gait=.60, helm=.70, ears=.60, phone=.62, pc=.74, mags=.70, magf=.80, rig=.72, holster=.65, beltp=.66, knee=.70, radio=.75, cargo=.74, belt=1., gup=.8, cap=.7, pack=.85, rpack=.8, coat=.85, cape=.8, hood=.8, htorso=.68, pauld=.55, fguard=.55, thighp=.6, shinp=.7, hhelm=.65, visor=.65, gas=.62, mask=.7, nvg=.6, shells=.5, collar=.8, fvis=.8, spec=.8, gogg=.8)
+SLIM = dict(yhair=.62, shoes=.55, bare=.9, ydick=.8, yjack=.85, khair=1., faceA=.46, faceB=.46, slit=.55, beard=.42, bala=.55, scarf=.60, gait=.60, helm=.70, ears=.60, phone=.62, pc=.74, mags=.70, magf=.80, rig=.72, holster=.65, beltp=.66, knee=.70, radio=.75, cargo=.74, belt=1., gup=.8, cap=.7, pack=.85, rpack=.8, coat=.85, cape=.8, hood=.8, htorso=.68, pauld=.55, fguard=.55, thighp=.6, shinp=.7, hhelm=.65, visor=.65, gas=.62, mask=.7, nvg=.6, shells=.5, collar=.8, fvis=.8, spec=.8, gogg=.8)
 def slim(me):
     """가까운 몸의 부품을 눈에 안 띄게 줄인다. 옷과 군화, 장갑은 그대로"""
     for p, k in SLIM.items():
@@ -103,6 +118,7 @@ if __name__ == '__main__':
             f = q['F'][~np.isin(q['K'][q['F'][:, 0]], (0, 1, 2, 4))]; f = f[q['V'][f][..., 1].min(1) > 1.505]                       # 속옷은 목둘레만 남긴다
             if len(f): u, i = np.unique(f, return_inverse=True); keep.append({k: (v[u] if k != 'F' else i.reshape(-1, 3)) for k, v in q.items()})
         me.P['base'] = keep; me.P['hip'] = []; me.add('base', c['V'], c['N'], c['F'], c['U'], c['W'], c['K'], None, 1); me.P['base'] = me.P['base'][::-1]
+    for me, c in zip((b0, f0, m0), pickle.load(open(f'{WD}/cloth_civ.pkl', 'rb'))): me.add('ybase', c['V'], c['N'], opened(c), c['U'], c['W'], c['K'], None, 1)
     # 얼굴 살의 아래 끝을 목 속으로 늘인다(목 뒤의 톱니를 없앤다)
     for me in ms.values():
         for p in ('faceA', 'faceB'):
@@ -126,4 +142,6 @@ if __name__ == '__main__':
     tex = dict(cloth_n=np.asarray(Image.open(f'{WD}/c0.png')), cloth_c=np.asarray(Image.open(f'{WD}/c1.png')))
     if os.path.exists(f'{WD}/gear.pkl'): import mangear; G = pickle.load(open(f'{WD}/gear.pkl', 'rb')); mangear.dress(ms, looks, G); tex.update(gear_n=np.asarray(Image.open(f'{WD}/g0.png')), gear_c=np.asarray(Image.open(f'{WD}/g1.png')))
     else: z = np.full((2048, 2048, 3), 128, np.uint8); tex.update(gear_n=z, gear_c=z)
+    MORE = ['stand', 'armp', 'boots', 'glove']; looks.update({k: [L + [p for p in MORE if p not in L] for L in Ls] for k, Ls in looks.items() if k not in ('yoon', 'keeper')})
+    looks['yoon'] = [['ybase', 'faceA', 'yhair', 'glasses', 'ydick', 'ypan', 'yjack', 'badge', 'ybelt', 'shoes', 'bare']]; looks['keeper'] = [['base', 'boots', 'glove', 'faceB', 'khair', 'kcol', 'coat', 'pc', 'belt', 'holster', 'kdev', 'armp']]
     looks['vip'] = [L + ['cbelt'] for L in looks['vip'] if 'cbelt' not in L] or looks['vip']; slim(b0); write(ms, looks, M, out, tex); print(round(time.time() - T0), '초')

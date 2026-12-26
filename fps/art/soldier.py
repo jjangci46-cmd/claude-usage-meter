@@ -5,7 +5,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import mh, rig, 
 from mathutils import Vector; from mathutils.bvhtree import BVHTree; from PIL import Image
 K = 1.83 / 2.205; NK = 23
 MAP = {'root': 'hips', 'spine05': 'hips', 'spine04': 'spine', 'spine03': 'spine', 'spine02': 'chest', 'spine01': 'chest', 'neck01': 'neck', 'neck02': 'neck', 'neck03': 'neck', 'head': 'head', 'breast': 'chest', 'pelvis': 'hips', 'clavicle': 'clav', 'shoulder01': 'clav', 'upperarm01': 'arm', 'upperarm02': 'arm', 'lowerarm01': 'fore', 'lowerarm02': 'fore', 'wrist': 'hand', 'upperleg01': 'thigh', 'upperleg02': 'thigh', 'lowerleg01': 'shin', 'lowerleg02': 'shin', 'foot': 'foot', 'toe1-1': 'toe'}
-M = {n: i for i, n in enumerate(['shirt', 'pants', 'boot', 'knit', 'glove', 'helmet', 'vest', 'web', 'plastic', 'lens', 'mag', 'patch', 'skin', 'hair', 'eye', 'coat', 'metal', 'plate', 'band', 'molle', 'pouch', 'ghil', 'hull', 'mask'])}
+M = {n: i for i, n in enumerate(['shirt', 'pants', 'boot', 'knit', 'glove', 'helmet', 'vest', 'web', 'plastic', 'lens', 'mag', 'patch', 'skin', 'hair', 'eye', 'coat', 'metal', 'plate', 'band', 'molle', 'pouch', 'ghil', 'hull', 'mask', 'glow'])}
 
 
 def gweights(P):
