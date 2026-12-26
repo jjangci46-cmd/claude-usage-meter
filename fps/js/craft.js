@@ -231,3 +231,13 @@ class Wrist extends Craft {
 }
 // world 를 주면 세상 장면(탁자 위 등)에, 주지 않으면 손과 총을 그리는 장면(view.gun)에 맞는 빛을 쓴다. o.strap: false 면 띠 없이
 export async function wrist(world, o = {}) { const g = new Wrist(world, await load('wrist'), o); if (world) g.amb.measure(g.getWorldPosition(V())); return g; }
+// 어깨에 메는 로켓 발사기(겉모습). 원점은 뒤 손잡이 위 관의 축, 앞이 +z. loaded=false 면 로켓탄이 빠진 모습
+class Rocket extends Craft {
+  constructor(world, D, o) { super(world, D); this.nodes(); this.mesh('tube', o.hand ? hand() : skin(this.amb.add(this)), this.tube); this.shellM = this.mesh('round', this.mats[0], this.round); this.hand = o.hand; }
+  set loaded(v) { this.round.visible = v; }
+  get loaded() { return this.round.visible; }
+  // 날아가는 로켓탄 하나를 따로 떼어 낸다(재질과 모양을 함께 쓴다). 앞이 +z, 원점은 몸통 가운데
+  shot() { const g = new T.Group(), m = new T.Mesh(this.D.geo.round, this.mats[0]); m.position.z = -0.6; m.castShadow = true; g.add(m); return g; }
+  update(dt) { if (!this.hand) { this.amb.tick(dt, this.getWorldPosition(v1), 0.4); this.amb.turn(); } }
+}
+export async function rocket(world, o = {}) { const g = new Rocket(world, await load('rocket'), o); if (!o.hand) g.amb.measure(g.getWorldPosition(V())); return g; }
