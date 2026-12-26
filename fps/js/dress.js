@@ -23,7 +23,7 @@ let TX; function sheet() {
 }
 export function dress(P, M, amb, join) {
   const W = P.world, box = (w, h, d, x = 0, y = 0, z = 0) => new T.BoxGeometry(w, h, d).translate(x, y, z), h0 = {}, raw = () => { let m = ''; for (const [k, n] of W.triMat) if (h0.s.t.tri >= k) m = n; return m; }, SG = []; let s = 1; const R = () => hs(s++); // 간판은 부딪힘이 없어 광선에 안 걸린다. 그 자리를 따로 모아 피한다
-  for (const o of W.arch) if (/sign/.test(o.name) && o.geometry?.index) { const I = o.geometry.index.array, A = o.geometry.attributes.position; for (let i = 0; i + 5 < I.length; i += 6) { const b = new T.Box3(); for (let k = 0; k < 6; k++) b.expandByPoint(V().fromBufferAttribute(A, I[i + k])); SG.push(b.expandByScalar(0.16)); } }
+  for (const o of W.arch) if (/sign/.test(o.name) && o.geometry?.index) { const I = o.geometry.index.array, A = o.geometry.attributes.position; for (let i = 0; i + 5 < I.length; i += 6) { const b = new T.Box3(); for (let k = 0; k < 6; k++) b.expandByPoint(V().fromBufferAttribute(A, I[i + k])); SG.push(b.expandByScalar(0.16)); } } for (const q of W.fitKeep || []) SG.push(new T.Box3(V(q[0], q[1], q[2]), V(q[3], q[4], q[5])).expandByScalar(0.10));
   const rooms = MORE[W.map] ? MORE[W.map].map(([n, x0, x1, y0, y1, h, p, L]) => { const f = W.nav.ground((x0 + x1) / 2, -(y0 + y1) / 2); return { a: V(x0, f, -y1), b: V(x1, f + h, -y0), Q: [p, L] }; }) : W.zones.map(z => ({ a: z.a, b: z.b, Q: ROOM[z.n] }));
   for (const z of rooms) {
     const Q = z.Q; if (!Q) continue; let last = ''; const cnt = {}, A = [], fl = z.a.y, H = z.b.y - fl, cx = (z.a.x + z.b.x) / 2, cz = (z.a.z + z.b.z) / 2, B = [];
