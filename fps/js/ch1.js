@@ -1,5 +1,5 @@
 // 1장 「10초」: 비 오는 밤 산업단지에 숨어들어 장치를 찾고, 함정에 걸려 처음으로 죽고, 처음으로 되감는다
-import { Heli, Truck } from './sets.js'; import { crate, wristBox, ride } from './props.js';
+import { Heli, Truck } from './sets.js'; import { crate, wristBox, ride, apron } from './props.js';
 const PI = Math.PI, SUP = { optic: 'holo', muzzle: 'supp', right: 'light', under: 'stub' }, TOWER = [47.2, 17.2, -45.6];
 // 급수탑 위의 저격수: 걷는 자리가 아니라 정해 둔 높이에 선다
 export const perch = (t, kind, [x, y, z], o = {}) => { const [f] = t.spawn([[kind, 40, -45, 0, o]]); f.pin = q => { q.m.pos.set(x, y, z); q.m.vel.set(0, 0, 0); }; f.m.pos.set(x, y, z); return f; };
@@ -7,13 +7,13 @@ export const C1 = {
   name: '10초', place: '해원 외곽, 가람돌 중공업 단지', when: '새벽 2시 14분, 비', about: '용병 회사 밸러스트가 숨겨 둔 상자를 찾아 비 오는 산업단지에 들어간다. 상자 안의 것은 무기가 아니라 시계였다.', map: 'yard', time: 'rain', brief: ['c1_01', 'c1_02'], kit: ['m4', 'g17', SUP, { muzzle: 'supp' }], norew: 1, music: 1,
   parts: [
     { name: '빗속으로', at: [-7.4, -2.6, -0.5], with: ['mag', 'cra'], async run(t, G) {
-      await t.black(1, 0); t.cine(true); t.music('mu_sneak', 2); G.world.sky = 1;
-      const h = await Heli.make(t, [{ p: [34, 52, 96], h: PI + 0.3 }, { p: [20, 34, 62], t: 5.5, h: PI + 0.3 }, { p: [6, 17, 32], t: 5.5, h: PI + 0.1 }, { p: [0.5, 1.3, 13], t: 5.5, h: PI }]); ride(t, h, [t.mag, t.cra]);
+      await t.black(1, 0); t.cine(true); t.music('mu_sneak', 2); G.world.sky = 1; const ap = apron(t);
+      const h = await Heli.make(t, [{ p: [34, 52, 96], h: PI + 0.3 }, { p: [20, 34, 62], t: 5.5, h: PI + 0.3 }, { p: [6, 17, 32], t: 5.5, h: PI + 0.1 }, { p: [0.5, 0.35, 13], t: 5.5, h: PI }]); ride(t, h, [t.mag, t.cra]);
       t.black(0, 1.6); t.go(async () => { await t.wait(1); await t.say('c1_03'); });
-      await t.cam([{ p: [16, 30, 74], l: [8, 28, 60], f: 46 }, { p: [22, 27, 60], l: [10, 22, 34], t: 5.6, f: 40 }]);
+      await t.cam([{ p: [46, 55, 114], l: [33, 50, 92], f: 48 }, { p: [34, 37, 80], l: [16, 29, 52], t: 5.8, f: 44 }]);
       await h.inside(t, 'cabin', 6.2, () => t.say('c1_04', 0.2, 'c1_05'));
       await t.cam([{ p: [-7, 0.7, 6.5], l: [1, 3.6, 14], f: 58 }, { p: [-5.2, 1.1, 4.4], l: [0.5, 2.0, 13], t: 3.4, f: 54 }]);
-      await t.black(1, 0.5); ride(t, null, [t.mag, t.cra]); t.warp(t.mag, -9.0, -3.4, PI); t.warp(t.cra, -5.6, -3.4, PI); G.world.sky = 0; h.fly([{ p: [0.5, 6, 13], h: PI }, { p: [2, 22, 30], t: 5, h: PI * 0.5 }, { p: [40, 48, 90], t: 9, h: 0.4 }]);
+      await t.black(1, 0.5); ride(t, null, [t.mag, t.cra]); t.warp(t.mag, -9.0, -3.4, PI); t.warp(t.cra, -5.6, -3.4, PI); G.world.sky = 0; t.take(ap); h.fly([{ p: [0.5, 6, 13], h: PI }, { p: [2, 22, 30], t: 5, h: PI * 0.5 }, { p: [40, 48, 90], t: 9, h: 0.4 }]);
       t.cine(false); t.nvg(false); await t.black(0, 1.0); t.card(); t.go(() => t.say('c1_06'));
       const F = t.spawn([['rifle', 9.6, -9.4, 0.4, { still: 1 }], ['m4', 6.4, -10.8, -2.2, { still: 1 }]]); t.free(t.mag, t.cra); t.hold([-7.6, -5.2]);
       t.tip('W A S D 이동   마우스 보기   Shift 달리기   C 앉기', 4.4); await t.wait(4.6); t.go(() => t.say('c1_07')); t.goal('경비실의 두 명을 조용히 처리해라'); t.foes(F); t.tip('N 야간투시경   오른쪽 단추 조준', 7); t.pose(t.mag, { aim: F[1], crouch: 0.9 }); t.pose(t.cra, { aim: F[0], crouch: 0.9 });
@@ -47,7 +47,7 @@ export const C1 = {
       const W = [['rifle', 'm4', 'smg'], ['shot', 'rifle', 'm4'], ['smg', 'rifle', 'rifle', 'm4'], ['shield', 'rifle', 'smg'], ['m4', 'shot', 'rifle', 'heavy']], E = [[[0, -72], [-9, -66], [11, -66]], [[-13, -46], [-12, -60]], [[13, -40], [14, -62], [11, -66]], [[0, -72], [-9, -66]], [[-13, -40], [12, -44], [0, -72]]]; let L = [], tr = null;
       for (let i = 0; i < W.length && T > 4; i++) { L = L.concat(await t.from(E[i], W[i], 0.9)); if (i === 2) { tr = await Truck.make(t, [[34, -67], [18, -66], [4, -63], [0.5, -54]], { speed: 8 }); t.go(() => t.say('c1_23')); } if (i > 1) t.heat(2); await t.until(() => T <= 0 || L.filter(f => !f.dead).length <= 2, 22); }
       await t.until(() => T <= 14); G.world.sky = 1; const h = await Heli.make(t, [{ p: [30, 60, 60], h: PI + 0.5 }, { p: [14, 34, 10], t: 5, h: PI + 0.4 }, { p: [2, 13, -24], t: 5, h: PI }, { p: [0.4, 0.25, -31.5], t: 5, h: PI }]); t.go(() => t.say('c1_24')); await t.until(() => h.done); done = 1; t.go(() => t.say('c1_25')); t.goal('헬기에 타라', { p: [0.4, 1, -31.5], n: '헬기' }); t.move(t.cra, [2.4, -31.5], { run: 1 }); t.move(t.mag, [-1.8, -31.5], { run: 1 }); await t.reach([0.4, 0, -31.5], 3.6);
-      await t.black(1, 0.5); G.snd.siren(false); t.clear(); t.cine(true); G.ghost = true; ride(t, h, [t.mag, t.cra]); t.music('mu_sad', 2); h.fly([{ p: [0.4, 1.5, -31.5], h: PI }, { p: [2, 16, -20], t: 5, h: PI * 0.7 }, { p: [20, 40, 20], t: 8, h: 0.6 }, { p: [60, 60, 90], t: 9, h: 0.5 }]); t.black(0, 1); await t.cam([{ p: [-10, 1.2, -40], l: [0.4, 3, -31.5], f: 52 }, { p: [-11, 2.4, -38], l: [3, 20, -16], t: 6, f: 48 }]); await h.inside(t, 'cabin', 7.5, () => t.say('c1_26', 0.7, 'c1_27')); await t.black(1, 1.4); t.cine(false);
+      await t.black(1, 0.5); G.snd.siren(false); t.clear(); t.cine(true); G.ghost = true; ride(t, h, [t.mag, t.cra]); t.music('mu_sad', 2); apron(t); h.fly([{ p: [0.4, 0.3, -31.5], h: PI }, { p: [2, 16, -20], t: 5, h: PI * 0.7 }, { p: [20, 40, 20], t: 8, h: 0.6 }, { p: [60, 60, 90], t: 9, h: 0.5 }]); t.black(0, 1); await t.cam([{ p: [-10, 1.2, -40], l: [0.4, 3, -31.5], f: 52 }, { p: [-11, 2.4, -38], l: [3, 20, -16], t: 6, f: 48 }]); await h.inside(t, 'cabin', 7.5, () => t.say('c1_26', 0.7, 'c1_27')); await t.black(1, 1.4); t.cine(false);
     } },
   ],
 };
