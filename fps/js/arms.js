@@ -56,7 +56,7 @@ export class Arms extends T.Group {
   stab() { if (this.act && this.act.k !== 'look') return false; this.act = { k: 'stab', t: 0, d: 0.72, ev: {} }; this.give('knife'); return true; }
   bandage(d) { if (this.act && this.act.k !== 'look') return false; this.act = { k: 'heal', t: 0, d, ev: {} }; return true; }
   // 왼손에 물건을 쥐여 준다
-  async give(k) { const X = await asset('nades').catch(() => null); if (!X) return; if (!Object.keys(X.geo).some(n => n.startsWith(k + '|'))) k = 'smoke'; this.nmat ||= gunMaterial(X.t); this.hold.clear(); for (const n in X.geo) if (n.startsWith(k + '|')) { const o = new T.Mesh(X.geo[n].g, this.nmat); o.position.copy(X.geo[n].pivot); o.frustumCulled = false; o.receiveShadow = true; o.name = n.split('|')[1]; this.hold.add(o); } }
+  async give(k) { const X = await asset('nades').catch(() => null); if (!X) return; if (!Object.keys(X.geo).some(n => n.startsWith(k + '|'))) k = 'smoke'; this.nmat ||= gunMaterial(X.t); this.hold.clear(); for (const n in X.geo) if (n.startsWith(k + '|')) { const o = new T.Mesh(X.geo[n].g, this.nmat); o.position.copy(X.geo[n].pivot); o.frustumCulled = false; o.receiveShadow = true; o.name = n.split('|')[1]; if (/pin/.test(o.name)) o.scale.setScalar(0.62); this.hold.add(o); } }
   land(v) { this.S.land.v -= Math.min(1.1, v * 0.16); }
   stop() { if (this.act?.k === 'look') this.act = null; if (this.act?.k === 'shells') this.act.halt = true; }
   ev(n, t) { const a = this.act; if (a && a.t >= t && !a.ev[n]) { a.ev[n] = 1; this.on[n]?.(a); return true; } return false; }
