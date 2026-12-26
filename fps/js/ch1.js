@@ -16,7 +16,7 @@ export const C1 = {
       await t.black(1, 0.5); ride(t, null, [t.mag, t.cra]); t.warp(t.mag, -9.0, -3.4, PI); t.warp(t.cra, -5.6, -3.4, PI); G.world.sky = 0; h.fly([{ p: [0.5, 6, 13], h: PI }, { p: [2, 22, 30], t: 5, h: PI * 0.5 }, { p: [40, 48, 90], t: 9, h: 0.4 }]);
       t.cine(false); t.nvg(false); await t.black(0, 1.0); t.card(); t.go(() => t.say('c1_06'));
       const F = t.spawn([['rifle', 9.6, -9.4, 0.4, { still: 1 }], ['m4', 6.4, -10.8, -2.2, { still: 1 }]]); t.free(t.mag, t.cra); t.hold([-7.6, -5.2]);
-      await t.wait(4.6); t.go(() => t.say('c1_07')); t.goal('경비실의 두 명을 조용히 처리해라', F.map(f => ({ p: f.m.pos, c: 'foe' }))); t.tip('N 야간투시경   오른쪽 단추 조준', 7); t.pose(t.mag, { aim: F[1], crouch: 0.9 }); t.pose(t.cra, { aim: F[0], crouch: 0.9 });
+      t.tip('W A S D 이동   마우스 보기   Shift 달리기   C 앉기', 4.4); await t.wait(4.6); t.go(() => t.say('c1_07')); t.goal('경비실의 두 명을 조용히 처리해라'); t.foes(F); t.tip('N 야간투시경   오른쪽 단추 조준', 7); t.pose(t.mag, { aim: F[1], crouch: 0.9 }); t.pose(t.cra, { aim: F[0], crouch: 0.9 });
       const s0 = G.st.shots; await t.until(() => G.st.shots > s0 || F.some(f => f.dead || f.alert)); await t.wait(0.12); const l = F.find(f => !f.dead); if (l && F.some(f => f.dead)) { t.mag.m.gun && G.snd.play('g_quiet', 0.8, 1, t.mag.m.pos); G.fx.tracer(t.mag.m.P[8]?.clone() || t.mag.m.pos.clone().setY(1.5), l.m.P[2].clone()); l.hurt(400, 'head', 5, t.V(0.6, 0, -0.8), l.m.P[2].clone(), 'mate', t.mag); }
       await t.wait(0.7); if (F.every(f => f.dead) && !F.some(f => f.alert)) await t.say('c1_08'); else { t.go(() => t.say('c1_09')); await t.dead(F); } t.free(t.mag, t.cra); t.hold(null);
     } },
