@@ -21,9 +21,9 @@ def rows(P, off, step=9.5, r=1.5):
     for i in range(n + 1):
         t = s[-1] * i / n; x, y = np.interp(t, s, P[:, 0]), np.interp(t, s, P[:, 1]); j = min(len(L) - 1, max(0, np.searchsorted(s, t) - 1)); d = (P[j + 1] - P[j]) / max(L[j], 1e-6)
         for o in off: a, b = x - d[1] * o, y + d[0] * o; R.ellipse((a - r, b - r, a + r, b + r), fill=255)
-def seam(P, off=(-8, 8), w=2): D.line([tuple(p) for p in P], fill=255, width=w, joint='curve'); rows(P, off) if off else None
-def hz(y, z0, z1, off=(-8, 8), w=2): P = [(U(z), sv(z, y if not callable(y) else y(z))) for z in np.linspace(z0, z1, 26)]; seam(P, off, w); DP.line([(a, b - 3) for a, b in P], fill=150, width=5)
-def vt(z, v0=0., v1=1., off=(-8, 8), w=2): seam([(U(z), v0 * H), (U(z), v1 * H)], off, w)
+def seam(P, off=(-8, 8), w=3): D.line([tuple(p) for p in P], fill=255, width=w, joint='curve'); rows(P, off) if off else None
+def hz(y, z0, z1, off=(-8, 8), w=3): P = [(U(z), sv(z, y if not callable(y) else y(z))) for z in np.linspace(z0, z1, 26)]; seam(P, off, w); DP.line([(a, b - 3) for a, b in P], fill=150, width=5)
+def vt(z, v0=0., v1=1., off=(-8, 8), w=3): seam([(U(z), v0 * H), (U(z), v1 * H)], off, w)
 for z in (3.98, 2.50, 1.24, -1.03, -2.10, -2.98, -3.90, -4.85, -5.80, -6.70, -7.45): vt(z)
 for z in (.6, -.2, -.6): vt(z, 0, .30)
 for z in (.3, -.45, -1.6): vt(z, .74, 1)
@@ -44,7 +44,12 @@ streak = np.zeros((H, W)); n = np.clip(noise(1.6, 26, 3), 0, 3); src = dp * np.c
 for y in range(H - 1, -1, -1): acc = acc * .978 + k[y]; streak[y] = acc
 streak = blur(np.clip(streak / 6, 0, 1.4) * (.45 + .4 * n), .8, 1.5); big = noise(170, 70, 5); mid = noise(34, 22, 6); fine = noise(1.1, 1.1, 7); run = noise(140, 3, 8)
 soot = np.exp(-((vv - .80) / .13) ** 2) * np.clip((-1.6 - zz) / .8, 0, 1) * np.exp(-np.clip(-2.4 - zz, 0, 9) / 2.6); belly = np.clip((.17 - vv) / .17, 0, 1); touch = np.clip(noise(26, 15, 12) - 1.15, 0, 1.2) # 다시 칠한 얼룩
-r = 1 + big * .050 + mid * .040 + fine * .020 + run * .025 - ln * .52 - rv * .10 - np.clip(blur(ln, 7) * 1.1, 0, .20) - streak * .20 - soot * (.42 + .10 * run) - belly * .14 * (1 + mid * .4) + lt * .95 - dk * .75 + (touch > .05) * .07; r = np.clip(r, .05, 1.9)
+
+# 색이 조금씩 다른 덧칠과 갈아 끼운 판
+patch_ = np.zeros((H, W)); pr = np.random.default_rng(21)
+for _ in range(34): a, b, w, h = pr.integers(500, 3700), pr.integers(180, 900), pr.integers(26, 130), pr.integers(18, 80); patch_[max(0, b - h):b + h, max(0, a - w):a + w] = pr.normal(0, .085)
+patch_ = blur(patch_, 1.2); fade = noise(300, 40, 31)
+r = 1 + big * .060 + mid * .055 + fine * .022 + run * .040 + fade * .035 + patch_ - ln * .62 - rv * .16 - np.clip(blur(ln, 9) * 1.5, 0, .26) - streak * .30 - soot * (.42 + .10 * run) - belly * .14 * (1 + mid * .4) + lt * .95 - dk * .75 + (touch > .05) * .07; r = np.clip(r, .05, 1.9)
 g = .5 + big * .03 + mid * .035 + streak * .10 + soot * .12 - lt * .30 - (touch > .05) * .06 + fine * .015; b = .5 - ln * .38 + blur(rv, .4) * .30 + big * .02 + mid * .012 - dk * .3 + fine * .004
 # 못 줄 사이가 살짝 우는 얇은 판
 b += .055 * blur(np.sin(xx / 58) * np.sin(yy / 44 + big), 3); out = np.dstack((r * .5, g, b)); Image.fromarray((np.clip(out, 0, 1) * 255).astype(np.uint8)).save(sys.argv[1], quality=86, method=6); print(os.path.getsize(sys.argv[1]) // 1024, 'KB')
