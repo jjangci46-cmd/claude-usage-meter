@@ -20,11 +20,11 @@ def noise(sh, s, seed, wrap=False): n = gaussian_filter(np.random.RandomState(se
 
 class Sheet:
     """장비 그림판. 한 픽셀이 MM 밀리미터. H 높이(mm) A 밝기 배수 R 거칠기(더하기) T 물감(0 제 색, .5 띠 색, 1 검은 플라스틱)"""
-    def __init__(s, S=2048, MM=.85): s.M = np.full((S, S), MM, np.float32); s.S, s.MM = S, MM; s.H = np.zeros((S, S), np.float32); s.A = np.ones((S, S), np.float32); s.R = np.zeros((S, S), np.float32); s.T = np.zeros((S, S), np.float32); s.S = S
+    def __init__(s, S=2048, MM=.85): s.M = np.full((S, S), MM, np.float32); s.O = np.ones((S, S), np.float32); s.S, s.MM = S, MM; s.H = np.zeros((S, S), np.float32); s.A = np.ones((S, S), np.float32); s.R = np.zeros((S, S), np.float32); s.T = np.zeros((S, S), np.float32); s.S = S
     def rect(s, w, h, at, pad=5, sc=1.): k = 1000 / s.MM / sc; p = Pad(s, at[0], at[1], int(ceil(w * k)) + 2 * pad, int(ceil(h * k)) + 2 * pad, pad, s.MM * sc); s.M[p.sl] = s.MM * sc; return p
 class Pad:
     """그림판의 한 칸. 가운데가 원점인 미터 좌표(x 오른쪽, y 위)로 그린다"""
-    def __init__(p, s, x, y, W, H, pad, mm=None): p.mm = mm or s.MM; p.s, p.x, p.y, p.W, p.H_ = s, x, y, W, H; p.sl = (slice(y, y + H), slice(x, x + W)); m = p.mm / 1000; p.X = (np.arange(W) + .5 - W / 2) * m; p.Y = (H / 2 - np.arange(H) - .5) * m; p.X, p.Y = np.meshgrid(p.X, p.Y); p.H, p.A, p.R, p.T = (a[p.sl] for a in (s.H, s.A, s.R, s.T)); p.seed = x * 7 + y * 13 + 1; p.n = 0
+    def __init__(p, s, x, y, W, H, pad, mm=None): p.mm = mm or s.MM; p.s, p.x, p.y, p.W, p.H_ = s, x, y, W, H; p.sl = (slice(y, y + H), slice(x, x + W)); m = p.mm / 1000; p.X = (np.arange(W) + .5 - W / 2) * m; p.Y = (H / 2 - np.arange(H) - .5) * m; p.X, p.Y = np.meshgrid(p.X, p.Y); p.H, p.A, p.R, p.T, p.O = (a[p.sl] for a in (s.H, s.A, s.R, s.T, s.O)); p.seed = x * 7 + y * 13 + 1; p.n = 0
     def uv(p, u, v): m = p.mm / 1000; return np.stack([(p.x + p.W / 2 + np.asarray(u) / m) / p.s.S, (p.y + p.H_ / 2 - np.asarray(v) / m) / p.s.S], -1)
     def nz(p, mm): p.n += 1; return noise(p.X.shape, mm / p.mm, p.seed + p.n)
     # ── 모양: 모두 0~1 의 마스크. 좌표는 미터
