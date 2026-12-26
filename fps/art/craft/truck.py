@@ -87,11 +87,11 @@ def crease(f, L, m, h=.010, up=0): # 겉판에 눌러 찍은 낮은 능선
         for j in range(3): a, b, c, d = i * 4 + j, i * 4 + j + 1, (i + 1) * 4 + j + 1, (i + 1) * 4 + j; F += [(a, b, c), (a, c, d)]
     p = piece(V, F, m, 60); return p if (p['n'][len(p['n']) // 2] @ N[len(N) // 2]) > 0 else {**p, 'n': -p['n'], 't': p['t'][:, ::-1]}
 def tyre(c): # 험로 바퀴. 축이 x, 바깥이 +x
-    r, h = WR, .125; P = [lathe([(.215, -h * .70), (.235, -h * .90), (.29, -h * 1.02), (.335, -h), (.362, -h * .86), (.372, -h * .62), (.374, 0), (.372, h * .62), (.362, h * .86), (.335, h), (.29, h * 1.02), (.235, h * .90), (.215, h * .70)], RB, 30, 'x', deg=50)]
+    r, h = WR, .125; P = [lathe([(.215, -h * .70), (.235, -h * .90), (.29, -h * 1.02), (.335, -h), (.362, -h * .86), (.372, -h * .62), (.374, 0), (.372, h * .62), (.362, h * .86), (.335, h), (.29, h * 1.02), (.235, h * .90), (.215, h * .70)], RB, 26, 'x', deg=50)]
     for i in range(19): # 넓은 돌기: 가운데 둘, 어깨 둘
         a = TAU * i / 19
         for x, o, w, l in ((-.030, 0, .046, .075), (.030, .5, .046, .075), (-.092, .5, .050, .062), (.092, 0, .050, .062)): b = box(w, .017, l * .92, (x, .3755, 0), RB, 0); b = b if abs(x) < .05 else rot(b, 'z', -10 * np.sign(x), (x, .3755, 0)); P.append(rot(rot(b, 'y', 14 if x * (o - .25) > 0 else -14, (x, 0, 0)), 'x', math.degrees(a + o * TAU / 19)))
-    P += [lathe([(.216, h * .70), (.222, h * .84), (.214, h * .86), (.206, h * .78), (.198, h * .50), (.190, h * .30), (.170, h * .28), (.150, h * .40), (.110, h * .62), (.090, h * .64), (.086, h * .60)], RIM, 28, 'x', deg=45, keep=1), lathe([(.216, -h * .70), (.206, -h * .6), (.200, h * .2), (.198, h * .5)], RIM, 20, 'x', deg=45, keep=1), cyl(.20, .01, (-.01, 0, 0), DK, 'x', 24), lathe([(.090, h * .60), (.052, h * .66), (.050, h * 1.05), (.042, h * 1.12), (0, h * 1.12)], DK, 18, 'x', deg=40)]
+    P += [lathe([(.216, h * .70), (.222, h * .84), (.214, h * .86), (.206, h * .78), (.198, h * .50), (.190, h * .30), (.170, h * .28), (.150, h * .40), (.110, h * .62), (.090, h * .64), (.086, h * .60)], RIM, 22, 'x', deg=45, keep=1), lathe([(.216, -h * .70), (.206, -h * .6), (.200, h * .2), (.198, h * .5)], RIM, 20, 'x', deg=45, keep=1), cyl(.20, .01, (-.01, 0, 0), DK, 'x', 24), lathe([(.090, h * .60), (.052, h * .66), (.050, h * 1.05), (.042, h * 1.12), (0, h * 1.12)], DK, 18, 'x', deg=40)]
     for i in range(8): a = TAU * i / 8; P.append(xf(cyl(.021, .006, (0, 0, 0), BL, 'x', 10, b=0), np.array(Matrix.Translation((h * .355, .160 * math.cos(a), .160 * math.sin(a))))))
     for i in range(6): a = TAU * i / 6; P.append(bolt((h * .66, .072 * math.cos(a), .072 * math.sin(a)), (1, 0, 0), ST, .010, .014))
     c.put('wheel', P)
@@ -130,4 +130,4 @@ def build():
     for i, (x, z) in enumerate(((s, AX), (-s, AX), (s, -AX), (-s, -AX))): c.at(f'wheel{i}', x, WR, z)
     c.at('yaw', 0, 1.86, -1.22); c.at('pitch', 0, 0, 0, 'yaw'); c.at('muzzle', 0, .075, 1.25, 'pitch'); c.at('eject', -.06, .02, -.05, 'pitch'); c.at('grip', 0, .07, -.508, 'pitch'); c.at('gripL', .066, .071, -.508, 'pitch'); c.at('gripR', -.066, .071, -.508, 'pitch'); c.at('seatDriver', .37, .82, -.10); c.at('seatPassenger', -.37, .82, -.10); c.at('seatGunner', 0, .722 - 1.86, -.82, 'yaw'); c.at('smoke', 0, 1.0, 1.55); c.at('lampL', .56, .825, 2.25); c.at('lampR', -.56, .825, 2.25); return c
 if __name__ == '__main__':
-    c = build(); print(c.tris(), sum(c.tris().values()), flush=True); g = ['body', 'yaw', 'pitch']; c.light({'body': g, 'yaw': g, 'pitch': g}, dict(yaw='yaw', pitch='pitch'), rays=int(os.environ.get('R', 48)), L=dict(body=1.1, yaw=.25, pitch=.3, wheel=.3, glass=9, glass2=9)); c.save(sys.argv[1])
+    c = build(); print(c.tris(), sum(c.tris().values()), flush=True); g = ['body', 'yaw', 'pitch']; c.light({'body': g, 'yaw': g, 'pitch': g}, dict(yaw='yaw', pitch='pitch'), rays=int(os.environ.get('R', 48)), L=dict(body=1.1, yaw=.25, pitch=.3, wheel=.3, glass=9, glass2=9)); c.lod(dict(body=.24, wheel=.24, pitch=.22, yaw=.3)); c.save(sys.argv[1])

@@ -220,6 +220,15 @@ class Craft:
                 A = np.zeros_like(Tc); w_ = np.zeros(len(Tc)); np.add.at(A, e[:, 0], Tc[e[:, 1]]); np.add.at(w_, e[:, 0], 1); g_ = w_ > 0; Tc[g_] = A[g_] / w_[g_, None]; ok |= g_
             for k in ks: J[k]['T'] = Tc[base[k]:base[k] + len(J[k]['v'])]
             print('빛', ks, K, '점', flush=True)
+    # 멀리서 쓸 성긴 모양(<이름>_lo). 점마다의 색과 빛은 가장 가까운 원래 점에서 옮긴다
+    def lod(s, R):
+        from mathutils.kdtree import KDTree
+        for k, ratio in R.items():
+            q = s.J[k]; v, t = weld(q); me = bpy.data.meshes.new('lo'); me.from_pydata([tuple(p) for p in v], [], [tuple(map(int, f)) for f in t]); me.update(); o = bpy.data.objects.new('lo', me); bpy.context.collection.objects.link(o); m = o.modifiers.new('d', 'DECIMATE'); m.ratio = ratio; m.use_collapse_triangulate = True; bpy.context.view_layer.update(); e = o.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh(); e.calc_loop_triangles(); V = np.empty(len(e.vertices) * 3); e.vertices.foreach_get('co', V); V = V.reshape(-1, 3); T = np.empty(len(e.loop_triangles) * 3, int); e.loop_triangles.foreach_get('vertices', T); T = T.reshape(-1, 3); bpy.data.objects.remove(o)
+            F = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]); A = np.linalg.norm(F, axis=1); T, F = T[A > 1e-10], F[A > 1e-10]; F /= np.linalg.norm(F, axis=1, keepdims=True); kd = KDTree(len(q['v'])); [kd.insert(p, i) for i, p in enumerate(q['v'])]; kd.balance(); near = [np.array([n[1] for n in kd.find_n(p, 14)]) for p in V]; idx = np.empty((len(T), 3), int)
+            for f, tri in enumerate(T):
+                for j, i in enumerate(tri): c = near[i]; d = np.linalg.norm(q['v'][c] - V[i], axis=1); idx[f, j] = c[np.argmin(d * 3 - (q['n'][c] @ F[f]) * max(.02, d.min() * 2 + .01))]
+            ii = idx.ravel(); n = q['n'][ii].copy(); fn = np.repeat(F, 3, 0); bad = (n * fn).sum(1) < .25; n[bad] = fn[bad]; s.J[k + '_lo'] = dict(v=V[T.ravel()], n=n, t=np.arange(len(ii)).reshape(-1, 3), **{a: q[a][ii] for a in ('c', 'm', 'uv', 'T')}); print('성긴', k, len(q['t']), '→', len(T), flush=True)
     def save(s, path, uvs=1.0, extra=None):
         B, mesh = bytearray(), {}
         def add(a):
