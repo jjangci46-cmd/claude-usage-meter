@@ -94,10 +94,11 @@ def spline(Q, n, closed=False):
     Q = np.array(Q, float); m = len(Q); O = []; g = lambda i: Q[i % m] if closed else Q[min(max(i, 0), m - 1)]; k = m if closed else m - 1; c = n if closed else n - 1
     for q in range(n): t = q / c * k; i = min(int(t), k - 1); f = t - i; a, b, e, d = g(i - 1), g(i), g(i + 1), g(i + 2); O.append(.5 * ((2 * b) + (-a + e) * f + (2 * a - 5 * b + 4 * e - d) * f * f + (-a + 3 * b - 3 * e + d) * f ** 3))
     return np.array(O)
-def sheet(f, nu, nv, two=False, tk=0.):
+def sheet(f, nu, nv, two=False, tk=0., face=None):
     """f(u, v) → 점. 천과 종이처럼 얇은 것. two 면 뒷면도"""
     P = np.array([f(i / nu, j / nv) for j in range(nv + 1) for i in range(nu + 1)], float); T = np.array([(i / nu, j / nv) for j in range(nv + 1) for i in range(nu + 1)]); w = nu + 1; G = P.reshape(nv + 1, w, 3); du = np.gradient(G, axis=1); dv = np.gradient(G, axis=0); N = np.cross(du, dv); N /= np.linalg.norm(N, axis=2)[..., None] + 1e-12; I = [q for j in range(nv) for i in range(nu) for a in [j * w + i] for q in ((a, a + 1, a + w + 1), (a, a + w + 1, a + w))]; m = Mesh(P, N.reshape(-1, 3), T, I)
-    if not two: return m
+    if not two:                                                                                       # 닫힌 통이면 법선이 바깥을 보게 한다. face 가 있으면 그쪽을 보게 한다
+        c = P - P.mean(0); k = ((m.N * c).sum(1) / (np.linalg.norm(c, axis=1) + 1e-9)).mean() if face is None else (m.N @ np.array(face, float)).mean(); return Mesh(P, -m.N, T, np.array(I)[:, ::-1]) if k < (-.25 if face is None else 0) else m
     return cat([m, Mesh(P - m.N * tk, -m.N, T, np.array(I)[:, ::-1])])
 def quad(w, h, x=0, y=0, z=0, r=None):
     """앞(+z)을 보는 네모. 무늬 자리는 0~1 (v 는 위가 1)"""
@@ -144,7 +145,7 @@ class Bag:
     def __exit__(s, *a): s.pop()
     def add(s, m, c='#ffffff', ro=.6, me=0., cell='flat', fit=None, cls=0, full=False):
         """m: 모양, c: 빛깔(무늬에 곱한다), cell: 무늬 칸. full 이면 무늬 자리 0~1 을 칸 전체로, 아니면 미터로 보고 칸 안의 아무 데나 붙인다"""
-        if len(m.I) > 60: m = thin(m, s.err)
+        if len(m.I) > 44: m = thin(m, s.err)
         M = s.M[-1]; P = m.P @ M[:3, :3].T + M[:3, 3]; R = M[:3, :3]; k = np.linalg.norm(R[:, 0]); N = m.N @ (R / k).T; u0, v0, u1, v1, sz = s.at[cell]; T = m.T
         if not full:
             lo, hi = T.min(0), T.max(0); e = hi - lo; q = np.minimum(1., .96 / np.maximum(e / sz, 1e-9)); T = (T - lo) / sz * q; rm = np.maximum(0, .98 - T.max(0)); T = T + .01 + s.R.rand(2) * rm

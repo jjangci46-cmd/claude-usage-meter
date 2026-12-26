@@ -59,7 +59,7 @@ for mat, (kind, mix, den) in SET.items():
             up = A(sin(q), 0, cos(q))
         cell = VAR.get(ty, [ty]); q = last.get(ty, []); cell = [c for c in cell if not any(c == c2 and np.linalg.norm(p - p2) < 7 for c2, p2 in q)] or cell      # 같은 그림이 가까이 겹치지 않게
         if any(np.linalg.norm(p - p2) < .6 * max(w, h) + .25 for _, p2 in q): continue
-        cell = cell[R.randint(len(cell))]; tn = TINT.get(mat, (1, 1, 1)) if ty in ('peel', 'crack', 'web', 'holes', 'drip') else (1, 1, 1); b = R.uniform(.60, .80); got = stamp(p, nn, up, w, h, cell, np.array(tn) * b, al * R.uniform(.55, 1.), R.rand() < .5)
+        cell = cell[R.randint(len(cell))]; tn = TINT.get(mat, (1, 1, 1)) if ty in ('peel', 'crack', 'web', 'holes', 'drip') else (1, 1, 1); b = R.uniform(.60, .80) if ty != 'peel' or mat in ('block', 'conc') else R.uniform(.76, .98); got = stamp(p, nn, up, w, h, cell, np.array(tn) * b, al * R.uniform(.55, 1.), R.rand() < .5)
         if got > .12 * w * h: made += 1; last.setdefault(ty, []).append((cell, p)); cnt[mat] = cnt.get(mat, 0) + 1
 P, N, U, V, C = map(np.concatenate, (P, N, U, V, C)); I = np.array(I)
 # 24m 칸마다 한 덩어리

@@ -36,12 +36,14 @@ put('wood', neutral(tx('plywood', 384), .60, 1.15, .35), 1.0, k=2.2, ro=.5)
 put('plank', neutral(tx('brown_planks_03', 384), .50, 1.2, .3), 1.3, k=5., ro=.5)
 def metalp(s=384, th=.80):
     """칠한 쇠: 긁힌 자국, 손때, 모서리에서 일어난 녹"""
-    n = noise(s, s, 5, 5, 3); m = noise(s, s, 60, 2, 4); a = .66 + .07 * (n - .5) + .035 * (m - .5); im = Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8)).convert('L'); d = ImageDraw.Draw(im); r = np.random.RandomState(5)
-    for i in range(70): x, y, t, l = r.rand() * s, r.rand() * s, r.normal(0, .5) + (pi / 2 if r.rand() < .4 else 0), r.exponential(26); v = int(r.uniform(120, 235)); d.line([x, y, x + cos(t) * l, y + sin(t) * l], fill=v, width=1)
+    n = noise(s, s, 5, 5, 3); m = noise(s, s, 60, 2, 4); a = .81 + .07 * (n - .5) + .035 * (m - .5); im = Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8)).convert('L'); d = ImageDraw.Draw(im); r = np.random.RandomState(5)
+    for i in range(70): x, y, t, l = r.rand() * s, r.rand() * s, r.normal(0, .5) + (pi / 2 if r.rand() < .4 else 0), r.exponential(26); v = int(r.uniform(150, 245)); d.line([x, y, x + cos(t) * l, y + sin(t) * l], fill=v, width=1)
     im = im.filter(ImageFilter.GaussianBlur(.5)); o = np.asarray(im).astype(np.float32)[..., None].repeat(3, 2); q = noise(s, s, 14, 4, 9); ch = np.clip((q - th) * 26, 0, 1)[..., None]; ed = np.clip((q - th + .025) * 26, 0, 1)[..., None]; o = o * (1 - ed * .28); o = o * (1 - ch) + np.array([92, 58, 38.]) * (0.7 + .6 * m[..., None]) * ch; return Image.fromarray(np.clip(o, 0, 255).astype(np.uint8)), 1 - ch[..., 0], .46 + .10 * n + .30 * ch[..., 0]
 m, h, r_ = metalp(384, .93); put('metal', m, 1.1, h, 3., r_); m, h, r_ = metalp(256, .84); put('metalw', m, .9, h, 3., r_)
 put('rust', tx('rusty_metal_02', 256), .8, k=3.4, ro=.62); put('galv', neutral(tx('corrugated_iron', 256, crop=.16), .62, .8), .5, k=.8, ro=.5)
-put('linen', neutral(tx('rough_linen', 256, crop=.42), .62, 1.1), .40, k=5., ro=.62); put('sack', neutral(tx('hessian_230', 256, crop=.6), .56, 1.05, .4), .36, k=6., ro=.62); put('vinyl', neutral(tx('fabric_leather_02', 256, crop=.7), .60, .8), .7, k=1.6, ro=.44)
+put('linen', neutral(tx('rough_linen', 256, crop=.42), .62, 1.1), .40, k=5., ro=.62); put('sack', neutral(tx('hessian_230', 256, crop=.6), .56, 1.05, .4), .36, k=6., ro=.62)
+def tiled(im, n): a = np.asarray(im.resize((im.width // n, im.height // n), Image.LANCZOS)); return Image.fromarray(np.tile(a, (n, n, 1)))
+put('burlap', neutral(tiled(tx('hessian_230', 255), 3), .58, 1.0, .4), 1.1, k=4., ro=.62); put('vinyl', neutral(tx('fabric_leather_02', 256, crop=.7), .60, .8), .7, k=1.6, ro=.44)
 def ribs(s, n, d): x = np.arange(s) / s; return np.broadcast_to((.5 + .5 * np.cos(x * n * TAU))[None] if d else (.5 + .5 * np.cos(x * n * TAU))[:, None], (s, s))
 TAU = 2 * pi
 def card(s=256): n = noise(s, s, 6, 5, 12); g = noise(s, s, 90, 2, 13); q = ribs(s, 52, 0); a = np.array([171, 132, 88.])[None, None] * (.90 + .13 * n[..., None] + .05 * (g[..., None] - .5) + .018 * (q[..., None] - .5)); st = noise(s, s, 3, 4, 14); a *= (1 - .22 * np.clip((st - .62) * 5, 0, 1))[..., None]; return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
