@@ -20,13 +20,13 @@ def noise(sh, s, seed, wrap=False): n = gaussian_filter(np.random.RandomState(se
 
 class Sheet:
     """장비 그림판. 한 픽셀이 MM 밀리미터. H 높이(mm) A 밝기 배수 R 거칠기(더하기) T 물감(0 제 색, .5 띠 색, 1 검은 플라스틱)"""
-    def __init__(s, S=2048, MM=.85): s.S, s.MM = S, MM; s.H = np.zeros((S, S), np.float32); s.A = np.ones((S, S), np.float32); s.R = np.zeros((S, S), np.float32); s.T = np.zeros((S, S), np.float32); s.S = S
-    def rect(s, w, h, at, pad=5): k = 1000 / s.MM; return Pad(s, at[0], at[1], int(ceil(w * k)) + 2 * pad, int(ceil(h * k)) + 2 * pad, pad)
+    def __init__(s, S=2048, MM=.85): s.M = np.full((S, S), MM, np.float32); s.S, s.MM = S, MM; s.H = np.zeros((S, S), np.float32); s.A = np.ones((S, S), np.float32); s.R = np.zeros((S, S), np.float32); s.T = np.zeros((S, S), np.float32); s.S = S
+    def rect(s, w, h, at, pad=5, sc=1.): k = 1000 / s.MM / sc; p = Pad(s, at[0], at[1], int(ceil(w * k)) + 2 * pad, int(ceil(h * k)) + 2 * pad, pad, s.MM * sc); s.M[p.sl] = s.MM * sc; return p
 class Pad:
     """그림판의 한 칸. 가운데가 원점인 미터 좌표(x 오른쪽, y 위)로 그린다"""
-    def __init__(p, s, x, y, W, H, pad): p.s, p.x, p.y, p.W, p.H_ = s, x, y, W, H; p.sl = (slice(y, y + H), slice(x, x + W)); m = s.MM / 1000; p.X = (np.arange(W) + .5 - W / 2) * m; p.Y = (H / 2 - np.arange(H) - .5) * m; p.X, p.Y = np.meshgrid(p.X, p.Y); p.H, p.A, p.R, p.T = (a[p.sl] for a in (s.H, s.A, s.R, s.T)); p.seed = x * 7 + y * 13 + 1; p.n = 0
-    def uv(p, u, v): m = p.s.MM / 1000; return np.stack([(p.x + p.W / 2 + np.asarray(u) / m) / p.s.S, (p.y + p.H_ / 2 - np.asarray(v) / m) / p.s.S], -1)
-    def nz(p, mm): p.n += 1; return noise(p.X.shape, mm / p.s.MM, p.seed + p.n)
+    def __init__(p, s, x, y, W, H, pad, mm=None): p.mm = mm or s.MM; p.s, p.x, p.y, p.W, p.H_ = s, x, y, W, H; p.sl = (slice(y, y + H), slice(x, x + W)); m = p.mm / 1000; p.X = (np.arange(W) + .5 - W / 2) * m; p.Y = (H / 2 - np.arange(H) - .5) * m; p.X, p.Y = np.meshgrid(p.X, p.Y); p.H, p.A, p.R, p.T = (a[p.sl] for a in (s.H, s.A, s.R, s.T)); p.seed = x * 7 + y * 13 + 1; p.n = 0
+    def uv(p, u, v): m = p.mm / 1000; return np.stack([(p.x + p.W / 2 + np.asarray(u) / m) / p.s.S, (p.y + p.H_ / 2 - np.asarray(v) / m) / p.s.S], -1)
+    def nz(p, mm): p.n += 1; return noise(p.X.shape, mm / p.mm, p.seed + p.n)
     # ── 모양: 모두 0~1 의 마스크. 좌표는 미터
     def box(p, x0, x1, y0, y1, r=.0, e=.0006): cx, cy, hx, hy = (x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2, (y1 - y0) / 2; dx, dy = np.abs(p.X - cx) - hx + r, np.abs(p.Y - cy) - hy + r; d = np.hypot(np.maximum(dx, 0), np.maximum(dy, 0)) + np.minimum(np.maximum(dx, dy), 0) - r; p.d = d; return ss(e, -e, d)
     def line(p, pts, w): d = p.dist(pts); return ss(w / 2 + .0005, w / 2 - .0005, d)
@@ -44,7 +44,7 @@ class Pad:
         p.stitch(q + q[:1], **k)
     def raise_(p, m, h, edge=0., tint=None, a=1., rough=0.):
         """마스크 m 자리를 h mm 돋운다. 둘레에는 그늘"""
-        p.H += m * h; sh = gaussian_filter(m.astype(float), abs(h) * .9 / p.s.MM + .6); p.A *= 1 - .55 * np.clip(sh * 2 * (1 - m), 0, 1) * min(1, abs(h) / 1.6 + .25) * (h > 0); p.A *= 1 + (a - 1) * m; p.R += rough * m
+        p.H += m * h; sh = gaussian_filter(m.astype(float), abs(h) * .9 / p.mm + .6); p.A *= 1 - .55 * np.clip(sh * 2 * (1 - m), 0, 1) * min(1, abs(h) / 1.6 + .25) * (h > 0); p.A *= 1 + (a - 1) * m; p.R += rough * m
         if tint is not None: p.T[...] = p.T * (1 - m) + tint * m
         return m
     def web(p, x0, x1, y0, y1, h=1.4, tint=.5, a=1.06, bars=None, vert=False):
@@ -56,7 +56,7 @@ class Pad:
         return m
     def cloth(p, k=1., crease=1.):
         """장비 겉감: 굵은 나일론 올, 넓은 우그러짐, 잔금"""
-        m = p.s.MM; q = p.nz(28); w = np.abs(p.nz(20)) ** .8; w2 = np.abs(p.nz(9)) ** .8; h = (q * .9 - (w * 1.5 + w2 * .45) * crease) * k; p.H += h; p.A *= 1 + .05 * p.nz(1.2) + .07 * p.nz(16) + .10 * np.clip(gaussian_filter(h, 1.) - gaussian_filter(h, 9), -1, 1)
+        m = p.mm; q = p.nz(28); w = np.abs(p.nz(20)) ** .8; w2 = np.abs(p.nz(9)) ** .8; h = (q * .9 - (w * 1.5 + w2 * .45) * crease) * k; p.H += h; p.A *= 1 + .05 * p.nz(1.2) + .07 * p.nz(16) + .10 * np.clip(gaussian_filter(h, 1.) - gaussian_filter(h, 9), -1, 1)
     def bind(p, x0, x1, y0, y1, r, w=.009, h=1.3, tint=.5):
         """가장자리를 감싼 띠"""
         p.box(x0, x1, y0, y1, r); d = p.d; m = ss(-w - .0005, -w + .0005, d) * ss(.003, .001, d); p.raise_(m, h, tint=tint, a=.97); p.H += m * .10 * np.sin((p.X + p.Y) / .0018 * 2 * pi); g = np.exp(-((d + w - .0018) / .0011) ** 2); p.A *= 1 - .25 * g
