@@ -71,7 +71,7 @@ export class Parts extends T.Group {
     if (J.box) for (const [x, y, z, r, w, h, d, c] of J.box) put(join([[new T.BoxGeometry(w, h, d), c, 0.62, 0.1]]), M('box', amb(V(x, y + 0.5, z)), { ...dirt, normal: MET }, 1.5), [x, y, z, r]);
     if (world.map === 'metro') put(info(), M('desk', amb(V(0, 5.9, -10.2)), { ...dirt, normal: MET }, 1.5), [0, 4.4, -10.2, 0]);
     if (J.cdoor) this.cdoors(J.cdoor, M); if (J.rigs) this.rigs(J.rigs, M); if (J.crail) this.crails(J.crail, M); if (J.pile) this.piles(J.pile, M); if (J.brick) this.bricks(J.brick, M);
-    if (world.map === 'metro') dress(this, M, amb, join);
+    if (world.map !== 'village') dress(this, M, amb, join);
     if (J.ring) this.rings(J.ring, M);
     if (J.win) this.wins(J.win, M);
     if (J.lamp) this.lamps(J.lamp, M);
