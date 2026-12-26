@@ -53,7 +53,7 @@ export class Tale {
     this.set?.update?.(dt); for (const o of this.L) { o.update_?.(dt); if (o.rad && !G.still) { const p = G.pl.pos, x = p.x - o.position.x, z = p.z - o.position.z, l = Math.hypot(x, z); if (l < o.rad && l > 1e-3) { p.x += (x / l) * (o.rad - l); p.z += (z / l) * (o.rad - l); } } } { const c = G.pl.hp > 98 && !G.hot && G.pl.hurtT > 5; this.qt = c ? (this.qt || 0) + dt : 0; const k = this.qt > 3.5; if (k !== this.calm) document.body.classList.toggle('calm', (this.calm = k)); }
   }
   // 화면에 얹는 것들
-  cap(s, who, ko) { const e = $('cap'); if (!s && !ko) { e.className = ''; return; } e.replaceChildren(); if (who) { const b = document.createElement('b'); b.textContent = CAST[who] || who; e.append(b); } e.append(ko || s); e.className = 'on' + (who === 'owl' || who === 'kee' || who === 'foe' ? ' foe' : ''); }
+  cap(s, who, ko) { const e = $('cap'); if (!s && !ko) { e.className = ''; return; } e.replaceChildren(); if (who) { const b = document.createElement('b'); b.textContent = CAST[who] || who; e.append(b); } e.append(ko || s); e.className = 'on' + ((who === 'owl' && this.c * 10 + this.p > 51) || who === 'kee' || who === 'foe' ? ' foe' : '') /* 부엉이는 6장 끝에서야 적이 된다 */; }
   bars(k) { document.body.classList.toggle('bars', !!k); }
   black(k, s = 0.8) { const e = $('blk'); e.style.transition = `opacity ${s}s linear`; void e.offsetWidth; e.style.opacity = k; return new Promise(r => setTimeout(r, s * 1000 + 20)); }
   toast(s) { const e = $('toast'); e.textContent = s; e.className = ''; void e.offsetWidth; e.className = 'on'; }

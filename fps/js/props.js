@@ -1,12 +1,9 @@
 // 이야기에 쓰는 작은 물건과 장면 도우미: 장비 상자, 손목 장치, 헬기에 탄 사람, 하늘에서 볼 때의 바깥 땅
-import * as T from 'three'; import { model } from './sets.js'; import { patch } from './world.js'; import { AMB } from './man.js';
+import * as T from 'three'; import { model } from './sets.js';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), R = Math.random;
 const AM = Array.from({ length: 6 }, () => new T.Color());
 // 둘레 빛에 맞춘 재질: 자리의 여섯 방향 밝기를 평균 내어 스스로 빛나는 몫으로 넣는다
 export function lay(G, o, p, k = 1) { G.world.ambient(p, AM); const c = new T.Color(0, 0, 0); for (const a of AM) c.add(a); c.multiplyScalar((k * 1.15) / 6 / Math.PI); o.traverse(m => { for (const q of [].concat(m.material || [])) { if (!q.isMeshStandardMaterial || q.userData.own) continue; q.emissive.copy(q.color).multiply(c); q.emissiveMap = q.map || null; q.emissiveIntensity = Math.PI; } }); }
-// 움직이지 않는 물건의 재질: 그 자리의 여섯 방향 빛을 면의 방향에 맞춰 받는다
-const AMBI = { key: 'sprop', pars: AMB + '\nuniform float uRef;', baked: '{ vec3 wn = normalize((vec4(normal, 0.) * viewMatrix).xyz); bakedIrr = acube(wn) * 1.8; bakedSpec = clamp(dot(bakedIrr, vec3(.3, .6, .1)) / uRef, .02, 2.); }' }, kit = () => { const uAC = { value: Array.from({ length: 6 }, () => new T.Color()) }, f = o => patch(new T.MeshStandardMaterial(o), { ...AMBI, uniforms: { uAC } }); f.at = (G, p, k = 1) => { G.world.ambient(p, uAC.value); for (const c of uAC.value) c.multiplyScalar(k); }; return f; };
-const rbox = (w, h, d, r = 0.02) => { const s = new T.Shape(), x = w / 2 - r, y = d / 2 - r; s.absarc(x, y, r, 0, Math.PI / 2); s.absarc(-x, y, r, Math.PI / 2, Math.PI); s.absarc(-x, -y, r, Math.PI, Math.PI * 1.5); s.absarc(x, -y, r, Math.PI * 1.5, Math.PI * 2); const e = Math.min(0.008, h * 0.2); return new T.ExtrudeGeometry(s, { depth: h - 2 * e, bevelEnabled: true, bevelThickness: e, bevelSize: e, bevelOffset: -e, bevelSegments: 2, curveSegments: 5 }).rotateX(-Math.PI / 2).translate(0, e, 0); };
 // 낡은 군용 상자: 나무 궤짝 위에 놓인 운반 상자 (모형은 craft.js 의 transitCase)
 export async function crate(G, [x, , z], yaw = 0) {
   const g = await model('transitCase', G.world), op = g.open?.bind(g); g.position.set(x, G.world.nav.ground(x, z), z); g.rotation.y = yaw; seat(g, 1.1); g.open = () => op?.(); g.rad = 0.78; g.update_ = dt => g.update?.(dt); return g;
