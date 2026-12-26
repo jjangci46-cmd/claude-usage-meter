@@ -1,7 +1,7 @@
 """새 장비: 방탄 조끼, 탄창 주머니, 가방, 허리띠, 권총집, 무릎 보호대, 체스트 리그, 투구, 목도리, 군화, 장갑, 옷의 붙임 주머니. 모양은 둥근 상자와 끈으로 짓고, 몰리 띠·박음질·쇠붙이는 그림판에 높이로 새긴다.
 참고한 실물의 특징: 띠 간격 38mm, 탄창 주머니의 고무줄과 당김 꼬리, 가장자리를 감싼 띠, 어깨 끈의 삼각 고리, 무릎 보호대 위아래로 불룩한 바지, 군화의 두꺼운 밑창과 여섯 단 끈. 실제 회사의 표시는 없다"""
 import sys, os, pickle, numpy as np; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); sys.path.insert(1, os.environ.get('ART', os.path.dirname(os.path.abspath(__file__))))
-from cloth90 import *; import mh, rig; from rig import B; from mathutils.bvhtree import BVHTree; from mathutils import Vector; from soldier import M as KIND, NK, gweights
+from mancloth import *; import mh, rig; from rig import B; from mathutils.bvhtree import BVHTree; from mathutils import Vector; from soldier import M as KIND, NK, gweights
 D = pi / 180; K = 1.83 / 2.205; WD = os.environ.get('WD', '.')
 
 
@@ -13,7 +13,7 @@ def packing(size, S=2048, pad=5):
     """여러 차례로 놓아 보고 가장 낮게 들어가는 것을 고른다. 안 들어가면 한 픽셀을 조금 키운다"""
     global MMP
     from scipy.ndimage import maximum_filter1d
-    for MMP in (.80, .84, .88, .92, .96, 1.):
+    for MMP in (.88, .92, .96, 1., 1.04, 1.08, 1.12):
         k = 1000 / MMP; R0 = [(int(ceil(h * k / c)) + 2 * pad, int(ceil(w * k / c)) + 2 * pad, n) for n, (w, h, c) in size.items()]; best = None; rs = np.random.RandomState(1)
         for tr in range(60):
             R = sorted(R0, key=[lambda r: -r[0], lambda r: -r[1], lambda r: -r[0] * r[1], lambda r: -r[0] - r[1]][tr] if tr < 4 else lambda r: -r[0] * rs.uniform(.6, 1.4)); sky = np.zeros(S, int); at = {}
@@ -130,12 +130,12 @@ def build(cl, plan=None):
     def pmir(part, kind, Q, F, uv, pad): add(part, kind, Q * [-1, 1, 1], np.asarray(F)[:, ::-1], uv, pad, tw(Q))
     V, F, uv, sz = pillow(.072, .128, .042, .010, .008, 3, 5, .003)
     def p_radio(p): p.cloth(.9, .9); p.bind(-.05, .05, -.09, .0615, .006, .010, 1.4); [p.web(-.034, .034, y - .0115, y + .0115, 1.6, bars=[-.03, .03]) for y in (-.034,)]; p.web(-.010, .010, -.066, .066, 1.8, vert=True, bars=[-.05, -.034]); p.buckle(0, .022, .030, .038)
-    s0 = .055; Q = onS(V, s0, 1.205); add('radio', 'pouch', Q, F, uv, G.pad('radio', *(np.array(sz) + .004), p_radio), tw(Q)); V, F, uv, sz = pillow(.058, .062, .032, .006, .004, 2, 2)
+    s0 = Lc * .70; Q = onS(V, s0, 1.205); add('radio', 'pouch', Q, F, uv, G.pad('radio', *(np.array(sz) + .004), p_radio), tw(Q)); V, F, uv, sz = pillow(.058, .062, .032, .006, .004, 2, 2)
     def p_rad(p): p.T[...] = 1; p.H -= 1.5 * p.box(-.018, .018, -.004, .016, .002); p.A *= 1.25; p.A *= 1 - .5 * p.box(-.018, .018, -.004, .016, .002); p.H += .8 * p.box(-.024, .024, .020, .024); [p.dome(x, -.012, .0028, 1.) for x in (-.012, 0, .012)]
     Q = onS(V + [0, .086, .004], s0, 1.205); add('radio', 'plastic', Q, F, uv, G.pad('rad', *(np.array(sz) + .004), p_rad), tw(Q)); blk = G.pad('blk', .06, .42, lambda p: (p.T.__setitem__(slice(None), 1.), p.A.__imul__(1.15), p.H.__iadd__(.10 * p.nz(1.5))))
     for x, h, rr_ in ((-.017, .018, .0075), (.004, .012, .006)): V, F, uv, _ = tubeuv([[x, .116, .020], [x, .116 + h * .6, .020], [x, .116 + h, .020], [x, .116 + h + .0005, .020]], [rr_, rr_, rr_ * .86, .0005], 8); Q = onS(V, s0, 1.205); add('radio', 'plastic', Q, F, uv, blk, tw(Q))
-    V, F, uv, _ = tubeuv([[.019, .116, .020], [.019, .150, .021], [.020, .154, .021], [.023, .22, .024], [.030, .30, .034]], [.0052, .0050, .0026, .0022, .0018], 6); Q = onS(V, s0, 1.205); add('radio', 'plastic', Q, F, uv, blk, tw(Q))
-    a0 = onS(np.array([[-.006, .130, .020]]), s0, 1.205)[0]; b0 = strapmap(np.array([[.012, -Ls / 2 + .075, .016]]))[0]; pt = np.array([a0, a0 + [-.006, .03, .012], (a0 + b0) / 2 + [.004, -.012, .034], b0 + [0, -.03, .014], b0]); pt = np.stack([np.interp(np.linspace(0, 1, 13), np.linspace(0, 1, 5), pt[:, k]) for k in range(3)], 1); pt[1:-1] = (pt[:-2] + 2 * pt[1:-1] + pt[2:]) / 4; V, F, uv, sz = tubeuv(pt, .0042, 6); add('radio', 'plastic', V, F, uv, G.pad('coil', .036, sz[1] + .01, lambda p: (p.T.__setitem__(slice(None), 1.), p.H.__iadd__(1.1 * np.sin((p.Y + p.X * .12) / .0052 * 2 * pi)), p.A.__imul__(1 + .35 * np.sin((p.Y + p.X * .12) / .0052 * 2 * pi)))), 'chest'); V, F, uv, sz = pillow(.032, .046, .016, .008, .004, 2, 2, .002); Q = strapmap(V * [1, 1, 1] + [0, -Ls / 2 + .085, .012]); add('radio', 'plastic', Q, F[:, ::-1], uv, G.pad('ptt', *(np.array(sz) + .004), lambda p: (p.T.__setitem__(slice(None), 1.), p.dome(0, .004, .009, 2.4), p.A.__imul__(1.2))), 'chest')
+    V, F, uv, _ = tubeuv([[.019, .116, .020], [.019, .148, .021], [.020, .152, .021], [.022, .20, .023], [.026, .262, .028]], [.0052, .0050, .0027, .0023, .0019], 6); Q = onS(V, s0, 1.205); add('radio', 'plastic', Q, F, uv, blk, tw(Q))
+    a0 = onS(np.array([[-.006, .130, .020]]), s0, 1.205)[0]; b0 = strapmap(np.array([[.012, -Ls / 2 + .075, .016]]))[0]; pt = np.concatenate([[a0, a0 + [-.010, .040, -.006]], strapmap(np.array([[.020, y, .015] for y in np.linspace(Ls / 2 - .045, -Ls / 2 + .11, 8)])), [b0 + [.004, .008, .004], b0]]); u_ = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(pt, axis=0), axis=1))]); pt = np.stack([np.interp(np.linspace(0, u_[-1], 18), u_, pt[:, k]) for k in range(3)], 1); pt[1:-1] = (pt[:-2] + 2 * pt[1:-1] + pt[2:]) / 4; V, F, uv, sz = tubeuv(pt, .0042, 6); add('radio', 'plastic', V, F, uv, G.pad('coil', .036, sz[1] + .01, lambda p: (p.T.__setitem__(slice(None), 1.), p.H.__iadd__(1.3 * np.sin((p.Y + p.X * .12) / .0066 * 2 * pi)), p.A.__imul__(1 + .35 * np.sin((p.Y + p.X * .12) / .0066 * 2 * pi))), sc=1.25), 'chest'); V, F, uv, sz = pillow(.032, .046, .016, .008, .004, 2, 2, .002); Q = strapmap(V * [1, 1, 1] + [0, -Ls / 2 + .085, .012]); add('radio', 'plastic', Q, F[:, ::-1], uv, G.pad('ptt', *(np.array(sz) + .004), lambda p: (p.T.__setitem__(slice(None), 1.), p.dome(0, .004, .009, 2.4), p.A.__imul__(1.2))), 'chest')
     # 오른옆 큰 주머니(지퍼)와 구급 주머니
     V, F, uv, sz = pillow(.118, .150, .058, .018, .016, 4, 5, .008, bot=1.04)
     def p_util(p): p.cloth(1.2, 1.4); p.zip([(-.075, -.03), (-.066, .055), (-.045, .078), (.045, .078), (.066, .055), (.075, -.03)]); [p.web(-.046, .046, y - .0115, y + .0115, 1.6, bars=[-.038, 0, .038]) for y in (.014, -.024)]; p.velcro(-.034, .034, .034, .058); p.stitch([(-.056, -.055), (.056, -.055)])
@@ -211,14 +211,14 @@ def dress(ms, looks, G):
             if p in NEW: me.P[p] = []
             for q in L: me.P.setdefault(p, []).append(q)
 def lods_of(G):
-    import man90; m = man90.Mesh(); m.P = G; f, n = man90.lods(m, .34, .085); return [G, f.P, n.P]
+    import manbuild; m = manbuild.Mesh(); m.P = G; f, n = manbuild.lods(m, .34, .085); return [G, f.P, n.P]
 
 
 if __name__ == '__main__':
     bpy.ops.wm.read_factory_settings(use_empty=True); cl = pickle.load(open(f'{WD}/cloth.pkl', 'rb')); 
     def run(plan):
         G = build(cl, plan)
-        if os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'wear90.py')): import wear90; wear90.more(G)
+        if os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'manwear.py')): import manwear; manwear.more(G)
         return G
     G = run(packing(run(None).size))
     a, b = finish(G); from PIL import Image; Image.fromarray(a).save(f'{WD}/g0.png'); Image.fromarray(b).save(f'{WD}/g1.png'); pickle.dump(G.P, open(f'{WD}/gear.pkl', 'wb')); print('장비', {p: sum(len(q['F']) for q in L) for p, L in G.P.items()}, '칸', len(G.pads))

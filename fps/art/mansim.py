@@ -1,5 +1,5 @@
 """군복 윗옷과 바지: MakeHuman 몸의 면으로 옷본을 떠 천으로 흘러내리게 한다(직접 짠 풀이: 이음 길이, 몸, 천끼리, 조끼와 끈이 누르는 자리): 쉬는 자세에서 총을 든 자세로 옮기며 주름이 잡히게 하고, 그 자세의 점을 저장한다. python gsim.py 자세.json 저장.npz [프레임]"""
-import sys, os, json, bpy, numpy as np; ART = '/home/user/claude-usage-meter/.claude/worktrees/agent-a4fabdb0d8d79ad72/fps/art'; sys.path.insert(0, ART)
+import sys, os, json, bpy, numpy as np; ART = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, ART)
 import mh, rig; from rig import B
 from soldier import gweights, NK
 pj, out = sys.argv[1:3]; FR = int(sys.argv[3]) if len(sys.argv) > 3 else 60; LV = int(os.environ.get('LV', 2)); bpy.ops.wm.read_factory_settings(use_empty=True); SC = bpy.context.scene; SC.render.threads_mode = 'FIXED'; SC.render.threads = 2
@@ -13,13 +13,6 @@ def bones(t):
     """쉬는 자세 → 반쯤 앉은 자세 → 총 든 자세. 앉았다 일어나며 무릎과 가랑이에 주름이 남는다"""
     I_ = np.array([0, 0, 0, 1.]); R = []; qm_ = [slp(Rq[i], QC[i], MID if i < 3 or i > 12 else MID * .3) for i in range(23)]
     for i in range(23): R.append(qm(slp(I_, qm_[i], t / .5) if t < .5 else slp(qm_[i], Rq[i], (t - .5) / .5)))
-    p = [J[0] + (Pp[0] - J[0]) * t]
-    for i in range(1, 23): p.append(R[PAR[i]] @ (J[i] - J[PAR[i]]) + p[PAR[i]] if t < 1 else Pp[i])
-    M = np.zeros((23, 3, 4)); M[:, :, :3] = R; M[:, :, 3] = np.array(p) - np.einsum('nij,nj->ni', np.array(R), J); return M
-def bones0(t):
-    """t: 0 쉬는 자세, 1 총 든 자세"""
-    R = []
-    for i in range(23): a = np.array([0, 0, 0, 1.]); b = Rq[i] / np.linalg.norm(Rq[i]); b = b if b[3] >= 0 else -b; th = np.arccos(np.clip(b[3], -1, 1)); s = np.sin(th); R.append(qm(b if t >= 1 or s < 1e-4 else (a * np.sin((1 - t) * th) + b * np.sin(t * th)) / s))
     p = [J[0] + (Pp[0] - J[0]) * t]
     for i in range(1, 23): p.append(R[PAR[i]] @ (J[i] - J[PAR[i]]) + p[PAR[i]] if t < 1 else Pp[i])
     M = np.zeros((23, 3, 4)); M[:, :, :3] = R; M[:, :, 3] = np.array(p) - np.einsum('nij,nj->ni', np.array(R), J); return M
@@ -52,19 +45,16 @@ for c, sg in (('L', 1), ('R', -1)):
     R0[arm] = (C + (R0 - C) * (k * 1.04)[:, None])[arm]; S0[arm] = (C + (S0 - C) * (1 + (k - 1) * .85)[:, None])[arm]
     R0[arm] += (d1 * (np.clip(t1, 0, 1) * L1 * .14)[:, None] * (1 - fw)[:, None] + fw[:, None] * (d1 * L1 * .14 + d2 * (np.clip(t2, 0, 1.2) * L2 * .20)[:, None]))[arm]
     kk = ss(.70, .93, t2) * (aw > .5); d = S0 - c2; r_ = np.linalg.norm(d, axis=1); S0 = np.where((arm & (kk > 0))[:, None], c2 + d * (1 - kk + kk * .040 / np.maximum(r_, 1e-3))[:, None], S0)
-    jt, jk, jf = J[B['thigh' + c]], J[B['shin' + c]], J[B['foot' + c]]; lg = ip & (V[:, 0] * sg > 0); yy = V[:, 1]; ca = jt + ((yy - jt[1]) / (jk[1] - jt[1]))[:, None] * (jk - jt); cb = jk + ((yy - jk[1]) / (jf[1] - jk[1]))[:, None] * (jf - jk); th = yy > jk[1]; C = np.where(th[:, None], ca, cb); D_ = (V - C) * [1, 0, 1]; rad = np.linalg.norm(D_, axis=1); want = np.interp(yy, [.12, .30, .55, .75, .90], [.086, .098, .103, .114, .110]); k = np.maximum(1, want / np.maximum(rad, .03)); k = 1 + (k - 1) * ss(.98, .80, yy); inn = ss(.0, .05, V[:, 0] * sg); k = 1 + (k - 1) * (.35 + .65 * inn)
+    jt, jk, jf = J[B['thigh' + c]], J[B['shin' + c]], J[B['foot' + c]]; lg = ip & (V[:, 0] * sg > 0); yy = V[:, 1]; ca = jt + ((yy - jt[1]) / (jk[1] - jt[1]))[:, None] * (jk - jt); cb = jk + ((yy - jk[1]) / (jf[1] - jk[1]))[:, None] * (jf - jk); th = yy > jk[1]; C = np.where(th[:, None], ca, cb); D_ = (V - C) * [1, 0, 1]; rad = np.linalg.norm(D_, axis=1); want = np.interp(yy, [.12, .30, .55, .75, .90], [.086, .098, .103, .114, .110]); k = np.maximum(1, want / np.maximum(rad, .03)); k = 1 + (k - 1) * ss(.98, .80, yy); inn = ss(.0, .05, V[:, 0] * sg); k = 1 + (k - 1) * (.75 + .25 * inn)
     for X, f in ((R0, 1.05), (S0, .88)): X[lg] += (D_ * ((k - 1) * f)[:, None])[lg]
 R0[tors] = (R0[tors] - Z3) * [1.07, 1.015, 1.09] + Z3; S0[tors] = (S0[tors] - Z3) * [1.035, 1, 1.05] + Z3
-HEM = .172; yb = ip & (V[:, 1] < .56); y = V[:, 1]; t = np.clip((.56 - y) / (.56 - V[ip][:, 1].min()), 0, 1); S0[yb, 1] = (.56 - t * (.56 - HEM))[yb]; lw = ip & (V[:, 1] < .95); R0[lw, 1] = (np.where(yb, .56 - t * (.56 - HEM) * 1.10, V[:, 1]) - .034 * np.clip((.95 - V[:, 1]) / .39, 0, 1))[lw]
+cr = np.exp(-(V[:, 0] / .050) ** 2) * ss(1.00, .92, V[:, 1]) * ss(.70, .82, V[:, 1]) * ip; R0[:, 1] -= .062 * cr; S0[:, 1] -= .050 * cr; print('가랑이', V[ip & (np.abs(V[:, 0]) < .01)][:, 1].min().round(3)); HEM = .172; yb = ip & (V[:, 1] < .56); y = V[:, 1]; t = np.clip((.56 - y) / (.56 - V[ip][:, 1].min()), 0, 1); S0[yb, 1] = (.56 - t * (.56 - HEM))[yb]; lw = ip & (V[:, 1] < .95); R0[lw, 1] = (np.where(yb, .56 - t * (.56 - HEM) * 1.05, V[:, 1]) - .034 * np.clip((.95 - V[:, 1]) / .39, 0, 1))[lw]
 for c, sg in (('L', 1), ('R', -1)): jk, jf = J[B['shin' + c]], J[B['foot' + c]]; m_ = yb & (V[:, 0] * sg > 0); a = jk + ((S0[:, 1] - jk[1]) / (jf[1] - jk[1]))[:, None] * (jf - jk); d = (S0 - a) * [1, 0, 1]; r_ = np.linalg.norm(d, axis=1); kk = ss(HEM + .055, HEM + .004, S0[:, 1]); S0[m_] = (a + d * (1 - kk + kk * .0595 / np.maximum(r_, 1e-3))[:, None])[m_]
 pin = np.zeros(len(V)); pin[~ip & (V[:, 1] > 1.565) & (np.abs(V[:, 0]) < .12)] = 1; pin[ip & (S0[:, 1] < HEM + .010)] = 1; pin[ip & (V[:, 1] > 1.03)] = 1
 wb = ~ip & (V[:, 1] < 1.14); k = np.exp(-(np.maximum(V[:, 1] - 1.0, 0) / .035) ** 2)[:, None]; S0[wb] = (S0 * (1 - k) + (VB[idx] + N * .009) * k)[wb]; pin[~ip & (V[:, 1] < 1.012)] = 1
 for c, sg in (('L', 1), ('R', -1)): t2, _ = axis(V, J[B['fore' + c]], J[B['hand' + c]]); pin[~ip & (t2 > .90) & (G[:, B['fore' + c]] + G[:, B['hand' + c]] > .6) & (V[:, 0] * sg > 0)] = 1
 U = None; uv = None; root = ip.astype(int)
-def obj(n, V, F):
-    me = bpy.data.meshes.new(n); me.from_pydata(V.tolist(), [], [list(map(int, f)) for f in F]); o = bpy.data.objects.new(n, me); SC.collection.objects.link(o); return o
 # 잘게 나누기: 점, 무게, uv 를 함께
-import bmesh
 def subdiv(V, F, A, lv, smooth=True):
     """Catmull-Clark. A: 점마다의 값(n, k) 을 함께 나른다"""
     n = A.shape[1] if A is not None else 0; F = [tuple(map(int, f)) for f in F]
@@ -85,8 +75,6 @@ def subdiv(V, F, A, lv, smooth=True):
     return V, np.array(F), A
 if __name__ == '__main__':
     A = np.concatenate([S0, G, pin[:, None], ip[:, None].astype(float), V[:, 1:2], V[:, 0:1], V[:, 2:3]], 1); V2, F2, A2 = subdiv(R0, F, A, LV); S2, G2, pin2 = A2[:, :3], np.maximum(A2[:, 3:26], 0), A2[:, 26]; G2 /= G2.sum(1, keepdims=True); print('천 점', len(V2), '면', len(F2))
-    # 뼈 무게를 부드럽게: 팔꿈치와 무릎에서 꺾이지 않게
-    STEP = 1
     from scipy.spatial import cKDTree; import time; t0 = time.time(); n = len(V2); X = V2.copy(); Fq = F2
     # 이음: 결 방향(뼈대), 비스듬한 방향, 한 칸 건너
     def edges(a): a = np.sort(a, 1); a = a[a[:, 0] != a[:, 1]]; return np.unique(a, axis=0)
