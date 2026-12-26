@@ -1,13 +1,29 @@
-// 이야기 모드의 탈것과 장비: 수송 헬기, 회전 기관총, 기관총 단 픽업, 박격포, 정찰 드론, 손목 되감기 장치.
+// 이야기 모드의 탈것과 장비. 모형은 art/craft/*.py 가 짓고 data/craft/ 에 있다. 실제 상표나 부대 표식은 없고, 무기는 겉모습만 있다
+// 쓰는 법: const h = await heli(G.world); G.scene.add(h); h.position.set(x, y, z); 매 장면 h.update(dt, { rpm: 1 }); 다 쓰면 h.dispose()
+//   모두 T.Group 이고 앞이 +z, 왼쪽이 +x, 위가 +y, 단위는 미터. 이름 있는 마디는 h.muzzle 처럼 바로 꺼낸다(getWorldPosition 으로 읽는다)
+//   update 가 둘레 빛을 가끔 다시 재므로 서 있어도 불러 준다. 처음 놓은 뒤 h.amb.first = true; h.update(0.01) 하면 그 자리의 빛으로 바로 바뀐다
+// heli(world, { gun: 'R' | 'L' | 'both' | null })  수송 헬기. 원점은 바퀴 밑 땅
+//   update(dt, { rpm: 0~1, lift: 0~1, gun: { fire }, eye: 카메라 자리 })  .gun = 문 옆 회전 기관총  .cabinLight(k, 색) 객실 등
+//   마디: rotor tail doorR doorL gunR gunL seatGunner(사수의 눈) seatDriver seatPilot seat0~5(앉는 자리) cam(객실 안 카메라 자리)
+// minigun(world)  여섯 총열 회전 기관총(기둥과 탄통 포함). 원점은 기둥 꼭대기, 바닥은 그 아래 0.483
+//   aim(좌우, 위아래) update(dt, { fire }) shot(자리, 방향) .spin 0~1   마디: yaw pitch barrels muzzle eject grip sight
+// gunTruck(world, { dust })  기관총 단 픽업. aim(좌우, 위아래) aimAt(세상의 점) → [좌우, 위아래] shot(자리, 방향) kick() wreck(1)
+//   update(dt, { steer, speed }) speed 를 빼면 움직인 거리로 바퀴를 굴린다   마디: wheel0~3(앞왼, 앞오, 뒤왼, 뒤오) yaw pitch muzzle seatDriver seatPassenger seatGunner(총을 따라 돈다) smoke lampL lampR
+// apc(world)  장갑 수송차. 픽업과 같고 update 에 { ramp: 0~1 } 이 더 있다   마디: wheel0~7 yaw pitch muzzle ramp exit(내리는 곳) smoke
+// mortar(world)  박격포. aim(좌우, 올림각) feed(0~1 | null) 포탄 넣기 kick() shot(자리, 방향)   마디: tube head legs muzzle shell eye(포수의 눈)
+// drone(world)  정찰 드론. update(dt, { rpm, look })   마디: cam rotor0~3      dronePad(world, { hand })  조종기. show(그림, 밝기) fit(카메라, 채우는 만큼)
+// wrist(world?, { strap })  손목 되감기 장치. world 없이 부르면 손과 총을 그리는 장면(view.gun)용. update(dt, { speed, charge, left, flash, glow })
+// rocket(world, { hand })  어깨에 메는 발사기. .loaded = false 면 빈 관. shot() 은 날아갈 로켓탄 하나   마디: muzzle back grip grip2 sight shoulder
+// heliWreck(world)  추락 잔해(움직이지 않는다)   마디: fire0~2 smoke
 import * as T from 'three'; import { patch } from './world.js'; import { LIT, lit, plain } from './lit.js';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt)), TAU = Math.PI * 2;
 const inflate = async b64 => { const r = atob(b64), u = new Uint8Array(r.length); for (let i = 0; i < r.length; i++) u[i] = r.charCodeAt(i); return new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); };
-const FILES = new Map();
+const FILES = new Map(), SMALL = 'wrist pad drone rocket mortar'.split(' '); let small = null; // 작은 것들은 small.json 하나에 묶여 있다
 // 자료는 한 번만 받는다. 모양은 여럿이 함께 쓰고, 버릴 때도 자료는 남긴다
 function load(name) {
   let p = FILES.get(name); if (p) return p;
   p = (async () => {
-    const j = await (await fetch(`data/craft/${name}.json`)).json(), B = await inflate(j.gz), geo = {}, at = (C, [o, n]) => new C(B, o, n);
+    const get = async n => (await fetch(`data/craft/${n}.json`)).json(), j = SMALL.includes(name) ? (await (small ||= get('small').catch(e => { small = null; throw e; })))[name] : await get(name), B = await inflate(j.gz), geo = {}, at = (C, [o, n]) => new C(B, o, n);
     for (const k in j.mesh) {
       const m = j.mesh[k], g = new T.BufferGeometry(), q = at(Uint16Array, m.p), P = new Float32Array(q.length); for (let i = 0; i < P.length; i++) P[i] = (q[i] / 65535) * m.k + m.lo[i % 3];
       g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('normal', new T.BufferAttribute(at(Int8Array, m.nn), 4, true)); g.setAttribute('ck', new T.BufferAttribute(at(Uint8Array, m.c), 4)); g.setAttribute('ta', new T.BufferAttribute(at(Uint8Array, m.a), 4, true)); g.setAttribute('tb', new T.BufferAttribute(at(Uint8Array, m.b), 4, true));
@@ -39,7 +55,7 @@ const COLOR = `{ vec3 oP = vOP * uFine, c = pow(vCl, vec3(2.2)); float d = fb3(o
   if (kd(4.)) { float w = smoothstep(.45, .72, fb3(vOP * vec3(3.1, 1., 2.3) + 9.)); c = mix(c * mix(.72, 1.05, g), c * 1.5 + .03, w * .45); c = mix(c, vec3(.16, .125, .085), smoothstep(.52, .80, fb3(vOP * 5. + 20.)) * .5); }
   if (kd(5.)) c *= mix(.62, 1.05, hgt(abs(vON.x) > .6 ? vOP.zy : abs(vON.y) > .6 ? vOP.xz : vOP.xy)) * mix(.8, 1.1, d);
   if (kd(9.)) { float r = fb3(vOP * vec3(60., 12., 60.)); c *= mix(.55, 1.25, r); }
-  float cv = length(fwidth(vON)) / max(length(fwidth(oP)), 1e-6), ed = smoothstep(90., 420., cv) * smoothstep(.46, .60, fb3(oP * 70. + 11.)) * uWear; if (kd(0.) || kd(8.)) c = mix(c, vec3(.33, .325, .31), ed * .55); if (kd(6.) || kd(1.)) c = mix(c, vec3(.36, .355, .34), ed * .5); gCav = ed;
+  float cv = length(fwidth(vON)) / max(length(fwidth(oP)), 1e-6), ed = smoothstep(kd(6.) ? 40. : 90., kd(6.) ? 240. : 420., cv) * smoothstep(.46, .60, fb3(oP * 70. + 11.)) * uWear; if (kd(0.) || kd(8.)) c = mix(c, vec3(.33, .325, .31), ed * .55); if (kd(6.) || kd(1.)) c = mix(c, vec3(.36, .355, .34), ed * .5); gCav = ed;
   c = mix(c, c * vec3(.62, .56, .48) + vec3(.012, .010, .007), smoothstep(.50, .78, s * .5 + d * .5) * .55 * uWear * float(vKd < 2.5 || kd(8.)));
   if (uBurn > 0.) { float r = fb3(vOP * 3.1 + 2.), q = fb3(vOP * 19. + 5.), t = fb3(vOP * 74.); vec3 b = mix(vec3(.0085, .008, .0075), vec3(.026, .025, .0235), smoothstep(.30, .75, q * .6 + t * .4)); float ru = smoothstep(.50, .74, r * .72 + q * .28); b = mix(b, vec3(.060, .028, .014) * mix(.55, 1.35, t), ru * .85); b = mix(b, vec3(.115, .110, .100), smoothstep(.55, .80, q * .5 + r * .3 + t * .2) * smoothstep(.2, .9, vON.y) * .6); b = mix(b, vec3(.09, .042, .020), ed * .5); c = mix(c, b, uBurn * smoothstep(-.1, .25, r - (1. - uBurn) * 1.4 + uBurn * .4)); }
   diffuseColor.rgb = c; }`;
@@ -48,12 +64,14 @@ const BAKED = `{ vec3 a = vTa * vTa, b = vTb * vTb; bakedIrr = (uAC[0] * a.x + u
 // 객실 안의 햇빛: 그림자 그림이 닿지 않는 하늘에서도 맞게, 문과 창으로 들어오는 만큼만 받는다. uSl: 해가 있는 쪽(물체 기준)
 const SUNIN = n => `uniform vec3 uSl; uniform vec4 uHo[${n}]; uniform vec2 uWx; uniform mat4 uHM; float sunIn(vec3 p){ if (abs(uSl.x) < .02) return 0.; float w = uWx.x * sign(uSl.x), t = (w - p.x) / uSl.x; if (t < 0.) return 1.; vec2 q = (p + uSl * t).zy; float a = 0.; for (int i = 0; i < ${n}; i++) { vec2 d = abs(q - uHo[i].xy) - uHo[i].zw + .10; float s = length(max(d, 0.)) - .10; a = max(a, 1. - smoothstep(-.012, .012, s)); } return a; }\n`;
 // 헬기 겉판 그림: r 색의 밝기(128 이 그대로), g 거칠기, b 높이(판 이음, 못). 좌우가 같은 그림을 쓴다
+// 비에 젖으면 반들거리고 어두워진다(객실 안은 빼고)
+const WET = '\nif (uRain > 0. && !kd(3.) && !kd(7.)) { float wt = uRain * (.40 + .60 * smoothstep(-.2, .6, vON.y)) * mix(.6, 1., fb3(vOP * 5.)); roughnessFactor = mix(roughnessFactor, .20, wt * .70); diffuseColor.rgb *= 1. - .28 * wt; }';
 const SKINP = 'uniform sampler2D uSkin; varying vec2 vSk; vec3 gSk = vec3(.5);', SKINC = '\nif (kd(8.)) { gSk = texture2D(uSkin, vSk).rgb; float k = gSk.r * 2.; diffuseColor.rgb *= mix(k, 1., uBurn * .7); }', SKINR = '\nif (kd(8.)) roughnessFactor = clamp(roughnessFactor + (gSk.g - .5) * .8, .2, 1.);',
   SKINN = '\nif (kd(8.)) { vec2 t = vec2(textureSize(uSkin, 0)), dx = dFdx(vSk), dy = dFdy(vSk); vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition); float hx = texture2D(uSkin, vSk + dx * .5).b - texture2D(uSkin, vSk - dx * .5).b, hy = texture2D(uSkin, vSk + dy * .5).b - texture2D(uSkin, vSk - dy * .5).b; vec3 r1 = cross(py, normal), r2 = cross(normal, px); float d = dot(px, r1) * faceDirection; vec3 g = sign(d) * (hx * r1 + hy * r2) * .010; normal = normalize(max(abs(d), 1e-9) * normal - g * smoothstep(.02, .004, length(px))); }';
 function skin(u, o = {}) {
   const U = { uK: { value: 1 }, uBurn: { value: 0 }, uGlow: { value: 1 }, uWear: { value: 1 }, uFine: { value: o.fine || 1 }, uCab: { value: new T.Vector4() }, uCabC: { value: new T.Vector4() }, uBnc: { value: new T.Vector4() }, uBncC: { value: new T.Vector4() }, ...u }, m = new T.MeshStandardMaterial({ roughness: 1, metalness: 1, side: o.side ?? T.FrontSide }); if (o.map) { m.userData.maps = 1; }
   patch(m, { key: 'craft' + (o.holes || '') + (o.map ? 'm' : '') + (o.key || ''), uniforms: U, vPars: 'attribute vec4 ck, ta, tb; varying vec3 vCl, vOP, vON, vTa, vTb; varying vec2 vRM; flat varying float vKd; flat varying vec3 vNx, vNy, vNz;' + (o.map ? 'varying vec2 vSk;' : ''), vMain: '\nvCl = ck.rgb / 255.; vKd = ck.a; vOP = position; vON = normal; vTa = ta.xyz; vTb = tb.xyz; vRM = vec2(ta.w, tb.w); vNx = normalMatrix[0]; vNy = normalMatrix[1]; vNz = normalMatrix[2];\n#ifdef USE_INSTANCING\n{ vec3 nn = normalize(mat3(instanceMatrix) * normal), s = nn * nn * .8; vON = nn; vTa = sqrt(vec3(max(nn.x, 0.) > 0. ? s.x : 0., nn.x < 0. ? s.x : 0., nn.y > 0. ? s.y : 0.)); vTb = sqrt(vec3(nn.y < 0. ? s.y : 0., nn.z > 0. ? s.z : 0., nn.z < 0. ? s.z : 0.)); }\n#endif\n' + (o.map ? ' vSk = uv;' : ''),
-    pars: PARS + (o.map ? SKINP : '') + (o.holes ? SUNIN(o.holes) : '') + (o.pars || ''), color: COLOR + (o.map ? SKINC : '') + (o.color || ''), rough: ROUGH + (o.map ? SKINR : '') + (o.rough || ''), normal: BUMP + (o.map ? SKINN : '') + (o.normal || ''), baked: BAKED, heat: o.heat,
+    pars: PARS + (o.map ? SKINP : '') + (o.holes ? SUNIN(o.holes) : '') + (o.pars || ''), color: COLOR + (o.map ? SKINC : '') + (o.color || ''), rough: ROUGH + (o.map ? SKINR : '') + (o.rough || '') + (o.holes ? '' : WET), normal: BUMP + (o.map ? SKINN : '') + (o.normal || ''), baked: BAKED, heat: o.heat,
     more: o.holes ? s => { const k = '#if UNROLLED_LOOP_INDEX == 0 && NUM_DIR_LIGHT_SHADOWS > 1'; if (!s.fragmentShader.includes(k)) throw Error('셰이더에서 못 찾음: 해'); s.fragmentShader = s.fragmentShader.replace(k, 'directLight.color *= sunIn((uHM * vec4(vOP, 1.)).xyz);\n\t\t' + k); } : null }); m.userData.u = U; return m;
 }
 // 유리: 비치는 것은 하늘, 뒤는 조금 어둡게
@@ -74,6 +92,14 @@ class Craft extends T.Group {
   // 이름 있는 마디를 만든다. 부모가 적혀 있으면 그 밑에 단다
   nodes() { const N = this.D.node; for (const k in N) { const o = new T.Group(); o.name = k; o.position.set(N[k][0], N[k][1], N[k][2]); this[k] = o; } for (const k in N) (this[N[k][3]] || this).add(this[k]); }
   mesh(key, mat, parent = this, cast = true) { const o = new T.Mesh(this.D.geo[key], mat); o.name = 'g_' + key; o.castShadow = cast; o.receiveShadow = true; parent.add(o); if (!this.mats.includes(mat)) this.mats.push(mat); return o; }
+  // 땅에 닿는 둘레의 그늘(맵의 소품과 같은 방식). L: [가운데 x, z, 반폭, 반길이, 번지는 너비, 짙기]. 땅에서 떨어지면 옅어진다
+  ground(L) {
+    const n = L.length, g = new T.InstancedBufferGeometry(), p = new T.PlaneGeometry(2, 2).rotateX(-Math.PI / 2); g.index = p.index; g.attributes.position = p.attributes.position; g.instanceCount = n; const a = new Float32Array(n * 4), b = new Float32Array(n * 2); L.forEach((q, i) => { a.set([q[2], q[3], q[4], q[5]], i * 4); b.set([q[0], q[1]], i * 2); }); g.setAttribute('aH', new T.InstancedBufferAttribute(a, 4)); g.setAttribute('aO', new T.InstancedBufferAttribute(b, 2)); this.uG = { value: 1 };
+    const m = new T.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, blending: T.CustomBlending, blendSrc: T.ZeroFactor, blendDst: T.OneMinusSrcAlphaFactor, uniforms: { uK: this.uG }, vertexShader: 'attribute vec4 aH; attribute vec2 aO; varying vec2 p; varying vec4 h; void main(){ p = position.xz * (aH.xy + aH.z); h = aH; gl_Position = projectionMatrix * modelViewMatrix * vec4(p.x + aO.x, 0.014, p.y + aO.y, 1.); }', fragmentShader: 'uniform float uK; varying vec2 p; varying vec4 h; void main(){ float d = length(max(abs(p) - h.xy, 0.)) / h.z; gl_FragColor = vec4(0., 0., 0., uK * h.w * pow(max(0., 1. - d), 1.7)); }' });
+    const o = (this.shadow = new T.Mesh(g, m)); o.frustumCulled = false; o.renderOrder = 0.4; o.name = 'shade'; this.add(o); this.mats.push(m); (this.own ||= []).push(g);
+  }
+  // 땅에서 떨어진 높이에 맞춰 그늘을 옅게 한다
+  near(dt) { if (!this.shadow || (this.nt = (this.nt || 0) - dt) > 0) return; this.nt = 0.1; const p = this.getWorldPosition(v1), N = this.world?.nav, y = N?.ground ? N.ground(p.x, p.z) : 0, h = isFinite(y) ? Math.abs(p.y - y) : 0; this.uG.value = clamp(1 - h / 1.2, 0, 1); this.shadow.visible = this.uG.value > 0.01; }
   burn(k = 1) { this.burnt = k; for (const m of this.mats) if (m.userData.u) m.userData.u.uBurn.value = k; }
   dispose() { this.removeFromParent(); for (const m of this.mats) m.dispose(); for (const g of this.own || []) g.dispose(); }
 }
@@ -118,7 +144,7 @@ class Heli extends Craft {
     this.glass = glass(); this.chin = glass('#0b0e0f', 0.88, 0.06, 0); for (const [k, m] of [['glass', this.glass], ['chinglass', this.chin]]) { const o = this.mesh(k, m, this, false); o.receiveShadow = false; o.renderOrder = 2; }
     const ro = skin(A.add(this.rotor)), bm = (this.bm = bent(skin(A.add(this.rotor), {}), 'craftblade')); bm.transparent = true; this.mesh('rotor', ro, this.rotor); this.blades = [0, 1, 2, 3].map(i => { const g = new T.Group(); g.rotation.order = 'YXZ'; g.rotation.y = (i * Math.PI) / 2; this.rotor.add(g); this.mesh('blade', bm, g); return g; });
     this.tail.rotation.z = -0.35; this.tr = new T.Group(); this.tail.add(this.tr); this.tm = skin(A.add(this.tr)); this.tm.transparent = true; this.mesh('tail', this.tm, this.tr);
-    const ring = (a, b, s) => new T.RingGeometry(a, b, s, 6).rotateX(-Math.PI / 2), g1 = ring(0.9, 8.18, 72), g2 = ring(0.15, 1.68, 40); this.own.push(g1, g2); this.uD = { uA: { value: 0 }, uW: { value: 0.3 }, uK: { value: 0 }, uCone: { value: 0.05 }, uCol: { value: new T.Color() } }; this.uT = { uA: { value: 0 }, uW: { value: 1.5 }, uK: { value: 0 }, uCone: { value: 0 }, uCol: { value: new T.Color() } }; this.disc = new T.Mesh(g1, DISC(0.95, 8.18, 0.53, 4, this.uD)); this.rotor.parent.add(this.disc); this.disc.position.copy(this.rotor.position); this.disc.renderOrder = 3; this.tdisc = new T.Mesh(g2, DISC(0.2, 1.68, 0.245, 4, this.uT)); this.tdisc.rotation.z = -Math.PI / 2; this.tail.add(this.tdisc); this.tdisc.renderOrder = 3; this.mats.push(this.disc.material, this.tdisc.material); this.guns = guns; for (const [k, g] of Object.entries(guns)) { g.rotation.y = k === 'R' ? -Math.PI / 2 : Math.PI / 2; this['gun' + k].add(g); } this.gun = guns.R || guns.L || null; this.cabinLight(world.night ? 1 : 0); this.update(0);
+    const ring = (a, b, s) => new T.RingGeometry(a, b, s, 6).rotateX(-Math.PI / 2), g1 = ring(0.9, 8.18, 72), g2 = ring(0.15, 1.68, 40); this.own.push(g1, g2); this.uD = { uA: { value: 0 }, uW: { value: 0.3 }, uK: { value: 0 }, uCone: { value: 0.05 }, uCol: { value: new T.Color() } }; this.uT = { uA: { value: 0 }, uW: { value: 1.5 }, uK: { value: 0 }, uCone: { value: 0 }, uCol: { value: new T.Color() } }; this.disc = new T.Mesh(g1, DISC(0.95, 8.18, 0.53, 4, this.uD)); this.rotor.parent.add(this.disc); this.disc.position.copy(this.rotor.position); this.disc.renderOrder = 3; this.tdisc = new T.Mesh(g2, DISC(0.2, 1.68, 0.245, 4, this.uT)); this.tdisc.rotation.z = -Math.PI / 2; this.tail.add(this.tdisc); this.tdisc.renderOrder = 3; this.mats.push(this.disc.material, this.tdisc.material); this.guns = guns; for (const [k, g] of Object.entries(guns)) { g.rotation.y = k === 'R' ? -Math.PI / 2 : Math.PI / 2; this['gun' + k].add(g); } this.gun = guns.R || guns.L || null; this.cabinLight(world.night ? 1 : 0); this.ground([[0, 0.3, 0.5, 2.6, 1.5, 0.62], [1.36, 1.5, 0.08, 0.07, 0.26, 0.7], [-1.36, 1.5, 0.08, 0.07, 0.26, 0.7], [0, -8.22, 0.04, 0.05, 0.18, 0.65]]); this.update(0);
   }
   // 객실 등. k 0~1, 색을 바꾸려면 둘째 값에 T.Color (기본은 초록빛)
   cabinLight(k, col) { this.cab.uCab.value.w = k * (this.world.ref || 1.8) * 0.30; if (col) this.cab.uCabC.value.set(col.r, col.g, col.b, 0); }
@@ -126,9 +152,9 @@ class Heli extends Craft {
   update(dt, s = {}) {
     if (s.rpm !== undefined) this.rpm = s.rpm; const r = this.rpm, w = r * 27; this.lift = damp(this.lift, s.lift ?? r * r, 1.5, dt); this.ang = (this.ang + w * dt) % TAU; this.ta = (this.ta + r * 125 * dt) % TAU; this.rotor.rotation.y = this.ang; const b = clamp((r - 0.22) / 0.35, 0, 1), L = this.lift; this.blades.forEach((g, i) => { g.rotation.z = -0.022 + 0.062 * L + 0.012 * L * Math.sin(this.ang + (i * Math.PI) / 2); }); this.bm.userData.bend.value = -0.42 + 0.62 * L; this.bm.opacity = 1 - 0.55 * b; const c = this.amb.raw, k = 0.028; this.uD.uCol.value.setRGB((c[3].r + c[2].r) * k, (c[3].g + c[2].g) * k, (c[3].b + c[2].b) * k); this.uT.uCol.value.copy(this.uD.uCol.value); this.uD.uA.value = this.ang; this.uD.uW.value = 0.10 + w * 0.0125; this.uD.uK.value = b; this.uD.uCone.value = -0.02 + 0.075 * L; this.disc.visible = b > 0.01; const t = clamp((r - 0.06) / 0.2, 0, 1); this.tr.rotation.x = this.ta; this.tr.visible = t < 0.99; this.tm.opacity = 1 - t; this.uT.uA.value = this.ta * 0.13; this.uT.uK.value = t; this.tdisc.visible = t > 0.01;
     this.updateWorldMatrix(true, false); this.getWorldQuaternion(q0).invert(); if (this.world.sunDir) this.sl.value.copy(this.world.sunDir).negate().applyQuaternion(q0); this.bt = (this.bt || 0) - dt; if (this.bt <= 0) { this.bt = 0.5; this.lit = this.world.sunlit?.(v1.set(-1.6 * Math.sign(-this.sl.value.x || 1), 2.0, 0.1).applyMatrix4(this.matrixWorld)) ? 1 : 0; } { const S = this.sl.value, B = this.cab.uBnc.value; B.w = damp(B.w, this.lit * (this.world.sunE || 0) * 0.11 * clamp(Math.abs(S.x) * 1.5, 0, 1) * clamp(S.y * 1.5, 0, 1), 3, dt); B.x = -Math.sign(S.x) * 0.45; } this.amb.tick(dt, v1.set(0, 2.2, 0).applyMatrix4(this.matrixWorld), 0.25); this.amb.turn(); for (const g of Object.values(this.guns)) { g.amb.raw = this.amb.raw; g.amb.t = 9; if (g.hm) { this.updateMatrixWorld(true); g.inside(this); } g.update(dt, s.gun || {}); }
-    if (s.eye) { const d = s.eye.distanceTo(this.position); this.gCab.visible = d < 70; }
+    this.near(dt); if (s.eye) { const d = s.eye.distanceTo(this.position); this.gCab.visible = d < 70; }
   }
-  dispose() { for (const g of Object.values(this.guns)) g.dispose(); super.dispose(); }
+  dispose() { for (const g of Object.values(this.guns)) g.dispose(); this.tx.dispose(); super.dispose(); }
 }
 // o.gun: 'R'(기본), 'L', 'both', null
 export async function heli(world, o = {}) { const w = o.gun === undefined ? 'R' : o.gun, K = w === 'both' ? ['R', 'L'] : w ? [w] : [], [D, tx, G] = await Promise.all([load('heli'), pic('data/craft/heli.webp'), load('minigun')]), guns = {}; for (const k of K) guns[k] = new Minigun(world, G, { heli: HOLES, k: 0.8, can: k === 'R' ? [-0.62, -0.483, -0.30] : [0.62, -0.483, -0.30], lo: [-1.0, -0.95], hi: [1.0, 0.42], ...o.mini }); return new Heli(world, D, tx, guns); }
@@ -138,7 +164,7 @@ class GunTruck extends Craft {
   constructor(world, D, o) {
     super(world, D); this.nodes(); const A = this.amb, du = { value: o.dust ?? 1 }, s = (n, y = 0, k = 1) => skin({ ...A.add(n), uDust: du, uDy: { value: new T.Vector2(y, k) } }, { ...DUST, key: 'd' }); this.speed = 0; this.steer = 0; this.roll = 0; this.dead = 0; this.lim = [-3.2, 3.2, -0.12, 0.85];
     this.body = new T.Group(); this.add(this.body); for (const k of ['yaw', 'seatDriver', 'seatPassenger', 'smoke', 'lampL', 'lampR']) this.body.add(this[k]); this.mesh('body', s(this.body), this.body); this.mesh('yaw', s(this.yaw, 1.9, 0.8), this.yaw); this.mesh('pitch', s(this.pitch, 1.9, 0.45), this.pitch); this.gm = glass(); this.gm2 = glass('#0a1412', 0.55, 0.06); this.pane = this.mesh('glass', this.gm, this.body, false); this.pane2 = this.mesh('glass2', this.gm2, this.yaw, false); this.pane.renderOrder = this.pane2.renderOrder = 2; this.pane.receiveShadow = this.pane2.receiveShadow = false;
-    this.wm = s(this, 0.55, 0.75); this.wheels = [0, 1, 2, 3].map(i => { const w = this['wheel' + i], g = new T.Group(); w.add(g); this.mesh('wheel', this.wm, g); w.rotation.order = 'YXZ'; if (i % 2) g.rotation.y = Math.PI; w.spin = 0; return w; }); this.lastP = new T.Vector3(NaN); this.vy = 0; this.lean = 0; this.dip = 0;
+    this.wm = s(this, 0.55, 0.75); this.wheels = [0, 1, 2, 3].map(i => { const w = this['wheel' + i], g = new T.Group(); w.add(g); this.mesh('wheel', this.wm, g); w.rotation.order = 'YXZ'; if (i % 2) g.rotation.y = Math.PI; w.spin = 0; return w; }); this.lastP = new T.Vector3(NaN); this.lean = 0; this.dip = 0; this.ground([[0, -0.05, 0.55, 1.95, 0.55, 0.78], ...[[0.74, 1.43], [-0.74, 1.43], [0.74, -1.43], [-0.74, -1.43]].map(([x, z]) => [x, z, 0.09, 0.10, 0.26, 0.72])]);
   }
   // 총을 겨눈다. 좌우는 차의 앞이 0(왼쪽이 +), 위아래는 위가 +
   aim(y, p) { this.yaw.rotation.y = clamp(y, this.lim[0], this.lim[1]); this.pitch.rotation.x = -clamp(p, this.lim[2], this.lim[3]); }
@@ -152,14 +178,14 @@ class GunTruck extends Craft {
   // s.speed: 앞으로 가는 빠르기(m/s, 생략하면 움직인 거리에서 잰다), s.steer: 앞바퀴 각(라디안, 왼쪽이 +)
   update(dt, s = {}) {
     const p = this.position; if (!this.dead) { let v = s.speed; if (v === undefined) { v = 0; if (!isNaN(this.lastP.x) && dt > 0) v = v0.copy(p).sub(this.lastP).dot(v1.set(0, 0, 1).applyQuaternion(this.quaternion)) / dt; } this.lastP.copy(p); const a = dt > 0 ? (v - this.speed) / Math.max(dt, 0.008) : 0; this.speed = v; this.steer = damp(this.steer, clamp(s.steer ?? 0, -0.6, 0.6), 8, dt); this.wheels.forEach((w, i) => { w.spin = (w.spin + (v * dt) / 0.385) % TAU; if (i < 2) w.rotation.y = this.steer; w.children[0].rotation.x = (i % 2 ? -1 : 1) * w.spin; }); this.t = (this.t || 0) + dt * Math.min(1, Math.abs(v) / 3); this.lean = damp(this.lean, clamp(-this.steer * v * 0.012, -0.07, 0.07), 4, dt); this.dip = damp(this.dip, clamp(-a * 0.006, -0.05, 0.05), 5, dt); const j = Math.min(1, Math.abs(v) / 9); this.body.rotation.set(this.dip * 0.6 + 0.006 * j * Math.sin(this.t * 13.1), 0, this.lean + 0.009 * j * Math.sin(this.t * 8.7 + 1)); this.body.position.y = 0.012 * j * Math.sin(this.t * 10.3); }
-    this.rec = damp(this.rec || 0, 0, 18, dt); this.pitch.position.z = -0.03 * this.rec; this.amb.tick(dt, this.getWorldPosition(v1).add(v0.set(0, 1.5, 0)), 0.3); this.amb.turn();
+    this.rec = damp(this.rec || 0, 0, 18, dt); this.pitch.position.z = -0.03 * this.rec; this.amb.tick(dt, this.getWorldPosition(v1).add(v0.set(0, 1.5, 0)), 0.3); this.amb.turn(); this.near(dt);
   }
 }
 export async function gunTruck(world, o = {}) { const g = new GunTruck(world, await load('truck'), o); g.amb.measure(g.getWorldPosition(V()).add(V(0, 1.5, 0))); return g; }
 // 박격포(81mm 급 겉모습)와 포탄 한 발. 원점은 받침판 가운데 땅, +z 쪽으로 쏜다
 class Mortar extends Craft {
   constructor(world, D) {
-    super(world, D); this.nodes(); const A = this.amb; this.turnG = new T.Group(); this.add(this.turnG); for (const k of ['tube', 'head', 'legs']) this.turnG.add(this[k]); this.mesh('base', skin(A.add(this)), this); for (const k of ['tube', 'head', 'legs', 'shell']) this.mesh(k, skin(A.add(this[k])), this[k]); this.home = this.shell.position.clone(); this.rec = 0; this.shell.rotation.order = 'YXZ'; this.aim(0, 1.1);
+    super(world, D); this.nodes(); const A = this.amb; this.turnG = new T.Group(); this.add(this.turnG); for (const k of ['tube', 'head', 'legs']) this.turnG.add(this[k]); this.mesh('base', skin(A.add(this)), this); for (const k of ['tube', 'head', 'legs', 'shell']) this.mesh(k, skin(A.add(this[k])), this[k]); this.home = this.shell.position.clone(); this.rec = 0; this.shell.rotation.order = 'YXZ'; this.aim(0, 1.1); this.ground([[0, 0, 0.19, 0.19, 0.16, 0.8], [this.home.x, this.home.z, 0.012, 0.012, 0.07, 0.6]]);
   }
   // 좌우(라디안, 왼쪽이 +), 올림각(0.75~1.45 라디안). 두 다리와 기둥이 따라 움직인다
   aim(az, el) { this.az = clamp(az, -0.35, 0.35); this.el = clamp(el, 0.75, 1.45); this.pose(); }
@@ -169,7 +195,7 @@ class Mortar extends Craft {
   // 포탄 넣기: k 0 이면 포구 위에 들고 있고, 1 이면 포신 속으로 사라졌다. null 이면 받침판 옆에 세워 둔다
   feed(k) { const S = this.shell; if (k === null) { this.add(S); S.position.copy(this.home); S.rotation.set(0, 0, 0); S.visible = true; return; } this.tube.add(S); S.rotation.set(0, 0, 0); S.position.set(0, 1.272 + 0.30 - k * 0.62, 0); S.visible = k < 0.98; }
   kick() { this.rec = 1; }
-  update(dt) { if (this.rec > 0.001) { this.rec = damp(this.rec, 0, 9, dt); this.pose(); } this.amb.tick(dt, this.getWorldPosition(v1).add(v0.set(0, 0.8, 0)), 0.5); this.amb.turn(); }
+  update(dt) { if (this.rec > 0.001) { this.rec = damp(this.rec, 0, 9, dt); this.pose(); } this.amb.tick(dt, this.getWorldPosition(v1).add(v0.set(0, 0.8, 0)), 0.5); this.amb.turn(); this.near(dt); }
 }
 export async function mortar(world) { const g = new Mortar(world, await load('mortar')); g.amb.measure(g.getWorldPosition(V()).add(V(0, 0.8, 0))); return g; }
 // 정찰 드론(날개 넷). 원점은 몸통 가운데, 앞이 +z. cam 은 카메라를 매단 마디(위아래로 돌린다)
@@ -242,11 +268,11 @@ class Rocket extends Craft {
 }
 export async function rocket(world, o = {}) { const g = new Rocket(world, await load('rocket'), o); if (!o.hand) g.amb.measure(g.getWorldPosition(V())); return g; }
 // 헬기 추락 잔해. 움직이지 않는 한 덩어리. 원점은 부서진 앞 몸통 밑의 땅. fire0~2, smoke 마디에 불과 연기를 놓는다
-export async function heliWreck(world) { const g = new Craft(world, await load('wreck')); g.nodes(); g.mesh('wreck', skin({ ...g.amb.add(g) }, { side: T.DoubleSide })); g.burn(0.94); g.update = dt => { g.amb.tick(dt, g.getWorldPosition(v1).add(v0.set(0, 1.5, 0)), 2); }; g.amb.measure(g.getWorldPosition(V()).add(V(0, 1.5, 0))); return g; }
+export async function heliWreck(world) { const g = new Craft(world, await load('wreck')); g.nodes(); g.mesh('wreck', skin({ ...g.amb.add(g) }, { side: T.DoubleSide })); g.burn(0.94); g.ground([[0, 0.3, 0.75, 3.2, 0.9, 0.72], [1.7, -6.4, 0.3, 1.9, 0.7, 0.6]]); g.update = dt => { g.amb.tick(dt, g.getWorldPosition(v1).add(v0.set(0, 1.5, 0)), 2); }; g.amb.measure(g.getWorldPosition(V()).add(V(0, 1.5, 0))); return g; }
 // 바퀴 여덟 개짜리 장갑 수송차. 원점은 땅, 앞이 +z. 지붕의 기관총은 yaw, pitch, 뒷문은 ramp
 class Apc extends Craft {
   constructor(world, D, o) {
-    super(world, D); this.nodes(); const A = this.amb, du = { value: o.dust ?? 0.7 }, s = (n, y = 0, k = 1) => skin({ ...A.add(n), uDust: du, uDy: { value: new T.Vector2(y, k) } }, { ...DUST, key: 'd' }); this.body = new T.Group(); this.add(this.body); for (const k of ['yaw', 'ramp', 'seatDriver', 'smoke']) this.body.add(this[k]); this.mesh('hull', s(this.body), this.body); this.mesh('yaw', s(this.yaw, 2.5, 0.8), this.yaw); this.mesh('pitch', s(this.pitch, 2.5, 0.5), this.pitch); this.mesh('ramp', s(this.ramp, 0.8), this.ramp); const wm = s(this, 0.45, 0.8); this.wheels = Array.from({ length: 8 }, (_, i) => { const w = this['wheel' + i], g = new T.Group(); w.add(g); this.mesh('wheel', wm, g); w.rotation.order = 'YXZ'; if (i % 2) g.rotation.y = Math.PI; w.spin = 0; return w; }); this.steer = 0; this.speed = 0; this.t = 0; this.lean = 0; this.dip = 0; this.open = 0; this.dead = 0; this.lastP = new T.Vector3(NaN);
+    super(world, D); this.nodes(); const A = this.amb, du = { value: o.dust ?? 0.7 }, s = (n, y = 0, k = 1) => skin({ ...A.add(n), uDust: du, uDy: { value: new T.Vector2(y, k) } }, { ...DUST, key: 'd' }); this.body = new T.Group(); this.add(this.body); for (const k of ['yaw', 'ramp', 'seatDriver', 'smoke']) this.body.add(this[k]); this.mesh('hull', s(this.body), this.body); this.mesh('yaw', s(this.yaw, 2.5, 0.8), this.yaw); this.mesh('pitch', s(this.pitch, 2.5, 0.5), this.pitch); this.mesh('ramp', s(this.ramp, 0.8), this.ramp); const wm = s(this, 0.45, 0.8); this.wheels = Array.from({ length: 8 }, (_, i) => { const w = this['wheel' + i], g = new T.Group(); w.add(g); this.mesh('wheel', wm, g); w.rotation.order = 'YXZ'; if (i % 2) g.rotation.y = Math.PI; w.spin = 0; return w; }); this.steer = 0; this.speed = 0; this.t = 0; this.lean = 0; this.dip = 0; this.open = 0; this.dead = 0; this.lastP = new T.Vector3(NaN); this.ground([[0, 0.1, 0.85, 2.7, 0.7, 0.80], ...[2.1, 0.92, -0.62, -1.8].flatMap(z => [1, -1].map(e => [e * 1.12, z, 0.14, 0.12, 0.32, 0.72]))]);
   }
   aim(y, p) { this.yaw.rotation.y = y; this.pitch.rotation.x = -clamp(p, -0.2, 0.9); }
   aimAt(p) { const v = this.body.worldToLocal(v1.copy(p)).sub(this.yaw.position); return [Math.atan2(v.x, v.z), Math.atan2(v.y - 0.075, Math.hypot(v.x, v.z))]; }
@@ -256,7 +282,7 @@ class Apc extends Craft {
   // s.speed, s.steer 는 픽업과 같다. s.ramp: 뒷문이 열린 만큼 0~1
   update(dt, s = {}) {
     if (!this.dead) { const p = this.position; let v = s.speed; if (v === undefined) { v = 0; if (!isNaN(this.lastP.x) && dt > 0) v = v0.copy(p).sub(this.lastP).dot(v1.set(0, 0, 1).applyQuaternion(this.quaternion)) / dt; } this.lastP.copy(p); const a = dt > 0 ? (v - this.speed) / Math.max(dt, 0.008) : 0; this.speed = v; this.steer = damp(this.steer, clamp(s.steer ?? 0, -0.5, 0.5), 6, dt); this.wheels.forEach((w, i) => { w.spin = (w.spin + (v * dt) / 0.56) % TAU; if (i < 4) w.rotation.y = this.steer * (i < 2 ? 1 : 0.62); w.children[0].rotation.x = (i % 2 ? -1 : 1) * w.spin; }); this.t += dt * Math.min(1, Math.abs(v) / 3); this.lean = damp(this.lean, clamp(-this.steer * v * 0.008, -0.04, 0.04), 3, dt); this.dip = damp(this.dip, clamp(-a * 0.004, -0.03, 0.03), 4, dt); const j = Math.min(1, Math.abs(v) / 9); this.body.rotation.set(this.dip + 0.003 * j * Math.sin(this.t * 9), 0, this.lean + 0.005 * j * Math.sin(this.t * 6.1)); this.body.position.y = 0.008 * j * Math.sin(this.t * 7.7); if (s.ramp !== undefined) { this.open = damp(this.open, s.ramp, 1.6, dt); this.ramp.rotation.x = -1.93 * this.open; } }
-    this.rec = damp(this.rec || 0, 0, 18, dt); this.pitch.position.z = -0.03 * this.rec; this.amb.tick(dt, this.getWorldPosition(v1).add(v0.set(0, 2, 0)), 0.3); this.amb.turn();
+    this.rec = damp(this.rec || 0, 0, 18, dt); this.pitch.position.z = -0.03 * this.rec; this.amb.tick(dt, this.getWorldPosition(v1).add(v0.set(0, 2, 0)), 0.3); this.amb.turn(); this.near(dt);
   }
 }
 export async function apc(world, o = {}) { const g = new Apc(world, await load('apc'), o); g.amb.measure(g.getWorldPosition(V()).add(V(0, 2, 0))); return g; }

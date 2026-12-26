@@ -62,7 +62,7 @@ def hull(c):
     C += [(pr(DOOR, 4), 2), (pr(WIN['door'], 4), 3), (pr(WIN['gun'], 4), 3), (pr(WIN['w1'], 4), 3)]
     for P, r in WS: q = prism(rnd(P, .06 if r else .03), .5, SK, 0); C.append((weld(xf(q, M)), 3))
     v, t, I = cut((H['v'], H['t']), C); print('겉', {i: int((I == i).sum()) for i in range(6)}, flush=True)
-    skin = fnp(compact(v, t[I == 0]), F, SK); c.put('hull', skin); wall = compact(v, t[I == 1]); w = fnp(wall, FK, I0, False); w['n'] = -w['n']; w['t'] = w['t'][:, ::-1]; f = np.abs(w['n'][:, 1]) > .9; c.put('cabin', fine(w, .32)); [c.put('cabin' if i == 2 else 'hull', piece(*compact(v, t[I == i]), I1 if i == 2 else DK, 40)) for i in (2, 3) if (I == i).any()]
+    skin = fnp(compact(v, t[I == 0]), F, SK); c.put('hull', skin); wall = compact(v, t[I == 1]); w = fnp(wall, FK, I0, False); w['n'] = -w['n']; w['t'] = w['t'][:, ::-1]; f = np.abs(w['n'][:, 1]) > .9; c.put('cabin', fine(w, .42)); [c.put('cabin' if i == 2 else 'hull', piece(*compact(v, t[I == i]), I1 if i == 2 else DK, 40)) for i in (2, 3) if (I == i).any()]
     # 유리와 테
     G = mat('#0c1210', .05, 0, PAINT)
     for e in (-1, 1):
@@ -158,7 +158,7 @@ def cabin(c):
     for z, w, full in ((1.25, .085, 1), (-1.04, .085, 1), (.45, .060, 0), (-.30, .060, 0), (-1.55, .060, 1), (2.42, .075, 1), (2.98, .06, 1), (1.82, .05, 2)):
         r = cabring(z, .0); r = r if full == 1 else r[r[:, 1] > 2.46] if full == 0 else r[r[:, 1] > 2.40]; path = np.column_stack((r, np.full(len(r), z))); P.append(sweep([(-w / 2 - .018, .0), (-w / 2 - .018, .004), (-w / 2, .005), (-w / 2, .040), (w / 2, .040), (w / 2, .005), (w / 2 + .018, .004), (w / 2 + .018, .0)][::-1], path, I0, up=None, cap=True) if 0 else frame(r, z, w, .040, I0))
         for i in range(len(r) - 1):
-            a, b = r[i], r[i + 1]; l = np.linalg.norm(b - a); n = max(1, int(l / .075)); t = (b - a) / max(l, 1e-6); m = np.array((-t[1], t[0])); m = m * np.sign(((np.array((0, 1.75)) - a) * m).sum())
+            a, b = r[i], r[i + 1]; l = np.linalg.norm(b - a); n = max(1, int(l / .10)); t = (b - a) / max(l, 1e-6); m = np.array((-t[1], t[0])); m = m * np.sign(((np.array((0, 1.75)) - a) * m).sum())
             for k in range(n):
                 q = a + (b - a) * (k + .5) / n
                 for e in (-1, 1): P.append(rivet((q[0] + m[0] * .004, q[1] + m[1] * .004, z + e * (w / 2 + .011)), (m[0], m[1], 0), IA, .0045, .5, 5))
@@ -183,7 +183,7 @@ def cabin(c):
     zs = [-2.03, -1.35, -.45, .45, 1.35, 2.25]; xs = [-1.075, -.56, 0, .56, 1.075]
     for i in range(len(zs) - 1):
         for j in range(4):
-            a, b = xs[j] + .004, xs[j + 1] - .004; u, v = zs[i] + .004, zs[i + 1] - .004; P += fine(box(b - a, .014, v - u, ((a + b) / 2, fl + .001, (u + v) / 2), FL, .003), .30)
+            a, b = xs[j] + .004, xs[j + 1] - .004; u, v = zs[i] + .004, zs[i + 1] - .004; P += fine(box(b - a, .014, v - u, ((a + b) / 2, fl + .001, (u + v) / 2), FL, .003), .46)
             for q in np.arange(u + .05, v, .20): P += [rivet((a + .022, fl + .0082, q), (0, 1, 0), IA, .0075, .16, 6), rivet((b - .022, fl + .0082, q), (0, 1, 0), IA, .0075, .16, 6)]
     for x in (-.84, -.28, .28, .84):
         for z in (-1.0, .02, 1.0): P += [lathe([(.062, .008), (.062, .0115), (.052, .0118), (.044, .004), (0, .002)], IA, 20, 'y', (x, fl, z), 40), torus(.028, .0045, (x, fl + .010, z), ST, 'y', 16, 6), box(.075, .007, .014, (x, fl + .011, z), ST, .002)]
@@ -208,6 +208,7 @@ def cabin(c):
     coil = [(-.99 + .018 * math.cos(t), 1.72 - .0061 * t, 1.58 + .018 * math.sin(t)) for t in np.linspace(0, TAU * 11, 78)]; P += [tube(coil, .0042, BK, 4), ball(.035, (-1.00, 2.10, 1.53), PN, 14, (.6, 1, 1)), torus(.075, .008, (-1.00, 2.10, 1.60), PN, 'x', 18, 6, math.pi, -math.pi / 2), ball(.035, (-1.00, 2.10, 1.67), PN, 14, (.6, 1, 1))]
     c.put('cabin', P)
 def frame(r, z, w, h, m): # 디귿자 살: 벽 점을 따라
+    r = r[sorted({0, len(r) - 1, *range(0, len(r), 2)})] if len(r) > 24 else r
     c = np.array((0, 1.75)); T = np.gradient(r, axis=0); T /= np.linalg.norm(T, axis=1, keepdims=True); N = np.column_stack((-T[:, 1], T[:, 0])); N *= np.sign(((c - r) * N).sum(1))[:, None]; sec = [(-w / 2 - .022, .0), (-w / 2 - .022, .004), (-w / 2, .005), (-w / 2 + .004, h), (w / 2 - .004, h), (w / 2, .005), (w / 2 + .022, .004), (w / 2 + .022, .0)]; V, F = [], []; k = len(sec); n = len(r)
     for i in range(n): V += [(*(r[i] + N[i] * b), z + a) for a, b in sec]
     for i in range(n - 1):
@@ -243,7 +244,7 @@ def cockpit(c):
     for i in range(6):
         for j in range(3):
             if (i + j) % 3 == 0: P += [box(.066, .006, .022, (-.092 + j * .092, fl + .413, 2.62 + i * .145), mat('#58e08a' if (i * j) % 2 else '#b06a24', .016, 0, GLOW), .002)]
-            else: P += [*[cyl(.009, .018, (-.115 + j * .092 + a * .024, fl + .418, 2.60 + i * .145 + b * .03), BK if (a + b) % 2 else ST, 'y', 6) for a in range(3) for b in range(2)]]
+            else: P += [*[rivet((-.115 + j * .092 + a * .024, fl + .410, 2.60 + i * .145 + b * .03), (0, 1, 0), BK if (a + b) % 2 else ST, .009, 1.8, 5) for a in range(3) for b in range(2)]]
     hood = [(3.30, 1.78), (3.42, 1.83), (3.80, 1.80), (3.84, 1.70), (3.62, 1.68), (3.40, 1.70)]; P += [prism(rnd(hood, .03), 1.62, mat('#17181a', .95, 0, LM), .02, ax='x'), xf(box(1.56, .54, .05, m=PN, r=.01), np.array(Matrix.Translation((0, 1.46, 3.50)) @ Matrix.Rotation(-.12, 4, 'X')))]
     pm = np.array(Matrix.Translation((0, 1.46, 3.50)) @ Matrix.Rotation(-.12, 4, 'X')); g = lambda q: P.append(xf(q, pm)); zf = -.028
     for x, k in ((-.62, 0), (-.40, 1), (.40, 1), (.62, 0)): # 화면 넷: 자세계와 지도. 글자는 없다
@@ -252,11 +253,11 @@ def cockpit(c):
         else: g(quad(w, h, (x, .10, b), mat('#0a2a18', .035, 0, GLOW))); [g(torus(rr, .0011, (x, .085, b - .001), mat('#40ff90', .10, 0, GLOW), 'z', 16, 3)) for rr in (.022, .044, .066)]; [g(quad(.0018, .06, (x + dx, .085 + dy, b - .001), mat('#40ff90', .09, 0, GLOW))) for dx, dy in ((0, .02), (.03, -.01), (-.045, .01))]
         for i in range(5): g(box(.014, .008, .006, (x - .072 + i * .036, -.004, zf - .010), mat('#3a3d40', .6, 0, RUB), .002)); g(box(.014, .008, .006, (x - .072 + i * .036, .204, zf - .010), mat('#3a3d40', .6, 0, RUB), .002))
     for x in (-.14, 0, .14):
-        for y in (.16, .03): g(cyl(.050, .014, (x, y, zf), BK, 'z', 22)); g(cyl(.042, .002, (x, y, zf - .008), mat('#0d1512', .02, 0, GLOW), 'z', 22, b=.0002)); a = (x * 13 + y * 7); g(bar((x, y, zf - .010), (x + .034 * math.cos(a), y + .034 * math.sin(a), zf - .010), .003, .001, mat('#f4f0e0', .12, 0, GLOW), .0002)); [g(quad(.0025, .0025, (x + .037 * math.cos(t), y + .037 * math.sin(t), zf - .0095), mat('#d8f0d8', .10, 0, GLOW))) for t in np.linspace(.6, TAU - .2, 10)]
+        for y in (.16, .03): g(cyl(.050, .014, (x, y, zf), BK, 'z', 14)); g(cyl(.042, .002, (x, y, zf - .008), mat('#0d1512', .02, 0, GLOW), 'z', 14, b=0)); a = (x * 13 + y * 7); g(bar((x, y, zf - .010), (x + .034 * math.cos(a), y + .034 * math.sin(a), zf - .010), .003, .001, mat('#f4f0e0', .12, 0, GLOW), .0002)); [g(quad(.0025, .0025, (x + .037 * math.cos(t), y + .037 * math.sin(t), zf - .0095), mat('#d8f0d8', .10, 0, GLOW))) for t in np.linspace(.6, TAU - .2, 10)]
     for i in range(12): x = -.33 + i * .06; g(box(.034, .016, .006, (x, .232, zf), mat(['#30241a', '#e0901c', '#1c3020', '#30e070'][i * 7 % 4], .06, 0, GLOW), .002)); g(cyl(.010, .022, (x, -.10, zf), BK, 'z', 10)); g(cyl(.008, .020, (x, -.16, zf), ST, 'z', 8))
     P += [box(.44, .11, .62, (0, 2.40, 2.92), PN, .02)]
     for i in range(5):
-        for j in range(6): P.append(cyl(.006, .024, (-.17 + j * .068, 2.335, 2.70 + i * .11), ST if (i + j) % 4 else mat('#c02818', .5, 0, RUB), 'y', 6)); 
+        for j in range(6): P.append(rivet((-.17 + j * .068, 2.345, 2.70 + i * .11), (0, -1, 0), ST if (i + j) % 4 else mat('#c02818', .5, 0, RUB), .007, 3, 5)); 
         P.append(box(.38, .003, .012, (0, 2.343, 2.74 + i * .11), mat('#6ce09a', .007, 0, GLOW), .0005))
     c.put('cabin', P)
 def pilot(x, z): # 앉은 조종사: 뒤에서 보이는 것은 헬멧, 어깨, 팔
