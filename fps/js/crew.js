@@ -15,7 +15,7 @@ export class Crew {
   reset() { this.on = null; for (const f of this.L) { f.free(); this.G.scene.remove(f.m); f.m.dispose(); } this.L = []; this.hold = null; this.sayT = 0; this.m.visible = false; this.hud(); }
   async load() { await this.G.squad.arm(['m4', 'm249', 'mp5']); }
   spawn(n) { for (let i = 0; i < n; i++) this.put(i); this.hud(); }
-  put(i) { const G = this.G, p = this.spot(i, G.pl.pos, G.pl.yaw), f = new Foe(G, p.x, p.z, G.pl.yaw + Math.PI, { kind: WHO[i], mate: 1 }), l = this.lv(i); f.slot = i; f.kc = 0; f.lv = l; if (l) { const K = f.K; f.K = { ...K, acc: K.acc * (1 + 0.03 * l), pause: K.pause.map(x => x * (1 - 0.04 * l)) }; f.hp = f.max = Math.round(f.max * (1 + 0.05 * l)); } const k = this.L.findIndex(q => q.slot === i && !q.echo); if (k >= 0) this.L[k] = f; else this.L.splice(Math.min(i, this.L.length), 0, f); return f; }
+  put(i, kind) { const G = this.G, p = this.spot(i, G.pl.pos, G.pl.yaw), f = new Foe(G, p.x, p.z, G.pl.yaw + Math.PI, { kind: kind || WHO[i], mate: 1 }), l = this.lv(i); f.slot = i; f.kc = 0; f.lv = l; if (l) { const K = f.K; f.K = { ...K, acc: K.acc * (1 + 0.03 * l), pause: K.pause.map(x => x * (1 - 0.04 * l)) }; f.hp = f.max = Math.round(f.max * (1 + 0.05 * l)); } const k = this.L.findIndex(q => q.slot === i && !q.echo); if (k >= 0) this.L[k] = f; else this.L.splice(Math.min(i, this.L.length), 0, f); return f; }
   // 숙련 단계와, 그 단계에서 맡는 일 (3단계부터)
   lv(i) { return bond(this.G.rec?.r.mates?.[WHO[i]]?.x).l; }
   duty(i) { return this.G.size > i && this.lv(i) >= 3; }

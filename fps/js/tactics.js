@@ -20,7 +20,7 @@ export class Tactics {
   }
   send(f, a0, used, F) { const q = this.spot(f, a0, used); if (!q) return; f.free(); f.spot = q[0]; q[0].by = f; if (!f.goto(q[0].x, q[0].z, 'flk')) return f.free(); f.flk = 1; f.rush = 0; used.push(q[1]); F.push(f); }
   plan() {
-    const G = this.G, P = G.pl.pos, A = G.foes.filter(f => !f.dead && f.alert && !f.again && f.tg === G.pl && !f.K.shield && !/vip|boss|sniper/.test(f.kind) && f.st !== 'stun' && !(f.bt > 0) && f.m.pos.distanceTo(P) < 40); if (A.length < 3) return false;
+    const G = this.G, P = G.pl.pos, A = G.foes.filter(f => !f.dead && f.alert && !f.again && f.tg === G.pl && !f.K.shield && !/vip|boss|keeper|sniper/.test(f.kind) && f.st !== 'stun' && !(f.bt > 0) && f.m.pos.distanceTo(P) < 40); if (A.length < 3) return false;
     const S = A.filter(f => f.seenT < 4).map(f => [(f.kind === 'heavy' ? -10 : /rifle|m4/.test(f.kind) ? -4 : 0) - (f.see ? 8 : 0) - Math.min(20, f.m.pos.distanceTo(P)) * 0.2 + R() * 2, f]).sort((x, y) => x[0] - y[0]); if (!S.length) return false; const s = S[0][1], a0 = Math.atan2(s.m.pos.x - P.x, s.m.pos.z - P.z), used = [], F = [];
     const L = A.filter(f => f !== s && f.kind !== 'heavy').map(f => [(f.K.flank ? -9 : f.K.rush ? -5 : 0) + f.m.pos.distanceTo(P) * 0.3 + R() * 3, f]).sort((x, y) => x[0] - y[0]); const M = L.slice(0, 3).map(q => q[1]); while (M.length && !F.length) this.send(M.shift(), a0, used, F); // 둘째는 다음 화면에서 고른다. 길 찾기가 한 화면에 몰리지 않게
     if (!F.length) return false; s.cov = 1; s.peek(4); s.cd = Math.min(s.cd, 0.2); G.shooters.add(s); G.snd.voice(s, 'flnk', { p: 1 }); this.op = { s, F, t: 0, a0, used, M: G.lv === 'easy' ? [] : M }; this.n++; if (!G.toldC && G.st.t > 5) { G.toldC = 1; G.say('한 명이 쏘며 붙잡고, 다른 적이 옆으로 돌아온다', 3); } return true;
